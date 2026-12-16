@@ -10,9 +10,9 @@ script (same stem), with two subfolders:
 Publication figures (1_scripts/99_figures/fig_*.py) write to 3_output/ instead.
 
 Usage in a script:
-    from sharedgain.paths import pipeline_dir
-    figdir = pipeline_dir('05a_GRGN_spatial_corr', 'out')
-    savedir = pipeline_dir('06f_run_collinear_maps', 'store')
+    from rfgeometry.paths import pipeline_dir
+    figdir = pipeline_dir('05a_GRGN_distance_deltaRF', 'out')
+    savedir = pipeline_dir('05h_run_collinear_maps', 'store')
 
 The script name is passed as a string rather than derived from __file__, because __file__ is not
 reliably defined when running #%% cells interactively.
@@ -33,7 +33,7 @@ def _make(path, create):
 def pipeline_dir(script, *subdirs, create=True):
     """Return 2_pipeline/<script>/<subdirs...> as a string, creating it by default.
 
-    `script` is the script stem (e.g. '06f_run_collinear_maps'); a path or filename is also accepted.
+    `script` is the script stem (e.g. '05h_run_collinear_maps'); a path or filename is also accepted.
     """
     return _make(PIPELINE_ROOT.joinpath(Path(script).stem, *subdirs), create)
 

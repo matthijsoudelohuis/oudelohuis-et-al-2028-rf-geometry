@@ -10,17 +10,17 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06c = pipeline_dir('06c_GR_collinear', 'out')
-dir_07a = pipeline_dir('07a_RRR_match_mismatch_RF', 'out')
-dir_07b = pipeline_dir('07b_collinear_covariance_dims', 'out')
+dir_07d = pipeline_dir('07d_GR_geometry_labeled', 'out')
+dir_08a = pipeline_dir('08a_RRR_match_mismatch_RF', 'out')
+dir_08b = pipeline_dir('08b_collinear_covariance_dims', 'out')
 
 rows = [
-    [('a', os.path.join(dir_06c, 'TODO_maps_projpairs_FF.pdf')),
-     ('b', os.path.join(dir_06c, 'TODO_maps_projpairs_FB_L23.pdf')),
-     ('c', os.path.join(dir_06c, 'TODO_maps_projpairs_FB_L5.pdf'))],
-    [('d', os.path.join(dir_07a, 'TODO_RRR_match_mismatch.pdf')),
-     ('e', os.path.join(dir_07b, 'TODO_CSI_cumulative_modes.pdf')),
-     ('f', os.path.join(dir_06c, 'TODO_summary_motifs.pdf'))],
+    [('a', os.path.join(dir_07d, 'TODO_maps_projpairs_FF.pdf')),
+     ('b', os.path.join(dir_07d, 'TODO_maps_projpairs_FB_L23.pdf')),
+     ('c', os.path.join(dir_07d, 'TODO_maps_projpairs_FB_L5.pdf'))],
+    [('d', os.path.join(dir_08a, 'TODO_RRR_match_mismatch.pdf')),
+     ('e', os.path.join(dir_08b, 'TODO_CSI_cumulative_modes.pdf')),
+     ('f', os.path.join(dir_07d, 'TODO_summary_motifs.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

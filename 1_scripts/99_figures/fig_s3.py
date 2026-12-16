@@ -10,13 +10,13 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06a = pipeline_dir('06a_validation_collinear', 'out')
-dir_06c = pipeline_dir('06c_GR_collinear', 'out')
+dir_05d = pipeline_dir('05d_validation_collinear', 'out')
+dir_05e = pipeline_dir('05e_GR_geometry_within', 'out')
 
 rows = [
-    [('a', os.path.join(dir_06a, 'TODO_synthetic_collinear_map.pdf')),
-     ('b', os.path.join(dir_06a, 'TODO_shuffle_null_maps.pdf')),
-     ('c', os.path.join(dir_06c, 'TODO_maps_per_session.pdf'))],
+    [('a', os.path.join(dir_05d, 'TODO_synthetic_collinear_map.pdf')),
+     ('b', os.path.join(dir_05d, 'TODO_shuffle_null_maps.pdf')),
+     ('c', os.path.join(dir_05e, 'TODO_maps_per_session.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

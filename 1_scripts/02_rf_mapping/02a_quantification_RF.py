@@ -46,8 +46,8 @@ session_list        = np.array([['LPE11086','2024_01_10']])
 sessions,nSessions = filter_sessions(protocols = ['GR','GN'],session_rf=True,filter_areas=['V1','PM'])
 
 #%% 
-# r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
-r2_thr = 0.2  # local override of params['r2_thr'] (0.1)
+r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
+# r2_thr = 0.1  # local override of params['r2_thr'] (0.1)
 
 #%% Interpolation of receptive fields:
 sessions = compute_pairwise_anatomical_distance(sessions)

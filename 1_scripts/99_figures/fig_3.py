@@ -10,17 +10,17 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06b = pipeline_dir('06b_SP_collinear', 'out')
-dir_06c = pipeline_dir('06c_GR_collinear', 'out')
-dir_06d = pipeline_dir('06d_GR_centerinh_dOri', 'out')
+dir_05g = pipeline_dir('05g_SP_geometry_within', 'out')
+dir_05e = pipeline_dir('05e_GR_geometry_within', 'out')
+dir_07g = pipeline_dir('07g_GR_centerinh_dOri', 'out')
 
 rows = [
-    [('a', os.path.join(dir_06b, 'TODO_SP_collinear_maps_within.pdf')),
-     ('b', os.path.join(dir_06c, 'TODO_GR_collinear_maps_within.pdf')),
-     ('c', os.path.join(dir_06c, 'TODO_GR_maps_per_dori_within.pdf'))],
-    [('d', os.path.join(dir_06c, 'TODO_RAI_per_dori_within.pdf')),
-     ('e', os.path.join(dir_06c, 'TODO_CSI_per_dori_within.pdf')),
-     ('f', os.path.join(dir_06d, 'TODO_center_inhibition_dori.pdf'))],
+    [('a', os.path.join(dir_05g, 'TODO_SP_collinear_maps_within.pdf')),
+     ('b', os.path.join(dir_05e, 'TODO_GR_collinear_maps_within.pdf')),
+     ('c', os.path.join(dir_05e, 'TODO_GR_maps_per_dori_within.pdf'))],
+    [('d', os.path.join(dir_05e, 'TODO_RAI_per_dori_within.pdf')),
+     ('e', os.path.join(dir_05e, 'TODO_CSI_per_dori_within.pdf')),
+     ('f', os.path.join(dir_07g, 'TODO_center_inhibition_dori.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

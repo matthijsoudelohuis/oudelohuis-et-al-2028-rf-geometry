@@ -12,7 +12,7 @@ FIGDIR = output_dir('figures')
 
 dir_02a = pipeline_dir('02a_quantification_RF', 'out')
 dir_02b = pipeline_dir('02b_cortical_mag', 'out')
-dir_06a = pipeline_dir('06a_validation_collinear', 'out')
+dir_05d = pipeline_dir('05d_validation_collinear', 'out')
 
 rows = [
     [('a', os.path.join(dir_02a, 'TODO_schematic_setup_labeling.pdf')),
@@ -20,7 +20,7 @@ rows = [
      ('c', os.path.join(dir_02a, 'TODO_RF_maps_example_session.pdf'))],
     [('d', os.path.join(dir_02a, 'TODO_deltaRF_distribution_areapairs.pdf')),
      ('e', os.path.join(dir_02b, 'TODO_cortical_magnification.pdf')),
-     ('f', os.path.join(dir_06a, 'TODO_schematic_rotated_deltaRF.pdf'))],
+     ('f', os.path.join(dir_05d, 'TODO_schematic_rotated_deltaRF.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

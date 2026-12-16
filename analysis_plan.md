@@ -136,7 +136,7 @@ of V1–PM pairs.
 
 ---
 
-## 2. Noise correlations: data quality and controls `[03_noise_correlations]`
+## 2. Noise correlations: data quality and controls `[04_noise_correlations]`
 
 **Motivation.** Correlations from calcium imaging are sensitive to slow drift, neuropil, labeling-related
 differences in trace properties and imaging timing. These must be excluded as explanations for ΔRF- and
@@ -168,7 +168,7 @@ label-dependent effects.
 
 ---
 
-## 3. Single-neuron tuning (no script step; tuning is computed in `01a`)
+## 3. Single-neuron tuning `[03_tuning]` (metrics computed in `01a`, overview in `03a_tuning_overview`)
 
 **Motivation.** The collinear analysis rotates ΔRF by the preferred orientation; the tuning estimate and the
 neuron selection determine which pairs enter each map. PM neurons over-represent cardinal directions and
@@ -189,7 +189,7 @@ visual flow (90°).
 
 ---
 
-## 4. Shared gain makes correlations tuning dependent, independent of ΔRF `[05_deltaRF_correlations]`
+## 4. Shared gain makes correlations tuning dependent, independent of ΔRF `[05_within_area, 06_across_areas]`
 
 **Motivation.** Behavioral state modulates activity across V1 and PM together (population rate, running,
 pupil, video motion energy correlate). Shared multiplicative gain increases correlations between co-tuned
@@ -211,7 +211,7 @@ component before interpreting maps (slides "Impact of shared population activity
 
 ---
 
-## 5. Retinotopic structure of correlations, independent of tuning `[05_deltaRF_correlations]` (MS Figs 1, 3)
+## 5. Retinotopic structure of correlations, independent of tuning `[05_within_area, 06_across_areas]` (MS Figs 1, 3)
 
 **Motivation.** First establish the spatial structure without conditioning on Δori: how correlations depend on
 ΔRF within and across areas and layers, and whether there is center–surround (Mexican hat) structure.
@@ -244,7 +244,7 @@ component before interpreting maps (slides "Impact of shared population activity
 
 ---
 
-## 6. Tuning-dependent RF geometry within area `[06_rf_geometry]` (MS Fig 2)
+## 6. Tuning-dependent RF geometry within area `[05_within_area]` (MS Fig 2)
 
 **Motivation.** Test whether correlated variability follows the collinear (co-oriented, co-axial) association
 field predicted by horizontal connectivity, in spontaneous activity and under grating stimulation. Current
@@ -254,18 +254,18 @@ areas during gratings.
 
 **Analyses.**
 1. Validate the full chain (Bonsai orientation → `ori_remapping` → Δori → rotation of ΔRF → matplotlib
-   display) `[06a]`: build synthetic pairs with a known collinear (and, separately, perpendicular) correlation
+   display) `[05d]`: build synthetic pairs with a known collinear (and, separately, perpendicular) correlation
    structure, pass them through the exact analysis code and check the map and CSI recover it. This replaces the
    "90% sure" status of the collinear/perpendicular assignment.
-2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[06b]` and GR `[06c]`;
+2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[05g]` and GR `[05e]`;
    RAI and CSI per Δori, for mean, positive and negative correlations; per session, mean ± SEM.
 3. Separate co-orientation from co-axiality: CSI for iso-tuned pairs vs ortho-tuned pairs, and the collinear
    profile for Δori = 0 vs a shuffled-orientation null.
 4. Direction: with direction tuning, distinguish "ahead" vs "behind" sectors (Marques 2018: DS feedback biased
    to the preferred direction).
-5. GN `[06e]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
+5. GN `[05f]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
    speed tuning, or on the stimulus speed (compute correlations per speed condition)?
-6. `06d_GR_centerinh_dOri`: center inhibition as a function of Δori.
+6. `07g_GR_centerinh_dOri`: center inhibition as a function of Δori (per projection pair, V1-PM).
 
 **Checks.**
 - [ ] Inconsistency: the heatmap of negative correlations shows perpendicular structure but the CSI for
@@ -279,7 +279,7 @@ areas during gratings.
 
 ---
 
-## 7. Across-area, laminar and projection-specific geometry `[06_rf_geometry, 07_multivariate]` (MS Figs 4, 5)
+## 7. Across-area, laminar and projection-specific geometry `[06_across_areas, 07_labeled, 08_multivariate]` (MS Figs 4, 5)
 
 **Motivation.** Interareal interactions may follow different rules than within-area ones: feedforward
 retinotopically matched, feedback more diffuse and perpendicular, L5 feedback reaching further than L2/3
@@ -290,10 +290,9 @@ lower correlations with matched-RF V1 neurons (and more negative correlations); 
 increased surround correlations with co-tuned neurons. The two feedback effects have opposite RAI.
 
 **Analyses.**
-1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (split the across-area parts out of `06b`/`06c`
-   into a dedicated script).
+1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (`06d` GR, `06e` GN, `06f` SP).
 2. Six populations: V1L2/3 PM-projecting / ND, PML2/3 V1-projecting / ND, PML5 V1-projecting / ND. Maps, radial
-   profiles, RAI and CSI for unl-unl, unl-lab, lab-unl, lab-lab, per layer pair (split out of `06c`/`06e`).
+   profiles, RAI and CSI for unl-unl, unl-lab, lab-unl, lab-lab, per layer pair (`07d` GR, `07e` GN, `07f` SP).
 3. Compare the feedback profiles with the inverse Mexican hat of Fisek 2023 (center suppression, surround
    excitation) separately for L2/3 and L5 feedback.
 4. Directionality: correlations are undirected. Use (a) labeling (V1→PM vs PM→V1 neurons) and (b) lagged
@@ -321,7 +320,7 @@ increased surround correlations with co-tuned neurons. The two feedback effects 
 
 ---
 
-## 8. Natural images `[08_naturalimages]`
+## 8. Natural images `[09_naturalimages]`
 
 **Motivation.** If the feedforward and feedback motifs reflect connectivity, they should generalize beyond
 gratings to natural images: iso-tuned matched-RF facilitation from V1L2/3, ortho-tuned matched-RF suppression

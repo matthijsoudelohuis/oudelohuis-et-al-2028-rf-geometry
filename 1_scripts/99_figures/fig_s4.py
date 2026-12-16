@@ -10,10 +10,11 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06e = pipeline_dir('06e_GN_collinear', 'out')
+dir_05f = pipeline_dir('05f_GN_geometry_within', 'out')
+dir_06e = pipeline_dir('06e_GN_geometry_across', 'out')
 
 rows = [
-    [('a', os.path.join(dir_06e, 'TODO_GN_collinear_maps.pdf')),
+    [('a', os.path.join(dir_05f, 'TODO_GN_collinear_maps.pdf')),
      ('b', os.path.join(dir_06e, 'TODO_GN_CSI_RAI.pdf')),
      ('c', os.path.join(dir_06e, 'TODO_GN_speed.pdf'))],
 ]

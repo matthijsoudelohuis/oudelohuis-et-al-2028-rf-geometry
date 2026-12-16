@@ -41,7 +41,7 @@ Raw/processed data is **not** in the repo; it lives on machine-specific drives r
 - Session data on disk: `<DATA_FOLDER>/<protocol>/<animal_id>/<sessiondate>/` with `sessiondata.csv`,
   `trialdata.csv`, `celldata.csv`, `behaviordata.csv`, `videodata.csv`, `dFdata.csv`/`deconvdata.csv`,
   `Ftsdata.csv`, `Fchan2data.csv` (and `IMrfdata.csv` for RFs estimated from natural images, written by
-  `08c_run_fit_rf_IM.py` — the only script that writes into the data folder).
+  `09c_run_fit_rf_IM.py` — the only script that writes into the data folder).
 - `celldata` already holds per-neuron RF fits from sparse noise (`rf_az_F, rf_el_F, rf_sx_F, rf_sy_F, rf_r2_F`
   and the `Fneu`/`Fsmooth` variants), `roi_name` (area), `depth`, `labeled` (`lab`/`unl`), `arealabel`,
   `noise_level`, `cell_id`.
@@ -113,7 +113,7 @@ comment. When a shared choice changes, change it in `params.py` and re-run `01a`
 
 Chosen from a systematic grid of preprocessing and selection choices, scored on three established results
 (within-area decay with distance and with ΔRF, across-area decay with ΔRF). Report:
-`2_pipeline/03f_ana_pipeline_grid/out/report_pipeline_grid.md` (scripts `03e`, `03f`, `03g`). Use these by default:
+`2_pipeline/04d_ana_pipeline_grid/out/report_pipeline_grid.md` (scripts `04c`, `04d`, `05c`). Use these by default:
 
 - **RF estimate: F** (soma fit), `params['rf_type'] = 'F'`. F gives clearly stronger and more reliable ΔRF effects
   than Fsmooth and Fneu, within and across areas (largest single factor). Fsmooth's `rf_r2_Fsmooth` is 1 for
@@ -150,29 +150,38 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_run_pairwise` (the pairwise matrices below).
 - `02_rf_mapping/` — RF quantification from sparse noise (fit quality, size V1 vs PM, ΔRF distributions per
   area pair), cortical magnification.
-- `03_noise_correlations/` — controls of the noise correlations (computed by `01b`): stability across the
-  session, correlations vs single-cell properties (skew, depth, noise level); the pipeline grid of analysis choices
-  (`03e_run_pipeline_grid`, `03f_ana_pipeline_grid`, see the analysis choices above) and noise correlations with
-  vs without the first FA mode vs distance (`03g_NC_FA_distance`).
-- (`04` is unused: the tuning-overview script was removed; tuning is computed in `01a`.)
-- `05_deltaRF_correlations/` — tuning-independent spatial structure: correlation vs ΔRF and anatomical
-  distance within/across areas, behavior-related vs unrelated activity, decay fits, radial (center–surround)
-  profiles, correlation statistics per area pair.
-- `06_rf_geometry/` — tuning-dependent 2D ΔRF maps (collinear × orthogonal axes, rotated to the preferred
-  orientation), RAI and CSI metrics, per Δori; validation of the rotation, SP, GR and GN.
-- `07_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
-  populations (`07a`), the covariance dimensions carrying the collinear structure (`07b`, sketch), CCA weight
-  maps vs ΔRF (`07c`).
-- `08_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells, RF estimates from
+- `03_tuning/` — `03a_tuning_overview`: orientation tuning of V1 and PM neurons from the datasets (preferred
+  orientation, OSI/gOSI/DSI/tuning variance per area, layer and label, fraction tuned, GN preferred speed).
+- `04_noise_correlations/` — validation of the pairwise correlations (computed by `01b`): stability across the
+  session (`04a`), which single-cell properties drive a neuron's mean correlation (`04b`), and the pipeline grid
+  of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above).
+- `05_within_area/` — V1–V1 and PM–PM pairs: correlation vs anatomical distance and ΔRF for GR+GN (`05a`) and SP
+  (`05b`, incl. behavior-related vs unrelated), with vs without the first FA mode (`05c`), validation of the rotated
+  ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for GR, GN, SP
+  (`05e`–`05g`).
+- `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for GR+GN
+  (`06a`, incl. layer pairs) and SP (`06b`), correlation statistics per area and layer pair (`06c`), and the
+  tuning-dependent geometry for GR (`06d`, incl. center orientation, tuning threshold, temporal binning), GN, SP.
+- `07_labeled/` — projection identity (unlabeled vs labeled, `unl-lab` etc.): correlation statistics per
+  projection pair (`07a`), correlation vs distance/ΔRF per projection pair for GR+GN and SP (`07b`, `07c`), the
+  geometry per projection and layer pair (feedforward/feedback motifs) for GR, GN, SP (`07d`–`07f`), and center
+  inhibition per Δori (`07g`).
+- `08_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
+  populations (`08a`), the covariance dimensions carrying the collinear structure (`08b`, sketch), CCA weight
+  maps vs ΔRF (`08c`).
+- `09_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells, RF estimates from
   natural images (response-triggered average, linear RF, digital-twin in-silico mapping) and their match with
   sparse-noise RFs; test of the FF/FB motifs on natural images.
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
-  confounds). Kept for reference only: not maintained, not run, not imported.
+  confounds, legacy cells of the old cell-properties script). Kept for reference only: not maintained, not run,
+  not imported.
 
-New scripts get the next free letter in their step (`06f_...`); a new step gets the next two-digit number.
-Several current scripts (`06b`, `06c`, `06e`) still mix within-area, across-area and laminar analyses: when
-reworking them, split the parts into separate scripts (see `analysis_plan.md`).
+New scripts get the next free letter in their step (`06g_...`); a new step gets the next two-digit number.
+Within-area, across-area and projection-specific analyses live in separate steps (05, 06, 07): a new analysis
+that covers several of these gets one script per step. The 05–07 scripts were split from older mixed scripts
+(December 2026); each section header names the old script and lines it came from, and they have not all been
+re-run since the split.
 
 ### Script naming and separation of concerns
 
@@ -188,8 +197,8 @@ Every script writes **only** into its own folder, named exactly like the script:
 
 ```python
 from rfgeometry.paths import pipeline_dir
-savedir   = pipeline_dir('06c_GR_collinear', 'out')         # figures, small tables (png/csv are committed)
-resultdir = pipeline_dir('06f_run_collinear_maps', 'store')  # arrays, fits, caches (gitignored)
+savedir   = pipeline_dir('05e_GR_geometry_within', 'out')   # figures, small tables (png/csv are committed)
+resultdir = pipeline_dir('05h_run_collinear_maps', 'store')  # arrays, fits, caches (gitignored)
 ```
 
 Pass the script name as a string (not `__file__`, which is unreliable in interactive cells). A script that
@@ -223,7 +232,7 @@ hard-coded drive paths.
 - **Rotated ΔRF maps.** ΔRF vectors are rotated by the source neuron's preferred orientation so the x-axis is
   "collinear" (along the preferred orientation) and the y-axis "orthogonal" (perpendicular to it). Plotting
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
-  `06a_validation_collinear.py` and document the convention in the figure.
+  `05d_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** RAI (radial alignment index) = (center − surround)/(center + surround), center = ΔRF <
   `params['centerthr']`; >0 means stronger correlations for matched RFs. CSI (collinear selectivity index) =
   (collinear − perpendicular)/(collinear + perpendicular) in the surround; >0 means co-axial enhancement.

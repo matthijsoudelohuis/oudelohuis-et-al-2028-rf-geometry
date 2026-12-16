@@ -10,14 +10,13 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_03b = pipeline_dir('03b_NC_stability', 'out')
-dir_03c = pipeline_dir('03c_GR_noisecorr_cellprops', 'out')
-dir_03d = pipeline_dir('03d_GR_tracecorr_cellprops', 'out')
+dir_04a = pipeline_dir('04a_NC_stability', 'out')
+dir_04b = pipeline_dir('04b_corr_cellprops', 'out')
 
 rows = [
-    [('a', os.path.join(dir_03b, 'TODO_NC_stability.pdf')),
-     ('b', os.path.join(dir_03c, 'TODO_NC_vs_cellprops.pdf')),
-     ('c', os.path.join(dir_03d, 'TODO_tracecorr_vs_cellprops.pdf'))],
+    [('a', os.path.join(dir_04a, 'TODO_NC_stability.pdf')),
+     ('b', os.path.join(dir_04b, 'TODO_NC_vs_cellprops.pdf')),
+     ('c', os.path.join(dir_04b, 'TODO_tracecorr_vs_cellprops.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

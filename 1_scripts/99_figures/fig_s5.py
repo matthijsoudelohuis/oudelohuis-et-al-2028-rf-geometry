@@ -10,14 +10,14 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_08b = pipeline_dir('08b_IM_tuning_labeled', 'out')
-dir_08g = pipeline_dir('08g_rf_match_IM_RF', 'out')
-dir_08d = pipeline_dir('08d_IM_linearRF', 'out')
+dir_09b = pipeline_dir('09b_IM_tuning_labeled', 'out')
+dir_09g = pipeline_dir('09g_rf_match_IM_RF', 'out')
+dir_09d = pipeline_dir('09d_IM_linearRF', 'out')
 
 rows = [
-    [('a', os.path.join(dir_08d, 'TODO_IM_linearRF_examples.pdf')),
-     ('b', os.path.join(dir_08g, 'TODO_rf_match_IM_RF.pdf')),
-     ('c', os.path.join(dir_08b, 'TODO_IM_tuning_labeled.pdf'))],
+    [('a', os.path.join(dir_09d, 'TODO_IM_linearRF_examples.pdf')),
+     ('b', os.path.join(dir_09g, 'TODO_rf_match_IM_RF.pdf')),
+     ('c', os.path.join(dir_09b, 'TODO_IM_tuning_labeled.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:

@@ -11,15 +11,15 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06c = pipeline_dir('06c_GR_collinear', 'out')
+dir_06d = pipeline_dir('06d_GR_geometry_across', 'out')
 
 rows = [
-    [('a', os.path.join(dir_06c, 'TODO_GR_collinear_maps_V1-PM_PM-V1.pdf')),
-     ('b', os.path.join(dir_06c, 'TODO_maps_per_dori_across.pdf')),
-     ('c', os.path.join(dir_06c, 'TODO_CSI_RAI_across.pdf'))],
-    [('d', os.path.join(dir_06c, 'TODO_CSI_per_animal.pdf')),
-     ('e', os.path.join(dir_06c, 'TODO_CSI_per_orientation.pdf')),
-     ('f', os.path.join(dir_06c, 'TODO_CSI_running_vs_stationary.pdf'))],
+    [('a', os.path.join(dir_06d, 'TODO_GR_collinear_maps_V1-PM_PM-V1.pdf')),
+     ('b', os.path.join(dir_06d, 'TODO_maps_per_dori_across.pdf')),
+     ('c', os.path.join(dir_06d, 'TODO_CSI_RAI_across.pdf'))],
+    [('d', os.path.join(dir_06d, 'TODO_CSI_per_animal.pdf')),
+     ('e', os.path.join(dir_06d, 'TODO_CSI_per_orientation.pdf')),
+     ('f', os.path.join(dir_06d, 'TODO_CSI_running_vs_stationary.pdf'))],
 ]
 
 #%% Check that all panels exist, then compose and save the figure:
