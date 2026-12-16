@@ -1,0 +1,33 @@
+name: rfgeometry
+channels:
+  - defaults
+dependencies:
+  - python
+  - pip
+  - ipykernel
+  - ipython
+  - ipywidgets
+  - jedi
+  - jupyter_client
+  - jupyter_core
+  - pip:
+    - matplotlib
+    - numpy
+    - pandas
+    - scipy
+    - seaborn
+    - scikit-learn
+    - statsmodels
+    - natsort
+    - rastermap
+    - scikit-image
+    - statannotations
+    - tqdm
+    - joblib
+    - pillow
+    - tifffile
+    - pypdf          # assembling figures from panel PDFs (rfgeometry.figlib.compose_pdf_panels)
+    # Only needed for 1_scripts/00_preprocessing (raw -> Procdata), not for the analyses:
+    #   pip install scanimage-tiff-reader pywin32
+    #   and the molanalysis modules labeling.tdTom_labeling_cellpose and run_suite2p (not in this repo).
+    - -e .

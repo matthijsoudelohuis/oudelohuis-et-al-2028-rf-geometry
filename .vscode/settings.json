@@ -2,5 +2,6 @@
     "typescript.tsserver.maxTsServerMemory": 15000,
     "editor.largeFileOptimizations": false,
     "python-envs.defaultEnvManager": "ms-python.python:conda",
-    "python-envs.defaultPackageManager": "ms-python.python:conda"
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python.defaultInterpreterPath": "${env:LOCALAPPDATA}\\miniconda3\\envs\\rfgeometry\\python.exe"
 }
