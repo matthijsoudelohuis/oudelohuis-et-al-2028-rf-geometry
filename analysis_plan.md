@@ -88,7 +88,7 @@ carries weight; they come before any of the laminar/projection refinements (sect
 1. **Datasets** `[01a]` — done: GR, GN, SP datasets with shared selection (see CLAUDE.md), each in a dF
    and a deconv version (deconvolved activity divided by each neuron's meanF): `dataset_GR_dF_2_all`,
    `dataset_GR_deconv_2_all`, ... Analyses load `params['calciumversion']`. Re-run when `params` changes.
-2. **Pairwise matrices per session** `[03a]` — done for the basic matrices: trace, signal and noise
+2. **Pairwise matrices per session** `[01b]` — done for the basic matrices: trace, signal and noise
    correlations and the trace and noise covariances (dF and deconv), Δori, anatomical distance and |ΔRF| for F,
    Fneu and Fsmooth, stored per session
    and attached with `rfgeometry.loaddata.pairwise.load_pairwise`. Still to do: extend to the full pairwise table
@@ -145,7 +145,7 @@ label-dependent effects.
 **Analyses.**
 0. Compute trace, signal and noise correlations, trace and noise covariances and pair geometry once for all GR,
    GN and SP sessions
-   `[03a_run_pairwise_corr]`; later scripts load them instead of recomputing.
+   `[01b_run_pairwise]`; later scripts load them instead of recomputing.
 1. Stability of correlations across session halves `[03b]`; noise and trace correlations vs cell properties
    (skew, depth, noise level) `[03c, 03d]`.
 2. dF/F vs deconvolved: do the main ΔRF curves and maps hold for both? Both dataset versions exist now: rerun

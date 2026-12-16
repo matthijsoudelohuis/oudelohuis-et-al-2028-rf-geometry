@@ -23,57 +23,53 @@ savedir = pipeline_dir('02a_quantification_RF','out')
 
 #%% ################### Loading the data ##############################
 
-session_list        = np.array([['LPE11086','2024_01_10']])
-session_list        = np.array([['LPE12013','2024_05_02']])
-session_list        = np.array([['LPE09830','2023_04_12']])
+# session_list        = np.array([['LPE11086','2024_01_10']])
+# session_list        = np.array([['LPE12013','2024_05_02']])
+# session_list        = np.array([['LPE09830','2023_04_12']])
 
-#Sessions with good receptive field mapping in both V1 and PM:
-session_list        = np.array([['LPE09665','2023_03_21'], #GR
-                                ['LPE10884','2023_10_20'], #GR
-                                # ['LPE11998','2024_05_02'], #GN
-                                # ['LPE12013','2024_05_02'], #GN
-                                # ['LPE12013','2024_05_07'], #GN
-                                # ['LPE11086','2023_12_15'], #GR
-                                ['LPE10919','2023_11_06']]) #GR
+# #Sessions with good receptive field mapping in both V1 and PM:
+# session_list        = np.array([['LPE09665','2023_03_21'], #GR
+#                                 ['LPE10884','2023_10_20'], #GR
+#                                 # ['LPE11998','2024_05_02'], #GN
+#                                 # ['LPE12013','2024_05_02'], #GN
+#                                 # ['LPE12013','2024_05_07'], #GN
+#                                 # ['LPE11086','2023_12_15'], #GR
+#                                 ['LPE10919','2023_11_06']]) #GR
 
-session_list        = np.array([['LPE12223','2024_06_08'],
-                                ['LPE12223','2024_06_10']])
+# session_list        = np.array([['LPE12223','2024_06_08'],
+#                                 ['LPE12223','2024_06_10']])
 
-sessions,nSessions = load_sessions(protocol = 'GR',session_list=session_list)
-sessions,nSessions = load_sessions(protocol = 'RF',session_list=session_list)
+# sessions,nSessions = load_sessions(protocol = 'GR',session_list=session_list)
+# sessions,nSessions = load_sessions(protocol = 'RF',session_list=session_list)
 
 #%% 
 sessions,nSessions = filter_sessions(protocols = ['GR','GN'],session_rf=True,filter_areas=['V1','PM'])
-# sessions,nSessions = filter_sessions(protocols = ['SP','IM'])
-# sessions,nSessions = filter_sessions(protocols = ['RF'],filter_areas=['V1','PM'])
 
 #%% 
-r2_thr = 0.2 #R2 of the 2D gaussian fit (local override of params['r2_thr'])
-r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
+# r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
+params['r2_thr'] = 0.2
 
 #%% Interpolation of receptive fields:
 sessions = compute_pairwise_anatomical_distance(sessions)
 
-sessions = smooth_rf(sessions,r2_thr=r2_thr,radius=50,rf_type='Fneu',mincellsFneu=5)
+sessions = smooth_rf(sessions,r2_thr=params['r2_thr'],radius=50,rf_type='Fneu',mincellsFneu=5)
 sessions = exclude_outlier_rf(sessions) 
 sessions = replace_smooth_with_Fsig(sessions) 
 
 sessions = compute_pairwise_delta_rf(sessions,rf_type='Fsmooth')
 # sessions = compute_pairwise_delta_rf(sessions,rf_type='F')
 
-
 #%% Show fraction of receptive fields per session before any corrections:
 for rf_type in ['F','Fneu','Fsmooth']:
-    [fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=r2_thr)
+    [fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=params['r2_thr'])
     my_savefig(fig,savedir,'RF_fraction_%s' % rf_type)
 # fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_IMincluded' + '.png'), format = 'png')
 
 #%% ##################### Retinotopic mapping within V1 and PM #####################
-rf_type = 'Fneu'  # local override of params['rf_type']
 rf_type = params['rf_type']
 for ises in range(nSessions):
 # for ises in [1,5,12]:
-    fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 
+    fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type=rf_type) 
     my_savefig(fig,os.path.join(savedir,'RF_planes'),'V1_PM_plane_' + sessions[ises].sessiondata['session_id'][0] + rf_type)
     # fig.savefig(os.path.join(savedir,'RF_planes','V1_PM_plane_allcells_' + sessions[ises].sessiondata['session_id'][0] +  rf_type + '.png'), format = 'png')
 
@@ -81,7 +77,7 @@ for ises in range(nSessions):
 # sessions = exclude_outlier_rf(sessions) 
 rf_type = 'F'  # local override of params['rf_type']
 #Show fraction of receptive fields per session after filtering out scattered neurons: 
-[fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=r2_thr)
+[fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=params['r2_thr'])
 # fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_filter' + '.png'), format = 'png')
 my_savefig(fig,os.path.join(savedir,'RF_quantification'),'RF_fraction_out%s_%s' % (rf_type, sessions[ises].sessiondata['session_id'][0]))
 
@@ -90,15 +86,15 @@ savedir = pipeline_dir('02a_quantification_RF','out','RF_planes')
 
 #%% 
 ises = 22
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='F') 
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='Fsmooth') 
+fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='F') 
+fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='Fsmooth') 
 
 #%% ########### Plot locations of receptive fields as on the screen ##############################
 rf_type = params['rf_type']
 rf_type = 'F'  # local override of params['rf_type']
 for ises in range(nSessions):
 # for ises in [5]:
-    fig = plot_rf_screen(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 
+    fig = plot_rf_screen(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type=rf_type) 
     my_savefig(fig,os.path.join(savedir,'RF_planes'),'RF_gauss_screen_' + rf_type + '_' + sessions[ises].sessiondata['session_id'][0] + rf_type)
 
 #%% Show distribution of delta receptive fields across areas: 
@@ -109,7 +105,7 @@ sessions = compute_pairwise_delta_rf(sessions,rf_type='F')
 areapairs = ['V1-V1','PM-PM','V1-PM']
 savedir = pipeline_dir('02a_quantification_RF','out')
 # r2_thr = 0.2
-fig = plot_delta_rf_across_sessions(sessions,areapairs,r2_thr=r2_thr,rf_type='F')
+fig = plot_delta_rf_across_sessions(sessions,areapairs,r2_thr=params['r2_thr'],rf_type='F')
 my_savefig(fig,savedir,'DeltaRF_Areapairs_%dsessions_' % nSessions)
 
 #%% Make a histogram of delta receptive fields across V1 and PM based on labeling

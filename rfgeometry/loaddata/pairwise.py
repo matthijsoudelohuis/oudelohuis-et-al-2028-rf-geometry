@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Saving and loading of the pairwise (neuron x neuron) matrices computed by
-1_scripts/03_noise_correlations/03a_run_pairwise_corr.py.
+1_scripts/01_datasets/01b_run_pairwise.py.
 
-Layout in 2_pipeline/03a_run_pairwise_corr/store/:
+Layout in 2_pipeline/01b_run_pairwise/store/:
     <protocol>_<calciumversion>/<session_id>.npz   correlations (depend on the calcium version):
         trace_corr  correlation of the full traces, binned in params['trace_corr_binwidth'] s (GR, GN, SP)
         sig_corr    signal correlation, split-half (GR, GN)
@@ -33,7 +33,7 @@ import numpy as np
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 
-SCRIPT          = '03a_run_pairwise_corr'
+SCRIPT          = '01b_run_pairwise'
 CORR_FIELDS     = ['trace_corr', 'sig_corr', 'noise_corr']
 COV_FIELDS      = ['trace_cov', 'noise_cov']
 RF_TYPES        = ['F', 'Fneu', 'Fsmooth']
@@ -57,7 +57,7 @@ def save_pairwise(ses, fields, protocol, calciumversion=None):
 
 def _load_into(ses, path, fields):
     if not os.path.exists(path):
-        raise FileNotFoundError('%s not found: run 1_scripts/03_noise_correlations/03a_run_pairwise_corr.py' % path)
+        raise FileNotFoundError('%s not found: run 1_scripts/01_datasets/01b_run_pairwise.py' % path)
     with np.load(path) as f:
         assert np.array_equal(f['cell_id'], ses.celldata['cell_id'].to_numpy().astype(str)), \
             'cells in %s do not match the session celldata' % path

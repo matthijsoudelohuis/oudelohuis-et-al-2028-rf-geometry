@@ -3,7 +3,7 @@
 Run script: computes for every GR, GN and SP session the trace, signal and noise correlations and the trace and
 noise covariances (dF and deconv), plus the pair geometry (delta preferred orientation, anatomical distance and
 delta RF for F, Fneu and Fsmooth). Noise correlations are computed per stimulus condition (min.
-params['noise_min_trials'] trials) and averaged. Results go to 2_pipeline/03a_run_pairwise_corr/store and are
+params['noise_min_trials'] trials) and averaged. Results go to 2_pipeline/01b_run_pairwise/store and are
 attached by rfgeometry.loaddata.pairwise.load_pairwise; no plotting.
 """
 

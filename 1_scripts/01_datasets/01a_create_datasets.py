@@ -2,7 +2,7 @@
 Builds the GR, GN and SP datasets (lists of Session objects) that all later analyses load, in a dF and a deconv
 version (deconvolved activity divided by each neuron's meanF), without high-pass filtering. GR and GN keep the
 trial response matrix with behavior, tuning and layers; SP keeps the full traces with behavior and the tuning of
-the same-day GR session. Saves to 2_pipeline/01a_create_datasets/store (load with load_dataset).
+the same-day GR session (GN if there is no GR session). Saves to 2_pipeline/01a_create_datasets/store (load with load_dataset).
 """
 
 #%% ###################################################
@@ -63,35 +63,51 @@ def interp_video_ts_F(ses, nvideoPCs=30):
                                     for k in range(nvideoPCs)], axis=1)
     return ses
 
+def load_tuning_session(session_id, calciumversion):
+    """Gratings session of the same day for the orientation tuning of an SP session: GR if there is one,
+    otherwise GN (pref_ori from only 3 center orientations, 60 deg apart; no OSI/gOSI/DSI). Returns
+    (session, protocol), or (None, None) if neither exists."""
+    for protocol in ['GR', 'GN']:
+        tsessions, nt = filter_sessions(protocols=protocol, filter_areas=areas, only_session_id=[session_id])
+        if nt > 0:
+            tsessions[0].load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
+                                      calciumversion=calciumversion)
+            tsessions = ori_remapping(tsessions)
+            tsessions = compute_tuning_wrapper(tsessions)
+            return tsessions[0], protocol
+    return None, None
+
 def load_SP_sessions(calciumversion, only_session_id=None):
-    """Select and load spontaneous sessions, keeping only those with a GR session on the same day
-    (needed for orientation tuning). Full traces are kept (float32), behavior is put on the imaging timebase."""
+    """Select and load spontaneous sessions, keeping only those with a GR or GN session on the same day
+    (needed for orientation tuning; GR preferred, see load_tuning_session). The tuning protocol is stored in
+    sessiondata['tuning_protocol']. Full traces are kept (float32), behavior is put on the imaging timebase."""
     sessions, nSessions = filter_sessions(protocols='SP', filter_areas=areas, session_rf=True,
                                           only_session_id=only_session_id)
     sessions, nSessions = exclude_sessions(sessions, params['exclude_sessions_drift'])
 
     keep = []
-    for ses in tqdm(sessions, desc='Loading SP sessions + GR tuning'):
-        GRsessions, nGR = filter_sessions(protocols='GR', filter_areas=areas, only_session_id=[ses.session_id])
-        if nGR == 0:
-            print('No GR session for %s, skipping' % ses.session_id)
+    for ses in tqdm(sessions, desc='Loading SP sessions + GR/GN tuning'):
+        tses, tprotocol = load_tuning_session(ses.session_id, calciumversion)
+        if tses is None:
+            print('No GR or GN session for %s, skipping' % ses.session_id)
             continue
-        # Orientation tuning from the GR session of the same day (same suite2p ROIs):
-        GRsessions[0].load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
-                                   calciumversion=calciumversion)
-        GRsessions = ori_remapping(GRsessions)
-        GRsessions = compute_tuning_wrapper(GRsessions)
 
         # Spontaneous activity (load_data re-reads celldata.csv, so copy the tuning afterwards):
         ses.load_data(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
                       calciumversion=calciumversion)  # no high-pass filter in the datasets
         if calciumversion == 'deconv':
             ses.calciumdata = normalize_meanF(ses.calciumdata, ses)
-        assert np.array_equal(GRsessions[0].celldata['cell_id'].to_numpy(), ses.celldata['cell_id'].to_numpy()), \
-            'GR and SP cells do not match for %s' % ses.session_id
-        for metric in tuning_metrics:
-            ses.celldata[metric] = GRsessions[0].celldata[metric].to_numpy()
-        del GRsessions
+        # Match by cell_id: the gratings session can lack a few of the SP cells (their tuning becomes NaN).
+        tuning  = tses.celldata.set_index('cell_id')
+        missing = ~ses.celldata['cell_id'].isin(tuning.index)
+        if missing.any():
+            print('%s: %d of %d SP cells not in the %s session, tuning set to NaN'
+                  % (ses.session_id, missing.sum(), len(missing), tprotocol))
+        for metric in tuning_metrics + ['pref_speed']:     # metrics the tuning protocol lacks become NaN
+            ses.celldata[metric] = (ses.celldata['cell_id'].map(tuning[metric]).to_numpy(dtype=float)
+                                    if metric in tuning else np.nan)
+        ses.sessiondata['tuning_protocol'] = tprotocol
+        del tses
         ses.calciumdata = ses.calciumdata.astype(np.float32)
         ses             = interp_video_ts_F(ses)
         ses.behaviordata, ses.videodata = None, None    # raw behavior/video tables: only *_F versions are kept

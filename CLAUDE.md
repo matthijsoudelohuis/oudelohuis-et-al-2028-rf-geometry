@@ -71,7 +71,7 @@ of `Session` objects to `2_pipeline/01a_create_datasets/store/`, named
 |---|---|
 | `dataset_GR_{dF,deconv}_{1_exampleses,2_all}` | gratings, `respmat` + behavior per trial, tuning, layers |
 | `dataset_GN_{dF,deconv}_{1_exampleses,2_all}` | gratings (center ori × speed), `respmat`, `pref_ori`/`pref_speed`, layers |
-| `dataset_SP_{dF,deconv}_{1_exampleses,2_all}` | spontaneous, full unfiltered traces (`calciumdata`, float32) + `runspeed_F`, `videome_F`, `pupil_area_F`, `videoPC_F`; GR tuning copied in |
+| `dataset_SP_{dF,deconv}_{1_exampleses,2_all}` | spontaneous, full unfiltered traces (`calciumdata`, float32) + `runspeed_F`, `videome_F`, `pupil_area_F`, `videoPC_F`; tuning copied in from the same-day GR session, or GN if none (`sessiondata["tuning_protocol"]`; GN: coarse `pref_ori`, 3 orientations, no OSI/DSI) |
 
 `dF` is dF/F as stored; `deconv` is deconvolved activity divided by each neuron's `celldata['meanF']` (done in
 `01a`, not in `Session.load_data`, so data loaded directly from the CSVs is *not* normalized).
@@ -82,7 +82,7 @@ from rfgeometry.utils.params import params
 sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])
 ```
 
-No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `03a_run_pairwise_corr.py` computes
+No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `01b_run_pairwise.py` computes
 them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr`, `noise_corr` for GR/GN;
 `delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
 `params['rf_type']`). The covariances `trace_cov`, `noise_cov` (same data, variances on the diagonal) are stored
@@ -126,12 +126,11 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 
 - `00_preprocessing/` — raw → Procdata: `00a_preprocess_main` (behavior, trials, video, suite2p), labeling +
   RF-mapping wrapper, RF response-window optimization, drive backup. Needs extra packages (see env file).
-- `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_example_load_session`.
+- `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_run_pairwise` (the pairwise matrices below).
 - `02_rf_mapping/` — RF quantification from sparse noise (fit quality, size V1 vs PM, ΔRF distributions per
   area pair), cortical magnification.
-- `03_noise_correlations/` — `03a_run_pairwise_corr` computes the pairwise matrices every correlation analysis
-  starts from (see below); then controls of the noise correlations: stability across the session, correlations
-  vs single-cell properties (skew, depth, noise level).
+- `03_noise_correlations/` — controls of the noise correlations (computed by `01b`): stability across the
+  session, correlations vs single-cell properties (skew, depth, noise level).
 - (`04` is unused: the tuning-overview script was removed; tuning is computed in `01a`.)
 - `05_deltaRF_correlations/` — tuning-independent spatial structure: correlation vs ΔRF and anatomical
   distance within/across areas, behavior-related vs unrelated activity, decay fits, radial (center–surround)
@@ -177,7 +176,7 @@ hard-coded drive paths.
 ### `rfgeometry/` — library
 
 - `loaddata/` — `Session`, `filter_sessions`/`load_sessions`, `datasets.py` (`load_dataset`, `save_dataset`,
-  `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `03a`). Change
+  `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `01b`). Change
   with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
   `pair_lib.py` (pairwise anatomical distance, ΔRF), `rf_lib.py` (RF smoothing/outliers/filters near labeled
