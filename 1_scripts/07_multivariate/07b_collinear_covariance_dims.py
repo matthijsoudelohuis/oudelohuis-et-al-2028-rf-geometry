@@ -164,6 +164,7 @@ for iap, (source, target) in enumerate(areapairs):
     ax.set_xlabel('Number of modes')
     ax.set_ylabel('Collinear contrast\n(fraction of full)')
     ax.set_title('%s-%s' % (source, target))
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 my_savefig(fig, savedir, 'CSI_cumulative_modes_GR_%dsessions' % nSessions)
 

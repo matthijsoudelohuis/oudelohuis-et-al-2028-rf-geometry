@@ -31,7 +31,6 @@ from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabe
 from rfgeometry.utils.tuning import compute_tuning, compute_prefori
 from rfgeometry.utils.RRRlib import *
 
-
 #%% 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
@@ -206,7 +205,7 @@ binmean = binmean/bincounts
 deglim = 75
 delta_az,delta_el = np.meshgrid(delta_rfbincenters,delta_rfbincenters)
 
-fig,ax = plt.subplots(figsize=(5,4))
+fig,ax = plt.subplots(figsize=panel_figsize())
 data = binmean
 s = ax.pcolor(delta_az,delta_el,data,vmin=np.nanpercentile(data,5),vmax=np.nanpercentile(data,95),cmap="hot")
 # ax.set_title('%s\n%s' % (areapair, projpair),c=clrs_areapairs[iap])

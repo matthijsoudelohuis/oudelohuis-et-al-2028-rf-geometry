@@ -53,11 +53,11 @@ fig = plot_excerpt(sessions[sesidx],trialsel=None,plot_neural=True,plot_behavior
 trialsel = [3294, 3374]
 fig = plot_excerpt(sessions[sesidx],trialsel=trialsel,plot_neural=True,plot_behavioral=True,neural_version='traces')
 # fig.savefig(os.path.join(savedir,'TraceExcerpt_dF_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
-fig.savefig(os.path.join(savedir,'Excerpt_Traces_deconv_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(fig,savedir,'Excerpt_Traces_deconv_' + sessions[sesidx].sessiondata['session_id'][0])
 
 fig = plot_excerpt(sessions[sesidx],trialsel=None,plot_neural=True,plot_behavioral=True,neural_version='raster')
 fig = plot_excerpt(sessions[sesidx],trialsel=trialsel,plot_neural=True,plot_behavioral=True,neural_version='raster')
-fig.savefig(os.path.join(savedir,'Excerpt_Raster_dF_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(fig,savedir,'Excerpt_Raster_dF_' + sessions[sesidx].sessiondata['session_id'][0])
 
 
 ########################### Show PCA ##########################
@@ -66,7 +66,7 @@ sesidx = 0
 # fig.savefig(os.path.join(savedir,'PCA','PCA_3D_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
 
 fig = plot_PCA_images(sessions[sesidx])
-fig.savefig(os.path.join(savedir,'PCA','PCA_Gratings_All_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'PCA'),'PCA_Gratings_All_' + sessions[sesidx].sessiondata['session_id'][0])
 
 fig = plt.figure()
 sns.histplot(sessions[sesidx].respmat_runspeed,binwidth=0.5)
@@ -91,8 +91,9 @@ min_max_scaler = preprocessing.MinMaxScaler()
 respmat_sort = preprocessing.minmax_scale(respmat, feature_range=(0, 1), axis=0, copy=True)
 
 respmat_sort = normalize(respmat, 'l2', axis=1)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 
-fig, axes = plt.subplots(1, 2, figsize=(17, 7))
+fig, axes = plt.subplots(1, 2, figsize=panel_figsize(2,1))
 # fig, axes = plt.subplots(2, 1, figsize=(7, 17))
 
 # axes[0].imshow(respmat_sort[:,:2800], aspect='auto',vmin=-100,vmax=200) 
@@ -150,7 +151,7 @@ for area in areas:
         Cols += 1
     Position = range(1,nExamples + 1) # Create a Position index
 
-    fig = plt.figure(figsize=[18, 9])
+    fig = plt.figure(figsize=panel_figsize(Cols,Rows))
     for i,n in enumerate(example_cells):
         # add every single subplot to the figure with a for loop
         ax = fig.add_subplot(Rows,Cols,Position[i])
@@ -161,14 +162,14 @@ for area in areas:
         ax.set_title("%d" % n)
     plt.suptitle(area, fontsize=18)
     plt.tight_layout(rect=[0, 0, 1, 1])
-    fig.savefig(os.path.join(savedir,'ResponseTriggeredAverageImage_%s' % area + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
+    my_savefig(fig,savedir,'ResponseTriggeredAverageImage_%s' % area + sessions[sesidx].sessiondata['session_id'][0])
 
 
 #%% ##################### Plot control figure of signal corrs ##############################
 sesidx = 0
-fig = plt.subplots(figsize=(8,5))
+fig = plt.subplots(figsize=panel_figsize())
 plt.imshow(sessions[sesidx].sig_corr, cmap='coolwarm',vmin=-0.02,vmax=0.04)
-plt.savefig(os.path.join(savedir,'SignalCorrelations','Signal_Correlation_Images_Mat_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(plt.gcf(),os.path.join(savedir,'SignalCorrelations'),'Signal_Correlation_Images_Mat_' + sessions[sesidx].sessiondata['session_id'][0])
 
 
 #%% ###### Regress out behavioral state related activity  #################################
@@ -216,7 +217,7 @@ B_hat_lr = RRR(D, S, B_hat, r=2, mode='left')
 B_hat_lr = RRR(D, S, B_hat, r=2, mode='right')
 D_hat_lr = S @ B_hat_lr
 
-fig,(ax1,ax2,ax3) = plt.subplots(1,3,figsize=(8,4))
+fig,(ax1,ax2,ax3) = plt.subplots(1,3,figsize=panel_figsize(3,1))
 ax1.imshow(D[:1000,:100].T,vmin=0,vmax=1000,aspect='auto')
 ax2.imshow(D_hat[:1000,:100].T,vmin=0,vmax=1000,aspect='auto')
 ax3.imshow(D_hat_lr[:1000,:100].T,vmin=0,vmax=1000,aspect='auto')

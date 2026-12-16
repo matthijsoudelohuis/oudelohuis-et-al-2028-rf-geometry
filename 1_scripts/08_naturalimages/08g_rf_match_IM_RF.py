@@ -84,7 +84,7 @@ sig_thr     = 0.001
 rf_type      = 'F'  # local override of params['rf_type']
 # rf_type      = 'Fneu'
 rf_type_twin = 'Ftwin'
-fig,axes     = plt.subplots(2,2,figsize=(6,6))
+fig,axes     = plt.subplots(2,2,figsize=panel_figsize(2,2))
 for iarea,area in enumerate(areas):
     for ispat_dim,spat_dim in enumerate(spat_dims):
         idx         = (sessions[0].celldata['roi_name'] == area) & (sessions[0].celldata['rf_p_' + rf_type] < sig_thr)
@@ -108,8 +108,9 @@ for iarea,area in enumerate(areas):
         y =  y[idx]
         # axes[iarea,ispat_dim].text(x=0,y=0.1,s='r = ' + str(np.round(np.corrcoef(x,y)[0,1],3),))
         axes[iarea,ispat_dim].text(x=10,y=30,s='r = ' + str(np.round(np.corrcoef(x,y)[0,1],3),))
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'Alignment_TwinGaussMean_RF_%s_%s' % (rf_type,sessions[0].sessiondata['session_id'][0]) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Alignment_TwinGaussMean_RF_%s_%s' % (rf_type, sessions[0].sessiondata['session_id'][0]))
 
 #%% Save session rf cell data as a copy to preserve estimated rf from sparse noise mapping
 old_celldata    = pd.DataFrame({'rf_az_F': sessions[0].celldata['rf_az_F'],
@@ -135,7 +136,7 @@ clrs_areas  = get_clr_areas(areas)
 sig_thr     = 0.001
 # sig_thr     = 0.05
 
-fig,axes    = plt.subplots(2,2,figsize=(10,10))
+fig,axes    = plt.subplots(2,2,figsize=panel_figsize(2,2))
 for iarea,area in enumerate(areas):
     for ispat_dim,spat_dim in enumerate(spat_dims):
         idx = (sessions[0].celldata['roi_name'] == area) & (old_celldata['rf_p_F'] < sig_thr)
@@ -158,17 +159,19 @@ for iarea,area in enumerate(areas):
         x =  x[idx]
         y =  y[idx]
         axes[iarea,ispat_dim].text(x=0,y=-10,s='r = ' + str(np.round(np.corrcoef(x,y)[0,1],3),))
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'Alignment_IM_RF_%s' % sessions[0].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(fig,savedir,'Alignment_IM_RF_%s' % sessions[0].sessiondata['session_id'][0])
 
 # %%
 
 x = -np.log10(old_celldata['rf_p_F'])
 y = sessions[0].celldata['rf_p_F']
 
-fig,axes    = plt.subplots(1,1,figsize=(10,10))
+fig,axes    = plt.subplots(1,1,figsize=panel_figsize())
 
 sns.scatterplot(ax=axes,x=x,y=y,s=5,c='k',alpha=0.5)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 
 #%% ##################### Retinotopic mapping within V1 and PM #####################
 
@@ -188,7 +191,7 @@ sig_thr = 0.001
 rf_type = 'Ftwin'  # local override of params['rf_type']
 for ises in range(nSessions):
     fig = plot_rf_plane(sessions[ises].celldata,sig_thr=sig_thr,rf_type=rf_type) 
-    fig.savefig(os.path.join(savedir,'V1_PM_plane_TwinModel_%s_%s' % (rf_type,sessions[ises].sessiondata['session_id'][0]) + '.png'), format = 'png')
+    my_savefig(fig,savedir,'V1_PM_plane_TwinModel_%s_%s' % (rf_type, sessions[ises].sessiondata['session_id'][0]))
 
 
 #%% ########### Plot locations of receptive fields as on the screen ##############################

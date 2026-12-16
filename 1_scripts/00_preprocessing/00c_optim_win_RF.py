@@ -5,6 +5,7 @@ from rfgeometry.loaddata.get_data_folder import *
 from labeling.tdTom_labeling_cellpose import gen_red_images,proc_labeling_session
 from rfgeometry.loaddata.get_data_folder import get_rawdata_drive
 from rfgeometry.preprocessing.locate_rf import locate_rf_session, optim_resp_win
+from rfgeometry.utils.plot_lib import *
 
 #%% 
 animal_id          = 'LPE11086' #If empty than all animals in folder will be processed
@@ -29,7 +30,7 @@ for istart,t_resp_start in enumerate(t_starts):
                             # iplane=4,ncells=200)
 
 #%% 
-fig,axes = plt.subplots(1,2,figsize=(10,5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 im = axes[0].imshow(fracdata,interpolation='none',origin='lower',vmin=0,vmax=1)
 axes[0].set_xticks(np.arange(len(t_stops)),labels=t_stops)
 axes[0].set_yticks(np.arange(len(t_starts)),labels=t_starts)

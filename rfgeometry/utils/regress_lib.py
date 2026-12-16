@@ -513,7 +513,7 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
     ymax = 1.0 if np.nanmax(dec_perf)>.75 else 0.5
     ychance = .5 if np.nanmin(dec_perf)>.25 else 0.0
 
-    fig,axes    = plt.subplots(1,4,figsize=(10,3),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1,3,1]})
+    fig,axes    = plt.subplots(1,4,figsize=panel_figsize(4,1),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1,3,1]})
     markersize  = 30
 
     statdata    = np.nanmean(dec_perf[(sbins>=testwin[0]) & (sbins<=testwin[1]),:,:],axis=0)
@@ -586,7 +586,7 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
     ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
     ax.set_xlim([-0.3,1.3])
 
-    sns.despine(offset=3,trim=True)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
     return fig
@@ -601,7 +601,7 @@ def plot_dec_perf_area(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0,25])
     ychance = .5 if np.nanmin(dec_perf)>.25 else 0.0
     narealabels = len(arealabels)
 
-    fig,axes    = plt.subplots(1,2,figsize=(6,3),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1]})
+    fig,axes    = plt.subplots(1,2,figsize=panel_figsize(2,1),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1]})
     markersize  = 30
 
     statdata    = np.nanmean(dec_perf[(sbins>=testwin[0]) & (sbins<=testwin[1]),:,:],axis=0)
@@ -652,7 +652,7 @@ def plot_dec_perf_area(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0,25])
     ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
     ax.set_xlim([-0.3,narealabels - 1 + 0.3])
 
-    sns.despine(offset=3,trim=True)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
     return fig
@@ -664,7 +664,7 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
     ymax = 1.0 if np.nanmax(dec_perf)>.75 else 0.5
     ychance = .5 if np.nanmin(dec_perf)>.25 else 0.0
     
-    fig,axes    = plt.subplots(1,4,figsize=(10,3),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1,3,1]})
+    fig,axes    = plt.subplots(1,4,figsize=panel_figsize(4,1),sharex=False,sharey=True,gridspec_kw={'width_ratios': [3,1,3,1]})
     markersize  = 30
 
     statdata    = np.nanmean(dec_perf[(sbins>=testwin[0]) & (sbins<=testwin[1]),:,:,:],axis=0)
@@ -776,7 +776,7 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
     ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
     ax.set_xlim([-0.3,3.3])
 
-    sns.despine(offset=3,trim=True)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
     return fig
@@ -789,7 +789,7 @@ def plot_dec_perf_hitmiss_arealabel2(dec_perf,sbins,arealabels,clrs_arealabels,t
     ymax = 1.0 if np.nanmax(dec_perf)>.75 else 0.5
     ychance = .5 if np.nanmin(dec_perf)>.25 else 0.0
     
-    fig,axes    = plt.subplots(1,len(arealabels)*2,figsize=(2.5*len(arealabels)*2,3),sharex=False,sharey=True,gridspec_kw={'width_ratios': np.tile([3,1],len(arealabels))})
+    fig,axes    = plt.subplots(1,len(arealabels)*2,figsize=panel_figsize(len(arealabels) * 2,1),sharex=False,sharey=True,gridspec_kw={'width_ratios': np.tile([3,1],len(arealabels))})
     markersize  = 30
 
     statdata    = np.nanmean(dec_perf[(sbins>=testwin[0]) & (sbins<=testwin[1]),:,:,:],axis=0)
@@ -831,7 +831,7 @@ def plot_dec_perf_hitmiss_arealabel2(dec_perf,sbins,arealabels,clrs_arealabels,t
         ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
         ax.set_xlim([-0.3,1.3])
 
-    sns.despine(offset=3,trim=True)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
     return fig

@@ -11,6 +11,8 @@ import pandas as pd
 from scipy.stats import binned_statistic,binned_statistic_2d
 from tqdm import tqdm
 import matplotlib.pyplot as plt
+import seaborn as sns
+from rfgeometry.utils.plot_lib import panel_figsize
 
 def compute_pairwise_metrics(sessions):
     sessions = compute_pairwise_anatomical_distance(sessions)
@@ -170,7 +172,7 @@ def value_matching(idx,group,values,bins=20,showFig=False):
     if showFig:
         values_new = values[idx_subsampled]
         group_new = group[idx_subsampled]
-        fig,ax = plt.subplots(1,2,sharey=True)
+        fig,ax = plt.subplots(1,2,sharey=True,figsize=panel_figsize(2,1))
         ax[0].set_title('Original distributions')
         for g in np.unique(group):  
             ax[0].hist(values[group==g],bins=bin_edges,label=g,alpha=0.5,histtype='step')  
@@ -180,6 +182,7 @@ def value_matching(idx,group,values,bins=20,showFig=False):
         for g in np.unique(group):
             ax[1].hist(values_new[group_new==g],bins=bin_edges,label=g,alpha=0.5,histtype='step')
         ax[1].legend()
+        sns.despine(fig=fig,top=True,right=True,offset=3)
 
     return np.array(idx[idx_subsampled])
 

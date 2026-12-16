@@ -168,7 +168,7 @@ for ises in range(nSessions):
 clrs            = ['black','blue','red']
 perc_labels     = ['All','Bottom ' + str(extremefrac) + '%\n tuned','Top ' + str(extremefrac) + '%\n tuned',]
 
-fig,axes = plt.subplots(1,3,figsize=(9.5,3),sharex=True,sharey=True)
+fig,axes = plt.subplots(1,3,figsize=panel_figsize(3,1),sharex=True,sharey=True)
 for iap,areapair in enumerate(areapairs):
     ax = axes[iap]
     handles = []
@@ -179,7 +179,7 @@ for iap,areapair in enumerate(areapairs):
     ax.set_ylabel('NoiseCorrelation')
     ax.set_title('')
     ax.legend(handles,perc_labels,frameon=False,loc='upper right',fontsize=8)
-sns.despine(trim=False,top=True,right=True,offset=3)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 ax.set_xticks(bincenters[::2],bincenters[::2].astype(int),rotation=45)
 ax.set_ylim([0,0.05])
 ax.set_xlim([0,np.max(bincenters)])
@@ -255,7 +255,7 @@ for ises in tqdm(range(nSessions),total=nSessions,desc='Averaging correlations a
 #%% Show tuning and distance dependent trace correlations:
 clrs            = sns.color_palette('inferno_r', len(dprefs))
 
-fig,axes = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*3,3),sharex=True,sharey=True)
+fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
 for iap,areapair in enumerate(areapairs):
     ax = axes[iap]
     handles = []
@@ -287,7 +287,7 @@ for iap,areapair in enumerate(areapairs):
         print('%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval))
         ax.text(0.4,0.7-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
                 transform=ax.transAxes,fontsize=5)
-sns.despine(trim=False,top=True,right=True,offset=3)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 ax.set_xticks(np.arange(0,1000,100),np.arange(0,1000,100),rotation=45)
 ax.set_ylim([0,0.05])
 ax.set_xlim([0,np.max(bincenters)])
@@ -704,7 +704,7 @@ fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris[:,:,:,[iap],:,:],bin_2d_coun
                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',
                                    centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_%s_mean' % (protocol,corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_DeltaRF_2D_projs_%s_%s_%s_mean' % (protocol, corr_type, areapairs[iap]))
 
 #%% Show angular tuning of center area (matched RF) for each delta ori:
 # fig = plot_corr_angular_tuning_projs_dori(bin_angle_cent_mean_oris[:,:,[iap],:,:],bin_angle_cent_count_oris[:,:,[iap],:,:],bincenters_angle,
@@ -716,12 +716,12 @@ fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_%s_me
 fig = plot_corr_angular_tuning_projs_dori(bin_angle_surr_mean_oris[:,:,[iap],:,:],bin_angle_surr_count_oris[:,:,[iap],:,:],bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Tuning_Surr_projs_%s_%s_%s_mean' % (protocol,corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Tuning_Surr_projs_%s_%s_%s_mean' % (protocol, corr_type, areapairs[iap]))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin_dist_mean_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_%s_%s_mean' % (protocol,corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_%s_%s_mean' % (protocol, corr_type, areapairs[iap]))
 
 # %% Show spatial maps per delta ori for the fraction positive 
 # fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,

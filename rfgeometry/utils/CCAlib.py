@@ -18,6 +18,7 @@ from scipy.stats import zscore
 
 from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.psth import compute_tensor
+from rfgeometry.utils.plot_lib import panel_figsize
 
 def CCA_subsample(DATA1,DATA2,nN=None,nK=None,resamples=5,kFold=5,prePCA=None,n_components=1):
     # Data format: 
@@ -246,7 +247,7 @@ def CCA_validate_iterative(X,Y,prePCA=None,n_components=20):
         X -= X @ model_it.x_weights_ * model_it.x_weights_.T
         Y -= Y @ model_it.y_weights_ * model_it.y_weights_.T
 
-    fig,axes = plt.subplots(1,2,figsize=(4,2.5),sharex=True,sharey=True)
+    fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1),sharex=True,sharey=True)
     axes[0].imshow(np.corrcoef(weights_CCA_full),vmin=-1,vmax=1,cmap='bwr')
     axes[1].imshow(np.corrcoef(weights_CCA_it),vmin=-1,vmax=1,cmap='bwr')
 

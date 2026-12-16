@@ -34,7 +34,7 @@ def plot_rf_plane(celldata,r2_thr=0,rf_type='Fneu'):
     # vars            = ['rf_azimuth','rf_elevation']
     vars            = ['rf_az_' + rf_type,'rf_el_' + rf_type]
 
-    fig,axes        = plt.subplots(2,len(areas),figsize=(5*len(areas),10))
+    fig,axes        = plt.subplots(2,len(areas),figsize=panel_figsize(len(areas),2))
     if 'rf_az_' + rf_type in celldata:
         for i in range(len(vars)): #for azimuth and elevation
             for j in range(len(areas)): #for areas
@@ -76,13 +76,14 @@ def plot_rf_plane(celldata,r2_thr=0,rf_type='Fneu'):
         plt.suptitle(celldata['session_id'][0])
         plt.tight_layout()
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 def plot_rf_screen(celldata,r2_thr=0,rf_type='Fneu'):
     
     areas           = np.sort(celldata['roi_name'].unique())[::-1]
     clr_areas       = get_clr_areas(areas)
-    fig,ax          = plt.subplots(1,1,figsize=(6,2))
+    fig,ax          = plt.subplots(1,1,figsize=panel_figsize())
     x, y            = np.mgrid[-135:135:.1, -16.7:50.2:.1]
     data            = np.dstack((x, y))
     nNeurons        = len(celldata)
@@ -134,7 +135,7 @@ def plot_RF_frac(sessions,rf_type,r2_thr):
             if 'rf_r2_' + rf_type  in sessions[ises].celldata:
                 rf_frac[ises,iarea] = np.sum(sessions[ises].celldata['rf_r2_' + rf_type][idx]>r2_thr) / np.sum(idx)
         print('%2.1f +- %2.1f %% neurons with RF in area %s\n'  % (np.mean(rf_frac[:,iarea])*100,np.std(rf_frac[:,iarea])*100,areas[iarea]))
-    fig,ax = plt.subplots(figsize=(3,3))
+    fig,ax = plt.subplots(figsize=panel_figsize())
     # sns.scatterplot(rf_frac.T,color='black',s=50)
     sns.stripplot(rf_frac,s=6,jitter=0.1,palette=get_clr_areas(areas),ax=ax)
     plt.xlim([-0.5,1.5])
@@ -144,7 +145,7 @@ def plot_RF_frac(sessions,rf_type,r2_thr):
     plt.ylabel('Fraction receptive fields')
     plt.title(rf_type)
     plt.tight_layout()
-    sns.despine(fig=fig, top=True, right=True, offset = 3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     # ax.get_legend().remove()
 
     return fig,rf_frac
@@ -273,7 +274,7 @@ def plot_delta_rf_across_sessions(sessions,areapairs,rf_type='Fsmooth',r2_thr=0.
     nbins       = len(binedges)-1
     # binmean     = np.full((len(sessions),len(areapairs),nbins),np.nan)
 
-    fig,axes = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*3,3))
+    fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1))
     for iap,areapair in enumerate(areapairs):
         for ses in sessions:
             
@@ -288,14 +289,14 @@ def plot_delta_rf_across_sessions(sessions,areapairs,rf_type='Fsmooth',r2_thr=0.
                          alpha=0.5,fill=False,stat='percent',element='step')
         axes[iap].set_title(areapair)
             # axes[iap].hist(ses.distmat_rf[cellfilter],bins=binedges,color=clrs_areapairs[iap],alpha=0.5)
-    sns.despine(fig=fig, top=True, right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
 
 def scatter_dXY_dRF(ses,areapairs):
     clrs_areapairs = get_clr_area_pairs(areapairs)
-    fig,axes = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*3,3))
+    fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1))
     for iap,areapair in enumerate(areapairs):
         ax = axes[iap]
 
@@ -327,6 +328,7 @@ def scatter_dXY_dRF(ses,areapairs):
         ax.set_ylim([0,140])
         ax.set_aspect('auto')
         ax.tick_params(axis='both', which='major', labelsize=8)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -336,7 +338,7 @@ def plot_delta_rf_projections(sessions,areapairs,projpairs,filter_near=False):
     binedges        = np.arange(-5,150,5) 
     nbins           = len(binedges)-1
     data            = np.full((len(sessions),len(areapairs),len(projpairs)),np.nan)
-    fig,axes = plt.subplots(2,len(areapairs),figsize=(len(areapairs)*3,6))
+    fig,axes = plt.subplots(2,len(areapairs),figsize=panel_figsize(len(areapairs),2))
     # for ises,ses in enumerate([sessions[1]]):
     for iap,areapair in enumerate(areapairs):
         for ipp,projpair in enumerate(projpairs):
@@ -368,6 +370,7 @@ def plot_delta_rf_projections(sessions,areapairs,projpairs,filter_near=False):
         axes[1,iap].set_ylabel('RF distance (deg)')
         # for ipp,projpair in enumerate(projpairs):
             # axes[0,iap].plot([ipp-0.2,ipp+0.2],[np.nanmean(data[:,iap,ipp]),np.nanmean(data[:,iap,ipp])],color=clrs_projpairs[ipp],linewidth=2)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -457,7 +460,7 @@ def estimate_rf_IM(ses,show_fig=False):
             Cols += 1
         Position = range(1, nExamples + 1)  # Create a Position index
 
-        fig = plt.figure(figsize=[18, 9])
+        fig = plt.figure(figsize=panel_figsize(Cols,Rows))
         # for iN in range(N):
         for i, iN in enumerate(example_cells):
             # add every single subplot to the figure with a for loop

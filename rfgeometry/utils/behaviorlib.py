@@ -106,7 +106,7 @@ def plot_psycurve(sessions,filter_engaged=False):
         params,r2 = fit_psycurve(trialdata,printoutput=True,bootstrap=True)
 
         ## Plot the results
-        fig, ax = plt.subplots(figsize=(3,3))
+        fig, ax = plt.subplots(figsize=panel_figsize())
         ax.scatter(x, y, label='data',c='k')
         x_highres = np.linspace(np.min(x),np.max(x),1000)
         ax.plot(x_highres, psychometric_function(x_highres, *params), label='fit', color='blue')
@@ -118,12 +118,13 @@ def plot_psycurve(sessions,filter_engaged=False):
         ax.axvline(params[0],linestyle='--',color='k')
         ax.text(params[0], 1.05, f'Threshold: {params[0]:.0f}%', ha='center', va='center', transform=ax.get_xaxis_transform())
         ax.text(0.6, 0.6, f'{ses.sessiondata["animal_id"][0]}\n{ses.sessiondata["sessiondate"][0]} \nStim {ses.sessiondata["stim"][0]}', ha='left', va='top', transform=ax.transAxes)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
         plt.tight_layout()
     return fig
 
 def plot_all_psycurve(sessions,filter_engaged=False):
     ## Plot the results
-    fig, ax = plt.subplots(figsize=(3,3))
+    fig, ax = plt.subplots(figsize=panel_figsize())
 
     x_highres = np.linspace(0,100,1000)
 
@@ -145,6 +146,7 @@ def plot_all_psycurve(sessions,filter_engaged=False):
     ax.set_ylabel('Response Rate')
     ax.set_xlim([0,100])
     ax.set_ylim([0,1])
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -357,7 +359,7 @@ def calc_pupilPSTH(ses,s_pre = -75, s_post = 75, binsize = 5):
 def plot_lick_corridor_outcome(trialdata,lickPSTH,bincenters):
     ### Plot licking rate as a function of trial type:
 
-    fig, ax = plt.subplots(figsize=(4,2.5))
+    fig, ax = plt.subplots(figsize=panel_figsize())
 
     ttypes = pd.unique(trialdata['trialOutcome'])
     # ttypes = ['CR', 'MISS', 'HIT','FA']
@@ -391,7 +393,7 @@ def plot_lick_corridor_outcome(trialdata,lickPSTH,bincenters):
 
     ax.text(10, ymax-0.1, 'Stim\nZone',fontsize=9,ha='center')
     ax.text(35, ymax-0.1, 'Rew.\nZone',fontsize=9,ha='center')
-    sns.despine(fig=fig, top=True, right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
 
@@ -460,6 +462,7 @@ def plot_lick_corridor_psy(trialdata,lickPSTH,bincenters,version='signal',hitonl
 
     plt.text(5, 1.6, 'Stim',fontsize=11)
     plt.text(27, 1.6, 'Reward',fontsize=11)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -492,6 +495,7 @@ def plot_videoME_corridor_outcome(trialdata,videomePSTH,bincenters):
 
     plt.text(5, np.nanmean(videomePSTH,axis=None)*1.05, 'Stim',fontsize=11)
     plt.text(27, np.nanmean(videomePSTH,axis=None)*1.05, 'Reward',fontsize=11)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
 
     return fig
@@ -510,7 +514,7 @@ def plot_lick_corridor_raster(trialdata,lickPSTH,bincenters,version='trialNumber
     sortidx = np.argsort(trialdata[version])
     lickPSTH = lickPSTH[sortidx,:]
    
-    fig, ax = plt.subplots(figsize=(4,3.5))
+    fig, ax = plt.subplots(figsize=panel_figsize())
     ax.pcolormesh(X,Y,lickPSTH,vmin=0,vmax=1,cmap='Greys')
     add_stim_resp_win(ax)
 
@@ -575,6 +579,7 @@ def plot_run_corridor_psy(trialdata,runPSTH,bincenters,version='signal',hitonly=
 
     plt.text(5, 45, 'Stim',fontsize=11)
     plt.text(27, 45, 'Reward',fontsize=11)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     
     return fig
@@ -582,7 +587,7 @@ def plot_run_corridor_psy(trialdata,runPSTH,bincenters,version='signal',hitonly=
 def plot_run_corridor_outcome(trialdata,runPSTH,bincenters,plot_mean=True,plot_trials=False):
     ### Plot licking rate as a function of trial type:
 
-    fig, ax = plt.subplots(figsize=(4,2.5))
+    fig, ax = plt.subplots(figsize=panel_figsize())
     
     ttypes = pd.unique(trialdata['trialOutcome'])
     colors = get_clr_outcome(ttypes)
@@ -621,7 +626,7 @@ def plot_run_corridor_outcome(trialdata,runPSTH,bincenters,plot_mean=True,plot_t
 
     ax.text(10, ylim-3, 'Stim\nZone',fontsize=9,ha='center')
     ax.text(35, ylim-3, 'Rew.\nZone',fontsize=9,ha='center')
-    sns.despine(fig=fig, top=True, right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 

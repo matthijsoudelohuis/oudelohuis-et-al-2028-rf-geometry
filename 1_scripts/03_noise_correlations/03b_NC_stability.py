@@ -9,6 +9,7 @@ from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.psth import compute_tensor
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.plot_lib import *
 savedir = pipeline_dir('03b_NC_stability','out')
 
 #%% ###################################################
@@ -47,7 +48,7 @@ for ichunk in range(nchunks):
     NCdata[:,:,ichunk] = sessions[ises].noise_corr
 
 #%% heatmap of signal correlations split half
-fig,axes = plt.subplots(1,2,figsize=(8,5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 for ichunk in range(nchunks):
 
     plt.subplot(1,2,ichunk+1)
@@ -61,10 +62,10 @@ xdata = xdata[~np.isnan(xdata)]
 ydata = ydata[~np.isnan(ydata)]
 plt.suptitle('Signal Correlation stability r=%1.2f' % np.corrcoef(xdata,ydata)[0,1])
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'SC_stability_%s.png' % sessions[ises].sessiondata['session_id'][0]), format = 'png')
+my_savefig(fig,savedir,'SC_stability_%s' % sessions[ises].sessiondata['session_id'][0])
 
 #%% heatmap of noise correlations per session
-fig,axes = plt.subplots(1,2,figsize=(8,5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 for ichunk in range(nchunks):
 
     plt.subplot(1,2,ichunk+1)
@@ -78,7 +79,7 @@ xdata = xdata[~np.isnan(xdata)]
 ydata = ydata[~np.isnan(ydata)]
 plt.suptitle('Noise Correlation stability r=%1.2f' % np.corrcoef(xdata,ydata)[0,1])
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'NC_stability_deconv_%s.png' % sessions[ises].sessiondata['session_id'][0]), format = 'png')
+my_savefig(fig,savedir,'NC_stability_deconv_%s' % sessions[ises].sessiondata['session_id'][0])
 
 plt.scatter(xdata,ydata,s=3,c='k',alpha=0.05)
 
@@ -127,7 +128,7 @@ for ix in range(M):
         crosscorr[ix,iy] = np.corrcoef(data1[nanfilter].flatten(),data2[nanfilter].flatten())[0,1]
 
 #%% heatmap of cross correlations
-fig,axes = plt.subplots(1,M,figsize=(10,6))
+fig,axes = plt.subplots(1,M,figsize=panel_figsize(M,1))
 for iM in range(M):
     ax = axes[iM]
     ax.imshow(corrmats[iM,:,:] , cmap='coolwarm',
@@ -137,10 +138,10 @@ for iM in range(M):
     ax.set_xticks([])
     ax.set_yticks([])
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'Corr_types_%s.png' % sessions[ises].sessiondata['session_id'][0]), format = 'png')
+my_savefig(fig,savedir,'Corr_types_%s' % sessions[ises].sessiondata['session_id'][0])
 
 #%%
-fig,ax = plt.subplots(figsize=(6,4.5))
+fig,ax = plt.subplots(figsize=panel_figsize())
 sns.heatmap(crosscorr,vmin=-1,vmax=1,cmap="vlag",xticklabels=labels,yticklabels=labels,ax=ax)
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'Crosscorr_corrtypes_%s.png' % sessions[ises].sessiondata['session_id'][0]), format = 'png')
+my_savefig(fig,savedir,'Crosscorr_corrtypes_%s' % sessions[ises].sessiondata['session_id'][0])

@@ -21,23 +21,75 @@ desired_width = 600
 pd.set_option('display.width', desired_width)
 pd.set_option("display.max_columns", 14)
 
-_INCH_PER_CM = 1/2.54
+cm = 1/2.54  # centimeters in inches
 
 def panel_figsize(ncols=1,nrows=1):
     """Figure size (inches) for a grid of nrows x ncols standard panels of params['panel_width'] x
     params['panel_height'] cm. Use for every new figure: plt.subplots(nrows,ncols,figsize=panel_figsize(ncols,nrows))."""
     from rfgeometry.utils.params import params
-    return (ncols*params["panel_width"]*_INCH_PER_CM, nrows*params["panel_height"]*_INCH_PER_CM)
+    return (ncols*params['panel_width']*cm, nrows*params['panel_height']*cm)
 
-def my_savefig(fig,savedir,filename,formats=['png','pdf']):
+def set_ylim_percentile(ax,data,q=(1,99)):
+    """Set the y-limits of ax to the q-th percentiles of the plotted data (ignoring NaNs), so outliers
+    (e.g. bins with few pairs) do not dominate the axis."""
+    lo,hi = np.nanpercentile(np.asarray(data,dtype=float),q)
+    if np.isfinite(lo) and np.isfinite(hi) and hi>lo:
+        ax.set_ylim([lo,hi])
+
+plt.rcParams.update({'font.size': 6, 
+                    'font.family': 'sans-serif', 
+                    'font.sans-serif': 'Arial',
+                    
+                    'xtick.labelsize': 5,
+                    'ytick.labelsize': 5, 
+                    'ytick.major.pad': 0.8, 
+                    'xtick.major.pad': 0.8,
+                    'ytick.direction': 'out',     # direction: {in, out, inout}
+                    'xtick.direction': 'out',     # direction: {in, out, inout}
+                    'xtick.major.width': 0.8,
+                    'ytick.major.width': 0.8,
+                    'xtick.major.size': 1.5,       # major tick size in points
+                    'ytick.major.size': 1.5,
+
+                    'axes.titlesize': 7,
+                    'axes.titlepad': 3, 
+                    'axes.labelsize': 6,
+                    'axes.labelpad': 0.8, 
+                    'axes.linewidth': 0.8,     # edge line width
+                    
+                    'lines.linewidth': .6,
+                    'lines.linestyle': '-', 
+                    
+                    'legend.frameon': False,     # if True, draw the legend on a background patch
+                    'legend.fontsize': 5,        # legend.fontsize
+                    
+                    'figure.dpi': 600,       # figure dots per inch
+                    'figure.autolayout': True,
+                    'image.aspect': 'auto',
+                    #axes.facecolor:     white   # axes background color
+                    #axes.edgecolor:     black   # axes edge color
+                    #axes.grid:          False   # display grid or not
+                    #axes.grid.axis:     both    # which axis the grid should apply to
+                    #axes.grid.which:    major   # grid lines at {major, minor, both} ticks
+                    #axes.titlelocation: center  # alignment of the title: {left, right, center}
+                    #axes.titlesize:     large   # font size of the axes title
+                    #axes.titleweight:   normal  # font weight of title
+                    #axes.titlecolor:    auto    # color of the axes title, auto falls back to
+                                                # text.color as default value
+                    })
+plt.rcParams['figure.figsize'] = panel_figsize()   #figures created without figsize also get one standard panel
+
+def my_savefig(fig,figdir,filename,formats=['png','pdf']):
+    os.makedirs(figdir,exist_ok=True)
     for fmt in formats:
-        fig.savefig(os.path.join(savedir,filename +  '.' + fmt),format = fmt,dpi=600,bbox_inches='tight',transparent=True)
-    # fig.savefig(os.path.join(savedir,filename +  '.png'),format = 'png',dpi=300,bbox_inches='tight',transparent=True)
-    # fig.savefig(os.path.join(savedir,filename +  '.pdf'),format = 'pdf',dpi=300,bbox_inches='tight',transparent=True)
+        fig.savefig(os.path.join(figdir,filename +  '.' + fmt),format = fmt,dpi=600,
+                    bbox_inches='tight',transparent=False)
+    # fig.savefig(os.path.join(figdir,filename +  '.png'),format = 'png',dpi=300,bbox_inches='tight',transparent=True)
+    # fig.savefig(os.path.join(figdir,filename +  '.pdf'),format = 'pdf',dpi=300,bbox_inches='tight',transparent=True)
 
 
 def shaded_error(x,y,yerror=None,ax=None,center='mean',error='std',color='black',
-                 alpha=0.25,linewidth=2,linestyle='-',label=None):
+                 alpha=0.25,linewidth=.6,linestyle='-',label=None):
     x = np.array(x)
     y = np.array(y)
 
@@ -290,16 +342,19 @@ def add_paired_ttest_results(ax, x,y,pos=[0.2,0.1],fontsize=8):
     ax.text(pos[0],pos[1],'p<%s' % round_pval(p,return_ns=True),transform=ax.transAxes,ha='center',va='center',fontsize=fontsize,color='k') #ax.text(0.2,0.1,'p<0.05',transform=ax.transAxes,ha='center',va='center',fontsize=10,color='red')
 
 def my_legend_strip(ax):
+    """Color each legend text like its series and hide the legend handles and frame."""
     leg = ax.get_legend()
+    # matplotlib >= 3.9 renamed legendHandles -> legend_handles
+    handles = leg.legend_handles if hasattr(leg,'legend_handles') else leg.legendHandles
 
-    for i,t in enumerate(leg.texts):
-        if isinstance(leg.legendHandles[i],matplotlib.lines.Line2D):
-            c = leg.legendHandles[i].get_color()
-        elif isinstance(leg.legendHandles[i],matplotlib.collections.PathCollection):
-            c = leg.legendHandles[i].get_facecolor()
-        # c = leg.legendHandles[i].get_facecolor()
-        t.set_color(c)
-    for handle in leg.legendHandles:
+    for t,handle in zip(leg.texts,handles):
+        if isinstance(handle,matplotlib.lines.Line2D):
+            c = handle.get_color()
+        else: #PathCollection (scatter), Patch (bars, histograms, fills), ...
+            c = handle.get_facecolor()
+            if np.ndim(c) == 2:
+                c = c[0]
+        t.set_color(matplotlib.colors.to_rgb(c)) #drop alpha so text of transparent series stays legible
         handle.set_visible(False)
     leg.get_frame().set_visible(False)
 
@@ -348,7 +403,7 @@ def plot_mean_stim_spatial(ses, sbins, labeled= ['unl','lab'], areas= ['V1','PM'
     nareas      = len(areas)
     clrs_areas  = get_clr_areas(areas)
 
-    fig,axes = plt.subplots(nlabels,nareas,figsize=(nareas*3,nlabels*2.5),sharex=True,sharey=True)
+    fig,axes = plt.subplots(nlabels,nareas,figsize=panel_figsize(nareas,nlabels),sharex=True,sharey=True)
     S = len(sbins)
     for ilab,label in enumerate(labeled):
         for iarea, area in enumerate(areas):
@@ -394,6 +449,7 @@ def plot_mean_stim_spatial(ses, sbins, labeled= ['unl','lab'], areas= ['V1','PM'
             if iarea==0:
                 ax.set_ylabel('Activity (z)')
                 ax.set_yticks([0,0.25,0.5])
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
 
 def proj_tensor(X,W,idx_N,idx_T):
@@ -452,7 +508,7 @@ def plot_stim_dec_spatial_proj(X, celldata, trialdata, W, sbins, labeled= ['unl'
     D               = 2
     linestyles      = [':','-']
 
-    fig,axes = plt.subplots(nlabels,nareas,figsize=(nareas*3,nlabels*2.5),sharex=True,sharey=True)
+    fig,axes = plt.subplots(nlabels,nareas,figsize=panel_figsize(nareas,nlabels),sharex=True,sharey=True)
     S = len(sbins)
     for ilab,label in enumerate(labeled):
         for iarea, area in enumerate(areas):
@@ -507,6 +563,7 @@ def plot_stim_dec_spatial_proj(X, celldata, trialdata, W, sbins, labeled= ['unl'
                     # ax.set_yticks()
             else: 
                 ax.axis('off')
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -526,7 +583,7 @@ def plot_RRR_R2_arealabels(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_arealab
         R2_ranks    = np.diff(R2_ranks,axis=2,prepend=0)
         R2_ranks    = R2_ranks/R2_ranks[0,:,:,:,:][np.newaxis,:,:,:,:]
 
-    fig, axes = plt.subplots(1,3,figsize=(9,2.5))
+    fig, axes = plt.subplots(1,3,figsize=panel_figsize(3,1))
     nSessions = R2_cv.shape[1]
     arealabelpairs2     = [al.replace('-','-\n') for al in arealabelpairs]
     narealabelpairs     = len(arealabelpairs)
@@ -606,7 +663,7 @@ def plot_RRR_R2_arealabels(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_arealab
     ax.set_xlabel('Population pair')
     ax.set_xticks(range(narealabelpairs))
 
-    sns.despine(top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     axes[1].set_xticklabels(arealabelpairs2,fontsize=7)
     axes[2].set_xticklabels(arealabelpairs2,fontsize=7)
     fig.tight_layout()
@@ -635,7 +692,7 @@ def plot_RRR_R2_arealabels_paired(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_
 
     axlim               = my_ceil(np.nanmax(np.nanmean(meanrankdata,axis=1))*1.1,2)
 
-    fig, axes = plt.subplots(1,3,figsize=(7.5,2.5))
+    fig, axes = plt.subplots(1,3,figsize=panel_figsize(3,1))
 
     ax = axes[0]
     handles = []
@@ -690,7 +747,7 @@ def plot_RRR_R2_arealabels_paired(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_
     ax.set_ylim([0,my_ceil(np.nanmax(optim_rank),0)+1])
     ax.set_title('Rank',fontsize=10)
 
-    sns.despine(top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()
     return fig
 

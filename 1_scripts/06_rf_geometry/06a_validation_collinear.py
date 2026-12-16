@@ -61,6 +61,7 @@ for ises in range(nSessions):
 
 #%%
 from sklearn.decomposition import FactorAnalysis as FA
+from rfgeometry.utils.plot_lib import *
 
 areas = ['V1','PM']
 n_components = 20
@@ -237,7 +238,7 @@ bin_2d_count  = np.histogram2d(x=xdata,y=ydata,bins=binedges_2d)[0]
 bin_2d = bin_2d / bin_2d_count
 
 
-fig,axes = plt.subplots(2,1,figsize =(4,8))
+fig,axes = plt.subplots(2,1,figsize=panel_figsize(1,2))
 ax=axes[0]
 ax.scatter(ydata,xdata,s=5,c=vdata,cmap='magma',vmin=-0.1,vmax=0.25)
 # ax.scatter(xdata,ydata,s=5,c=vdata,cmap='magma',vmin=-0.1,vmax=0.25)

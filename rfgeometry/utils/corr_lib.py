@@ -745,7 +745,7 @@ def plot_bin_corr_distance(sessions,binmean,binedges,areapairs,corr_type):
     clrs_areapairs = get_clr_area_pairs(areapairs)
     if len(areapairs)==1:
         clrs_areapairs = [clrs_areapairs]
-    fig,axes = plt.subplots(1,1,figsize=(3.5,3))
+    fig,axes = plt.subplots(1,1,figsize=panel_figsize())
     handles = []
     ax = axes
     for iap,areapair in enumerate(areapairs):
@@ -766,7 +766,7 @@ def plot_bin_corr_distance(sessions,binmean,binedges,areapairs,corr_type):
     ax.set_ylim([0,0.04])
     ax.set_aspect('auto')
     ax.tick_params(axis='both', which='major', labelsize=8)
-    sns.despine(top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -779,7 +779,7 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
     nareapairs = len(areapairs)
 
     ilp = 0
-    fig,axes = plt.subplots(1,nareapairs,figsize=(6.5,3),sharey=True,sharex=True)
+    fig,axes = plt.subplots(1,nareapairs,figsize=panel_figsize(nareapairs,1),sharey=True,sharex=True)
     handles = []
     for iap,areapair in enumerate(areapairs):
         ax = axes[iap]
@@ -804,7 +804,7 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
     # ax.set_ylim([0,ax.get_ylim()[1]])
         ax.set_ylim([0,0.04])
         ax.tick_params(axis='both', which='major', labelsize=8)
-    sns.despine(top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -1861,7 +1861,7 @@ def plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_d
     data_mean   = np.nanmean(bin_dist_data_ses,axis=0)
     data_error  = np.nanstd(bin_dist_data_ses,axis=0) / np.sqrt(np.shape(bin_dist_data_ses)[0])
 
-    fig,axes    = plt.subplots(1,len(areapairs),figsize=(2*len(areapairs),3),sharex=True,sharey=True)
+    fig,axes    = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
     if len(areapairs)==1: 
         axes = [axes]
     ilp = 0
@@ -1909,7 +1909,7 @@ def plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_d
         ax.set_title('%s' % (areapair),c=clrs_areapairs[iap])
         if iap==0:
             ax.set_ylabel(datatype)
-    sns.despine(fig=fig,top=True,right=True,offset=5)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -1957,7 +1957,7 @@ def plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
             except:
                 continue
 
-    fig,axes    = plt.subplots(1,4,figsize=(12,3))
+    fig,axes    = plt.subplots(1,4,figsize=panel_figsize(4,1))
     ilp = 0
     ipp = 0
     handles = []
@@ -2015,7 +2015,7 @@ def plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
         ax.axhline(0,linestyle='--',color='k',linewidth=1)
 
     plt.tight_layout()
-    sns.despine(top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 def plot_corr_radial_tuning_areas_mean(binsdRF,bin_dist_count,bin_dist_mean,	
@@ -2031,7 +2031,7 @@ def plot_corr_radial_tuning_areas_mean(binsdRF,bin_dist_count,bin_dist_mean,
     if len(areapairs)==1:
         clrs_areapairs =[clrs_areapairs]
 
-    fig,ax    = plt.subplots(1,1,figsize=(3,3))
+    fig,ax    = plt.subplots(1,1,figsize=panel_figsize())
     ilp = 0
     ipp = 0
     handles = []
@@ -2060,6 +2060,7 @@ def plot_corr_radial_tuning_areas_mean(binsdRF,bin_dist_count,bin_dist_mean,
     # ax.set_title('%s\n Joint' % (areapair),c=clrs_areapairs[iap])
     ax.set_ylabel(datatype)
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -2110,7 +2111,7 @@ def plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
     # data_error  = np.nanstd(temp,axis=0) / np.sqrt(np.shape(temp)[0])
 
     #Make figure:
-    fig,axes    = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*4,3),sharex=False,sharey=True)
+    fig,axes    = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=False,sharey=True)
 
     if len(areapairs)==1:
         axes = [axes]
@@ -2229,7 +2230,7 @@ def plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
         #     if iap==0:
         #         ax.set_ylabel(datatype)
 
-    sns.despine(fig,top=True,right=True,offset=3)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     # fig.tight_layout()
     # fig2.tight_layout()
     
@@ -2350,7 +2351,7 @@ def plot_corr_radial_tuning_dori(binsdRF,bin_dist_count,bin_dist_data,deltaoris,
         clrs_areapairs =[clrs_areapairs]
 
     # fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=(len(areapairs)*3,ndeltaoris*3))
-    fig,axes    = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*3,3))
+    fig,axes    = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1))
     if len(areapairs)==1:
         axes = [axes]
     ilp = 0
@@ -2373,6 +2374,7 @@ def plot_corr_radial_tuning_dori(binsdRF,bin_dist_count,bin_dist_data,deltaoris,
         ax.set_title('%s' % (areapair),c=clrs_areapairs[iap])
         ax.set_ylabel('Correlation')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -2398,7 +2400,7 @@ def plot_corr_radial_tuning_projs_dori(binsdRF,bin_dist_count,bin_dist_data,delt
         clrs_areapairs =[clrs_areapairs]
     clrs_projpairs      = get_clr_labelpairs(projpairs)
 
-    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=(ndeltaoris*3,len(areapairs)*3))
+    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(areapairs)))
     if len(areapairs)==1:
         axes = axes[np.newaxis,:]
     ilp = 0
@@ -2434,6 +2436,7 @@ def plot_corr_radial_tuning_projs_dori(binsdRF,bin_dist_count,bin_dist_data,delt
                 ax.set_yticks([])
                 # ax.set_ylabel('Correlation')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -2454,7 +2457,7 @@ def plot_corr_center_tuning_projs_dori(binsdRF,bin_dist_count_oris,bin_dist_mean
         clrs_areapairs =[clrs_areapairs]
     clrs_projpairs      = get_clr_labelpairs(projpairs)
 
-    fig,axes    = plt.subplots(len(areapairs),3,figsize=(3*3,len(areapairs)*3))
+    fig,axes    = plt.subplots(len(areapairs),3,figsize=panel_figsize(3,len(areapairs)))
     if len(areapairs)==1:
         axes = axes[np.newaxis,:]
     ilp = 0
@@ -2477,6 +2480,7 @@ def plot_corr_center_tuning_projs_dori(binsdRF,bin_dist_count_oris,bin_dist_mean
             ax.set_ylabel(ylabels[idtype])
             ax.set_xlabel('Δ Pref. Orientation (\N{DEGREE SIGN})')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -2507,7 +2511,7 @@ def plot_mean_frac_corr_areas(bincenters_2d,bin_2d_count,bin_2d_mean,bin_2d_posf
     if len(areapairs)==1:
         clrs_areapairs =[clrs_areapairs]
 
-    fig,axes    = plt.subplots(len(areapairs),4,figsize=(12,len(areapairs)*3))
+    fig,axes    = plt.subplots(len(areapairs),4,figsize=panel_figsize(4,len(areapairs)))
     ilp = 0
     ipp = 0
     for iap,areapair in enumerate(areapairs):
@@ -2583,7 +2587,7 @@ def plot_mean_frac_corr_projs(bincenters_2d,bin_2d_count,bin_2d_mean,bin_2d_posf
     idata_labels = ['Mean','Pos','Neg']
    
 
-    fig,axes    = plt.subplots(len(projpairs),4,figsize=(12,len(projpairs)*3))
+    fig,axes    = plt.subplots(len(projpairs),4,figsize=panel_figsize(4,len(projpairs)))
     ilp = 0
     iap = 0
     # for iap,areapair in enumerate(areapairs):
@@ -2653,7 +2657,7 @@ def plot_mean_corr_layers(binsdRF,bin_dist_count,bin_dist_mean,
     if len(layerpairs)==1:
         clrs_layerpairs =[clrs_layerpairs]
 
-    fig,ax    = plt.subplots(1,1,figsize=(4,3))
+    fig,ax    = plt.subplots(1,1,figsize=panel_figsize())
     ipp = 0
     iap = 0
     handles = []
@@ -2676,6 +2680,7 @@ def plot_mean_corr_layers(binsdRF,bin_dist_count,bin_dist_mean,
     # ax.set_title('%s\n Joint' % (areapair),c=clrs_layerpairs[iap])
     ax.set_ylabel('Correlation')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout(rect=(0,0,1,1))
     return fig
 
@@ -2691,7 +2696,7 @@ def plot_2D_mean_corr(bin_2d,bin_2d_count,bincenters_2d,areapairs=' ',layerpairs
     if len(areapairs)==1:
         clrs_areapairs =[clrs_areapairs]
 
-    fig,axes    = plt.subplots(len(projpairs),len(areapairs),figsize=(len(areapairs)*3.3,len(projpairs)*3))
+    fig,axes    = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)))
     # fig,axes    = plt.subplots(len(projpairs),len(areapairs),figsize=(len(areapairs)*3.3,len(projpairs)*3),gridspec_kw={'width_ratios': [1,1,1]})
     if len(projpairs)==1 and len(areapairs)==1:
         axes = np.array([axes])
@@ -2738,7 +2743,7 @@ def plot_2D_mean_corr_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs
 
     ndeltaoris          = len(deltaoris)
     # fig,axes    = plt.subplots(ndeltaoris,len(areapairs),figsize=(len(areapairs)*2,ndeltaoris*2))
-    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=(ndeltaoris*2,len(areapairs)*2))
+    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(areapairs)))
     if len(areapairs)==1:
         axes = axes[np.newaxis,:]
     ilp = 0
@@ -2792,7 +2797,7 @@ def plot_2D_mean_corr_projs_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,are
     clrs_projpairs = get_clr_labelpairs(projpairs)
 
     ndeltaoris          = len(deltaoris)
-    fig,axes    = plt.subplots(len(projpairs),ndeltaoris,figsize=(ndeltaoris*2,len(projpairs)*2))
+    fig,axes    = plt.subplots(len(projpairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(projpairs)))
     ilp = 0
     iap = 0 
     for ipp,projpair in enumerate(projpairs):
@@ -2899,7 +2904,7 @@ def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center
 
 
 def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
-    fig,axes = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*2.5,3),sharex=True,sharey=True)
+    fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
     clrs_areapairs = get_clr_area_pairs(areapairs)
     ilp     = 0
     ipp     = 0
@@ -2953,11 +2958,11 @@ def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
             text.set_color(ax.lines[i].get_color())
         ax.set_title(areapair,fontsize=11,color=clrs_areapairs[iap])
         plt.tight_layout()
-        sns.despine(fig,top=True,right=True,offset=3)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
-    fig,axes = plt.subplots(1,len(areapairs),figsize=(len(areapairs)*2.5,2),sharex=True,sharey=True)
+    fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
     clrs_areapairs = get_clr_area_pairs(areapairs)
     ilp     = 0
     ipp     = 0
@@ -2982,11 +2987,11 @@ def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
             text.set_color(ax.lines[i].get_color())
         ax.set_title(areapair,fontsize=11,color=clrs_areapairs[iap])
         plt.tight_layout()     
-        sns.despine(fig,top=True,right=True,offset=3)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
-    fig,axes = plt.subplots(1,len(projpairs),figsize=(len(projpairs)*2.5,2),sharex=True,sharey=True)
+    fig,axes = plt.subplots(1,len(projpairs),figsize=panel_figsize(len(projpairs),1),sharex=True,sharey=True)
     iap = 0
     ilp = 0
     clrs_projpairs = get_clr_labelpairs(projpairs)
@@ -3028,12 +3033,12 @@ def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
             text.set_color(ax.lines[i].get_color())
         ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
         plt.tight_layout()
-        sns.despine(fig,top=True,right=True,offset=3)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 
 def plot_rai_deltaori_projs_ses(rai_mean,rai_pos,rai_neg,deltaoris,projpairs):
-    fig,axes = plt.subplots(1,len(projpairs),figsize=(len(projpairs)*2.5,2),
+    fig,axes = plt.subplots(1,len(projpairs),figsize=panel_figsize(len(projpairs),1),
                             sharex=True,sharey=True)
     iap = 0
     ilp = 0
@@ -3086,11 +3091,11 @@ def plot_rai_deltaori_projs_ses(rai_mean,rai_pos,rai_neg,deltaoris,projpairs):
             text.set_color(ax.lines[i].get_color())
         ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
         plt.tight_layout()
-        sns.despine(fig,top=True,right=True,offset=3)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
-    fig,axes = plt.subplots(1,len(projpairs),figsize=(len(projpairs)*2.5,2),sharex=True,sharey=True)
+    fig,axes = plt.subplots(1,len(projpairs),figsize=panel_figsize(len(projpairs),1),sharex=True,sharey=True)
     iap = 0
     ilp = 0
     clrs_projpairs = get_clr_labelpairs(projpairs)
@@ -3113,7 +3118,7 @@ def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
             text.set_color(ax.lines[i].get_color())
         ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
         plt.tight_layout()
-        sns.despine(fig,top=True,right=True,offset=3)
+        sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
 # def plot_bin_corr_deltarf_flex(sessions,binmean,binpos,areapairs=' ',layerpairs=' ',projpairs=' ',
@@ -3172,7 +3177,7 @@ def plot_1D_corr_areas(binmean,bincounts,bincenters,areapairs=' ',layerpairs=' '
     ilp = 0
     ipp = 0   
 
-    fig,axes = plt.subplots(1,1,figsize=(3,3))
+    fig,axes = plt.subplots(1,1,figsize=panel_figsize())
     ax              = axes
     for iap,areapair in enumerate(areapairs):
         ax          = ax
@@ -3221,6 +3226,7 @@ def plot_1D_corr_areas(binmean,bincounts,bincenters,areapairs=' ',layerpairs=' '
     ax.set_xlabel(u'Δ RF')
     ax.set_ylabel(u'Correlation')
     ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,fontsize=7,ncol=2)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()
     return fig
 
@@ -3240,7 +3246,7 @@ def plot_1D_corr_areas_projs(binmean,bincounts,bincenters,
     ilp = 0
     ipp = 0   
     
-    fig,axes        = plt.subplots(1,len(areapairs),figsize=(9,3))
+    fig,axes        = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1))
 
     for iap,areapair in enumerate(areapairs):
         ax          = axes[iap]
@@ -3296,6 +3302,7 @@ def plot_1D_corr_areas_projs(binmean,bincounts,bincenters,
         ax.set_ylabel(u'Correlation')
         ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,fontsize=7,ncol=2)
         ax.set_title('%s' % (areapair),c=clrs_areapairs[iap])
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()
     return fig
 
@@ -3306,7 +3313,7 @@ def plot_corr_angular_tuning(sessions,bin_angle_data,bin_angle_count,
 
     # Make the figure:
     deglim      = 2*np.pi
-    fig,axes    = plt.subplots(len(projpairs),len(areapairs),figsize=(len(areapairs)*3,len(projpairs)*3),sharey=True)
+    fig,axes    = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)),sharey=True)
     if len(projpairs)==1 and len(areapairs)==1:
         axes = np.array([axes])
     axes = axes.reshape(len(projpairs),len(areapairs))
@@ -3333,6 +3340,7 @@ def plot_corr_angular_tuning(sessions,bin_angle_data,bin_angle_count,
                 ax.set_ylabel(u'Correlation')
                 ax.legend(handles=handles,labels=projpairs,frameon=False,fontsize=8,loc='upper right')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -3346,7 +3354,7 @@ def plot_corr_angular_tuning_dori(bin_angle_oris,bin_angle_count_oris,
     tickstep = 90
     deglim              = 2*np.pi - np.deg2rad(tickstep)
     ndeltaoris          = len(deltaoris)
-    fig,axes    = plt.subplots(len(areapairs),len(deltaoris),figsize=(len(deltaoris)*1.5,len(areapairs)*1),
+    fig,axes    = plt.subplots(len(areapairs),len(deltaoris),figsize=panel_figsize(len(deltaoris),len(areapairs)),
                                sharex=True,sharey=True)
     if len(areapairs)==1:
         axes = axes[np.newaxis,:]
@@ -3392,7 +3400,7 @@ def plot_corr_angular_tuning_projs_dori(bin_angle_oris,bin_angle_count_oris,
     tickstep = 90
     deglim              = 2*np.pi - np.deg2rad(tickstep)
     ndeltaoris          = len(deltaoris)
-    fig,axes    = plt.subplots(len(projpairs),len(deltaoris),figsize=(len(deltaoris)*1.5,len(projpairs)*1),
+    fig,axes    = plt.subplots(len(projpairs),len(deltaoris),figsize=panel_figsize(len(deltaoris),len(projpairs)),
                                sharex=True,sharey=True)
     ilp = 0
     iap = 0 
@@ -3419,6 +3427,7 @@ def plot_corr_angular_tuning_projs_dori(bin_angle_oris,bin_angle_count_oris,
             if idOri==np.floor(len(deltaoris)/2) and iap==len(areapairs):
                 ax.set_xlabel(u'Angular surround bin (\N{DEGREE SIGN})')
     ax.set_ylim(np.nanpercentile(bin_angle_oris,[2,99]))
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -3434,7 +3443,7 @@ def plot_center_surround_corr_areas(binmean,bincenters,centerthr=15,areapairs=' 
     delta_az,delta_el   = np.meshgrid(bincenters,bincenters)
     deltarf             = np.sqrt(delta_az**2 + delta_el**2)
 
-    fig,axes = plt.subplots(1,2,figsize=(4,3))
+    fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
     ax = axes[0]
     for iap,areapair in enumerate(areapairs):
         centerdata             = binmean[np.abs(deltarf)<centerthr,iap,ilp,ipp]
@@ -3498,6 +3507,7 @@ def plot_center_surround_corr_areas(binmean,bincenters,centerthr=15,areapairs=' 
     ax.tick_params(axis='both', which='major', labelsize=8)
     ax.axhline(1,linestyle='--',color='k')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -3514,7 +3524,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
     delta_az,delta_el   = np.meshgrid(bincenters,bincenters)
     deltarf             = np.sqrt(delta_az**2 + delta_el**2)
 
-    fig,axes = plt.subplots(len(areapairs),2,figsize=(4,7),sharey='col')
+    fig,axes = plt.subplots(len(areapairs),2,figsize=panel_figsize(2,len(areapairs)),sharey='col')
     for iap,areapair in enumerate(areapairs):
         ax = axes[iap,0]
         for ipp,projpair in enumerate(projpairs):
@@ -3595,6 +3605,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
             ax.tick_params(axis='both', which='major', labelsize=8)
             ax.axhline(1,linestyle='--',color='k')
 
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
     
@@ -3735,7 +3746,7 @@ def plot_2D_rangecorr_map(bincounts,bincenters_rf,bincenters_corr,areapairs=' ',
 
     # min_counts = 0
     # Make the figure:
-    fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=(len(areapairs)*3,len(projpairs)*3))
+    fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)))
     if len(projpairs)==1 and len(areapairs)==1:
         axes = np.array([axes])
     axes = axes.reshape(len(projpairs),len(areapairs))
@@ -3935,7 +3946,7 @@ def plot_1D_fraccorr(bincounts,binpos,binneg,bincenters_rf,normalize_rf=True,min
         data_neg                                        = data_neg / np.nanmean(data_neg,axis=0,keepdims=True)
 
     # Make the figure:
-    fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=(len(areapairs)*3,len(projpairs)*3),sharex=True,sharey='col')
+    fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)),sharex=True,sharey='col')
     if len(projpairs)==1 and len(areapairs)==1:
         axes = np.array([axes])
     axes = axes.reshape(len(projpairs),len(areapairs))
@@ -3974,6 +3985,7 @@ def plot_1D_fraccorr(bincounts,binpos,binneg,bincenters_rf,normalize_rf=True,min
 
                 ax.set_xlabel(u'Δ RF')
                 ax.set_ylabel(u'P corr / P all cells')
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 
@@ -4179,7 +4191,7 @@ def apply_ori_rot(angle_vec,ori_rots):
 
 
 def plot_noise_corr_deltaori(ses):
-    fig,ax = plt.subplots(1,1,figsize=(5,5))
+    fig,ax = plt.subplots(1,1,figsize=panel_figsize())
 
     tuning_perc_labels = np.linspace(0,100,11)
     tuning_percentiles  = np.percentile(ses.celldata['tuning_var'],tuning_perc_labels)
@@ -4204,6 +4216,7 @@ def plot_noise_corr_deltaori(ses):
     plt.ylabel('NoiseCorrelation')
             
     plt.legend(tuning_perc_labels[1:],fontsize=9,loc='best')
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
 

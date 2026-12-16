@@ -56,16 +56,15 @@ sesidx = 0
 # Plot random excerpt with traces:
 fig = plot_excerpt(sessions[sesidx], trialsel=None,
                    plot_neural=True, plot_behavioral=False)
-fig.savefig(os.path.join(savedir, 'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0] + '.png'), format='png')
-fig.savefig(os.path.join(savedir, 'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0] + '.pdf'), format='pdf')
+my_savefig(fig,savedir,'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0])
+my_savefig(fig,savedir,'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0])
 
 # plot specific trials with a lot behavior related modulation:
 trialsel = [3294, 3374]
 fig = plot_excerpt(sessions[sesidx], trialsel=trialsel,
                    plot_neural=True, plot_behavioral=True, neural_version='traces')
 # fig.savefig(os.path.join(savedir,'TraceExcerpt_dF_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
-fig.savefig(os.path.join(savedir, 'Excerpt_Traces_deconv_' +
-            sessions[sesidx].sessiondata['session_id'][0] + '.png'), format='png')
+my_savefig(fig,savedir,'Excerpt_Traces_deconv_' + sessions[sesidx].sessiondata['session_id'][0])
 
 # Plot random excerpt as a Rastermap (Stringer et al 2023 BioRxiv):
 
@@ -73,16 +72,14 @@ fig = plot_excerpt(sessions[sesidx], trialsel=None, plot_neural=True,
                    plot_behavioral=True, neural_version='raster')
 fig = plot_excerpt(sessions[sesidx], trialsel=trialsel,
                    plot_neural=True, plot_behavioral=True, neural_version='raster')
-fig.savefig(os.path.join(savedir, 'Excerpt_Raster_dF_' +
-            sessions[sesidx].sessiondata['session_id'][0] + '.png'), format='png')
+my_savefig(fig,savedir,'Excerpt_Raster_dF_' + sessions[sesidx].sessiondata['session_id'][0])
 
 
 # %% ########################## Show PCA to get sense of dominant variability ##########################
 sesidx = 0
 
 fig = plot_PCA_images(sessions[sesidx])
-fig.savefig(os.path.join(savedir, 'PCA', 'PCA_Gratings_All_' +
-            sessions[sesidx].sessiondata['session_id'][0] + '.png'), format='png')
+my_savefig(fig,os.path.join(savedir,'PCA'),'PCA_Gratings_All_' + sessions[sesidx].sessiondata['session_id'][0])
 
 fig = plt.figure()
 sns.histplot(sessions[sesidx].respmat_runspeed, binwidth=0.5)
@@ -107,8 +104,9 @@ respmat_sort = preprocessing.minmax_scale(
     respmat, feature_range=(0, 1), axis=0, copy=True)
 
 respmat_sort = normalize(respmat, 'l2', axis=1)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 
-fig, axes = plt.subplots(1, 2, figsize=(17, 7))
+fig, axes = plt.subplots(1, 2, figsize=panel_figsize(2,1))
 # fig, axes = plt.subplots(2, 1, figsize=(7, 17))
 
 # axes[0].imshow(respmat_sort[:,:2800], aspect='auto',vmin=-100,vmax=200)
@@ -148,7 +146,7 @@ for area in areas:
         Cols += 1
     Position = range(1, nExamples + 1)  # Create a Position index
 
-    fig = plt.figure(figsize=[18, 9])
+    fig = plt.figure(figsize=panel_figsize(Cols,Rows))
     for i, n in enumerate(example_cells):
         # add every single subplot to the figure with a for loop
         ax = fig.add_subplot(Rows, Cols, Position[i])

@@ -165,7 +165,7 @@ bin_angle_surr_count,bincenters_angle] = bin_corr_deltaxy(ses,onlysameplane=Fals
 
 #%% Plot:
 binidx = bincenters_dist>10
-fig,axes = plt.subplots(1,2,sharey=True,figsize=(6.5,3.5))
+fig,axes = plt.subplots(1,2,sharey=True,figsize=panel_figsize(2,1))
 for iap,areapair in enumerate(['V1','PM']):
     ax = axes[iap]
     dim12label = 'XY (um)'
@@ -183,9 +183,10 @@ for iap,areapair in enumerate(['V1','PM']):
     ax.set_yticks(np.arange(0,0.051,0.01))
     ax.set_xlim([-10,500])
     ax.set_ylim([0.0,0.023])
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','DistXY_MeanCorr_WithinArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
-fig.savefig(os.path.join(savedir,'MeanCorr','DistXY_MeanCorr_WithinArea_%s_PCA1_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'MeanCorr'),'DistXY_MeanCorr_WithinArea_%s_PCA1_%s' % (corr_type, '_'.join(protocols)))
 
 #%% ########################################################################################################
 # ##################### Noise correlations within and across areas: ########################################
@@ -237,7 +238,7 @@ statpairs_areas = [[('V1unl-V1unl','V1lab-V1lab'),
 
 clrs_projpairs      = get_clr_labelpairs(['unl-unl','unl-lab','lab-lab'])
 
-fig,axes = plt.subplots(1,2,figsize=(5,3.5),sharey=True)
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1),sharey=True)
 # for isign,sign in enumerate(['pos','neg']):
 for iarea,area in enumerate(['V1','PM']):
     df                  = pd.DataFrame(data=meancorr[iarea,:,:,:,:].squeeze(),columns=projpairs_areas[iarea])
@@ -259,6 +260,7 @@ for iarea,area in enumerate(['V1','PM']):
         ax.set_ylim([my_floor(df.min(axis=None)*0.9,3),my_ceil(df.max(axis=None)*1.1,3)])
         # ax.set_ylim([0,my_ceil(df.max(axis=None)*1.2,2)])
     ax.set_title('%s' % (area),fontsize=12)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_WithinArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
 
@@ -286,7 +288,7 @@ statpairs = [('V1unl-PMunl','V1lab-PMunl'),
          ('V1lab-PMunl','V1lab-PMlab'),
          ] #for statistics
 
-fig,axes = plt.subplots(1,1,figsize=(3.5,3.5))
+fig,axes = plt.subplots(1,1,figsize=panel_figsize())
 df                  = pd.DataFrame(data=meancorr[:,:,:,:].squeeze(),columns=dfses.columns[-4:])
 df                  = df.dropna(axis=0,thresh=2).reset_index(drop=True) #drop occasional missing data
 df                  = df.fillna(df.mean()) #interpolate occasional missing data
@@ -305,6 +307,7 @@ if df.any(axis=None):
     ax.set_ylabel('Correlation')
     ax.set_title('%s' % '_'.join(protocols),fontsize=12)
     ax.set_ylim([my_floor(df.min(axis=None)*0.95,3),my_ceil(df.max(axis=None)*1.4,2)])
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_InterArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
 
@@ -319,7 +322,7 @@ statpairs = [('V1unl-PMunl','V1lab-PMunl'),
          ('V1lab-PMunl','V1lab-PMlab'),
          ] #for statistics
 
-fig,axes = plt.subplots(1,2,figsize=(6.5,3.5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 for isign,sign in enumerate(['pos','neg']):
     df                  = pd.DataFrame(data=fraccorr[isign,:,:,:,:].squeeze(),columns=dfses.columns[-4:])
     df                  = df.dropna(axis=0,thresh=2).reset_index(drop=True) #drop occasional missing data
@@ -340,6 +343,7 @@ for isign,sign in enumerate(['pos','neg']):
         # ax.set_title('%s' % '_'.join(protocols),fontsize=12)
         ax.set_ylim([my_floor(df.min(axis=None)*0.9,1),my_ceil(df.max(axis=None)*1.4,1)])
     ax.set_title('%s' % (sign),fontsize=12)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_PosNeg_InterArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
 
@@ -380,7 +384,7 @@ sortlabels  = ses.celldata['arealabel'][sortidx]
 data        = data[sortidx,:][:,sortidx]
 # data        = data[sortidx,:]#[:,sortidx]
 
-fig,ax = plt.subplots(figsize=(6,6))
+fig,ax = plt.subplots(figsize=panel_figsize())
 pcm = ax.imshow(data,cmap='bwr',clim=(-my_ceil(np.nanpercentile(data,95),2),my_ceil(np.nanpercentile(data,95),2)))
 # pcm = ax.imshow(data,cmap='bwr',clim=(-my_ceil(np.nanpercentile(data,95),2),my_ceil(np.nanpercentile(data,95),2)))
 for al in arealabels:
@@ -392,7 +396,7 @@ ax.set_xticks([]); ax.set_yticks([])
 cb = fig.colorbar(pcm, ax=ax,shrink=0.3)
 cb.set_label('Correlation',fontsize=10,loc='center')
 cb.set_ticks([cb.vmin,0,cb.vmax])
-fig.savefig(os.path.join(savedir,'CorrMat','CorrMat_%s_%s' % (corr_type,sessions[sesidx].sessiondata['session_id'][0]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'CorrMat'),'CorrMat_%s_%s' % (corr_type, sessions[sesidx].sessiondata['session_id'][0]))
 
 
 #%% Plot distribution of pairwise correlations across sessions conditioned on area pairs:
@@ -431,7 +435,7 @@ for corr_type in ['noise_corr']:
         for ipp,projpair in enumerate(projpairs):
             areaprojpairs[ipp]       = areapair.split('-')[0] + projpair.split('-')[0] + '-' + areapair.split('-')[1] + projpair.split('-')[1] 
     
-        fig         = plt.figure(figsize=(8, 4))
+        fig         = plt.figure(figsize=panel_figsize(3,2))
         gspec       = fig.add_gridspec(nrows=2, ncols=3)
         
         histdata    = np.cumsum(histcorr,axis=0)/100 #get cumulative distribution
@@ -587,7 +591,7 @@ for corr_type in ['noise_corr']:
         for ilp,layerpair in enumerate(layerpairs):
             arealayerpairs[ilp]       = areapair.split('-')[0] + layerpair.split('-')[0] + '-' + areapair.split('-')[1] + layerpair.split('-')[1] 
 
-        fig         = plt.figure(figsize=(8, 4))
+        fig         = plt.figure(figsize=panel_figsize(3,2))
         gspec       = fig.add_gridspec(nrows=2, ncols=3)
         
         histdata    = np.cumsum(histcorr,axis=0)/100 #get cumulative distribution
@@ -703,7 +707,7 @@ lim             = 1.7
 
 # for corr_type in ['trace_corr','sig_corr','noise_corr']:
 for corr_type in ['noise_corr']:
-    fig,axes = plt.subplots(1,3,figsize=(9,3))
+    fig,axes = plt.subplots(1,3,figsize=panel_figsize(3,1))
     for iap,areapair in enumerate(areapairs):
         ax                  = axes[iap]
         ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
@@ -733,6 +737,7 @@ for corr_type in ['noise_corr']:
         # ax0.legend(frameon=False,loc='upper left',fontsize=8)
         # ax0.set_xlim([-0.5,0.5])
         # ax0.set_ylim([0,1.1])
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','MeanStdScatter_Z_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','MeanStdMean_Z_PCA1_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
@@ -757,7 +762,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
     df                  = df.dropna(axis=0,thresh=8).reset_index(drop=True) #drop occasional missing data
     df                  = df.fillna(df.mean()) #interpolate occasional missing data
     
-    fig,axes = plt.subplots(1,1,figsize=(4,4))
+    fig,axes = plt.subplots(1,1,figsize=panel_figsize())
     ax                  = axes
     if df.any(axis=None):
         sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
@@ -770,6 +775,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
         ax.set_ylabel('Abs. correlation')
         ax.set_title('%s' % '_'.join(protocols),fontsize=12)
     plt.suptitle('%s' % (corr_type),fontsize=12)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_sigOnly_dF_stationary_Labeling_Areas_%s_%s' % ('_'.join(protocols),corr_type) + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_sigOnly_dF_stationary_Labeling_Areas_%s_%s' % ('_'.join(protocols),corr_type) + '.pdf'), format = 'pdf')
@@ -783,7 +789,7 @@ protocols = ['GR','GN']
 protocols = ['IM']
 
 for corr_type in ['trace_corr','sig_corr','noise_corr']:
-    fig,axes = plt.subplots(2,1,figsize=(4,4))
+    fig,axes = plt.subplots(2,1,figsize=panel_figsize(1,2))
     for isign,sign in enumerate(['pos','neg']):
         ax                  = axes[isign]
         ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
@@ -812,6 +818,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
             ax.set_ylabel('%s correlation' % sign)
             ax.set_title('%s' % '_'.join(protocols),fontsize=12)
     plt.suptitle('%s' % (corr_type),fontsize=12)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
 
     # fig.savefig(os.path.join(savedir,'MeanCorr','PosNegCorr_sigOnly_dF_Labeling_Areas_%s_%s' % ('_'.join(protocols),corr_type) + '.png'), format = 'png')
@@ -823,7 +830,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
 sessiondata    = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
 
 for corr_type in ['trace_corr','sig_corr','noise_corr']:
-    fig,axes = plt.subplots(1,3,figsize=(12,4),sharex=True,sharey='row')
+    fig,axes = plt.subplots(1,3,figsize=panel_figsize(3,1),sharex=True,sharey='row')
     for iprot,prot in enumerate(['GR','GN','IM']):
         ax                  = axes[iprot]
         ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'] == prot)[0]]
@@ -845,6 +852,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
             ax.set_ylabel('Correlation')
             ax.set_title('%s' %(prot),fontsize=12)
     plt.suptitle('%s' % (corr_type),fontsize=12)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type + '.pdf'), format = 'pdf')
@@ -855,7 +863,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
 sessiondata    = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
 
 for corr_type in ['trace_corr','sig_corr','noise_corr']:
-    fig,axes = plt.subplots(2,3,figsize=(12,6),sharex=True,sharey='row')
+    fig,axes = plt.subplots(2,3,figsize=panel_figsize(3,2),sharex=True,sharey='row')
     # for iprot,prot in enumerate(['GR','GN','IM']):
     for iprot,prot in enumerate(['SP']):
         for isign,sign in enumerate(['pos','neg']):
@@ -884,6 +892,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
                 ax.set_ylabel('%s correlation' % sign)
                 ax.set_title('%s' %(prot),fontsize=12)
     plt.suptitle('%s' % (corr_type),fontsize=12)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.pdf'), format = 'pdf')
@@ -894,7 +903,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
 sessiondata    = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
 
 for corr_type in ['trace_corr','sig_corr','noise_corr']:
-    fig,axes = plt.subplots(2,3,figsize=(12,6),sharex=True,sharey='row')
+    fig,axes = plt.subplots(2,3,figsize=panel_figsize(3,2),sharex=True,sharey='row')
     for iprot,prot in enumerate(['GR','GN','IM']):
         for isign,sign in enumerate(['pos','neg']):
             ax                  = axes[isign,iprot]
@@ -919,8 +928,9 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
                 ax.set_title('%s' %(prot),fontsize=12)
             # ax.set_ylim([0,1])
     plt.suptitle('%s' % (corr_type),fontsize=12)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.pdf'), format = 'pdf')
-    fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
-    fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type + '.pdf'), format = 'pdf')
+    my_savefig(fig,os.path.join(savedir,'MeanCorr'),'FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type)
+    my_savefig(fig,os.path.join(savedir,'MeanCorr'),'FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type)

@@ -209,7 +209,10 @@ hard-coded drive paths.
   SEM over sessions), not across pooled pairs; see `analysis_plan.md`.
 - **Figure size.** Every figure is a grid of standard panels (`params['panel_width']` × `params['panel_height']`,
   4.5 × 4.0 cm): `plt.subplots(nrows, ncols, figsize=panel_figsize(ncols, nrows))` (note the (ncols, nrows)
-  order). Never hard-code a figsize. Exception: `99_figures/` composes at print size via `rfgeometry/figlib.py`.
+  order). Never hard-code a figsize; a figure made without one gets one standard panel (`rcParams`). Save every
+  figure with `my_savefig(fig, savedir, name)` (png + pdf, creates subfolders), never `fig.savefig`. Text and line
+  styles (6 pt Arial, 0.6 pt lines) are set in `plot_lib`'s `rcParams`, shared with the shared-gain repo.
+  Exception: `99_figures/` composes at print size via `rfgeometry/figlib.py`.
 - Colors: never use red and green as a contrasting pair in one panel; use the palettes in `plot_lib.py`.
 
 ## Publication figure pipeline (`1_scripts/99_figures/`)

@@ -27,7 +27,7 @@ def plot_respmat(orientations, datasets, labels, prefori):
     gain_weights        = np.array([np.corrcoef(poprate,data[n,:])[0,1] for n in range(data.shape[0])])
     sort_idx_neurons    = np.lexsort((gain_weights, prefori))[::-1]
 
-    fig,axes = plt.subplots(1, len(datasets),figsize=(3*len(datasets),4))
+    fig,axes = plt.subplots(1, len(datasets),figsize=panel_figsize(len(datasets),1))
     if len(datasets) == 1:
         axes = [axes]
     for d,data in enumerate(datasets):
@@ -47,7 +47,7 @@ def plot_respmat(orientations, datasets, labels, prefori):
     return fig
 
 def plot_tuned_response(orientations, datasets, labels):
-    fig,axes = plt.subplots(1, len(datasets),figsize=(3*len(datasets),4))
+    fig,axes = plt.subplots(1, len(datasets),figsize=panel_figsize(len(datasets),1))
     if len(datasets) == 1:
         axes = [axes]
     u_oris = np.unique(orientations)

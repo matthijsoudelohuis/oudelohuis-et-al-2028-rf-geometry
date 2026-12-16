@@ -231,7 +231,7 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting RRR model
 print('Fraction of array filled with data: %.2f' % (np.sum(~np.isnan(R2_cv)) / R2_cv.size))
 
 #%% Plot the results: 
-fig,axes = plt.subplots(1,narealabelpairs,figsize=(narealabelpairs*2,3),sharey=True,sharex=True)
+fig,axes = plt.subplots(1,narealabelpairs,figsize=panel_figsize(narealabelpairs,1),sharey=True,sharex=True)
 if narealabelpairs == 1:
     axes = np.array([axes])
 
@@ -251,12 +251,12 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
     ax.set_ylabel('R2')
     ax.set_title('%s' % arealabelpair,fontsize=8)
 ax.set_ylim([0,0.25])
-sns.despine(top=True,right=True,offset=3)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # my_savefig(fig,savedir,'RRR_R2_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
 
 #%% Plot the results: 
-fig,axes = plt.subplots(1,narealabelpairs,figsize=(narealabelpairs*1.3,3),sharey=True,sharex=True)
+fig,axes = plt.subplots(1,narealabelpairs,figsize=panel_figsize(narealabelpairs,1),sharey=True,sharex=True)
 if narealabelpairs == 1:
     axes = np.array([axes])
 
@@ -277,14 +277,14 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
     ax.set_title('%s' % arealabelpair,fontsize=8)
 # ax.set_ylim([0,0.25])
 axes[0].set_ylabel('Rank')
-sns.despine(top=True,right=True,offset=3)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 my_savefig(fig,savedir,'RRR_Rank_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
 
 
 #%%  Show percentage difference between match and mismatch:
 
-fig,axes = plt.subplots(1,1,figsize=(2,3),sharey=True,sharex=True)
+fig,axes = plt.subplots(1,1,figsize=panel_figsize(),sharey=True,sharex=True)
 
 datatoplot = np.column_stack([R2_cv[:,:,iapl,0,:].flatten() / R2_cv[:,:,iapl,1,:].flatten() for iapl in range(narealabelpairs)]) 
 ax = axes
@@ -295,7 +295,7 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
 ax.axhline(1, color='k', linewidth=0.5, linestyle='--')
 ax.set_ylabel('Ratio R2 (match/mismatch)')
 ax_nticks(ax,4)
-sns.despine(top=True,right=True,offset=3)	
+sns.despine(fig=fig,top=True,right=True,offset=3)	
 ax.set_xticks(range(narealabelpairs))
 ax.set_xticklabels(arealabelpairs,rotation=45,ha='right',fontsize=8)
 my_savefig(fig,savedir,'R2_Ratio_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])

@@ -58,13 +58,14 @@ for ses in tqdm(sessions,desc='Computing tuning metrics for each session'):
 
 #%% Figure of the distribution of tuning metric values:
 for metric in ['tuning_SNR','corr_half','rel_half','sparseness','selectivity_index','fano_factor','gini_coefficient']: 
-    fig,ax = plt.subplots(1,1,figsize=(3,3))
+    fig,ax = plt.subplots(1,1,figsize=panel_figsize())
     for ises,ses in enumerate(sessions):
         sns.histplot(ses.celldata[metric],ax=ax,element='step',fill=False,alpha=0.5,stat='count',bins=np.arange(-0.1,1.5,0.05),label='%s' %ses.sessiondata['session_id'][0])
     plt.xlim([-0.1,1.2])
     plt.legend(loc='upper right',frameon=False,fontsize=5)
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
-    fig.savefig(os.path.join(savedir,'Distribution_%s_%d_IMsessions' % (metric,nSessions) + '.png'), format = 'png')
+    my_savefig(fig,savedir,'Distribution_%s_%d_IMsessions' % (metric, nSessions))
 
 #%% Make a barplot 
 celldata = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
@@ -85,12 +86,13 @@ areas = celldata['roi_name'].unique()
 colors_areas = get_clr_areas(areas)
 
 for metric in ['tuning_SNR','corr_half','rel_half','sparseness','selectivity_index','fano_factor','gini_coefficient']: 
-    fig,ax = plt.subplots(1,1,figsize=(3,3))
+    fig,ax = plt.subplots(1,1,figsize=panel_figsize())
     sns.barplot(data=sesdata,x='roi_name',y=metric,hue='roi_name',palette=colors_areas,order=areas,hue_order=areas)
     sns.stripplot(data=sesdata,x='roi_name',y=metric,color='k',ax=ax,size=4,alpha=0.8,jitter=0.1,order=areas,hue_order=areas)
     ax.get_legend().remove()
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
-    fig.savefig(os.path.join(savedir,'Area_Mean_%s_%d_IMsessions' % (metric,nSessions) + '.png'), format = 'png')
+    my_savefig(fig,savedir,'Area_Mean_%s_%d_IMsessions' % (metric, nSessions))
 
 #%% Get information about labeled cells per session per area: 
 sesdata = pd.DataFrame()
@@ -113,14 +115,15 @@ area_labeled            = sesdata['area_label'].unique()
 colors_area_labeled     = get_clr_area_labeled(area_labeled)
 
 for metric in ['tuning_SNR','corr_half','rel_half','sparseness','gini_coefficient']: 
-    fig,ax = plt.subplots(1,1,figsize=(3,3))
+    fig,ax = plt.subplots(1,1,figsize=panel_figsize())
     sns.barplot(data=sesdata,x='area_label',y=metric,palette=colors_area_labeled,
                 order=area_labeled,hue_order=area_labeled,width=0.8,dodge=True)
     sns.stripplot(data=sesdata,x='area_label',y=metric,color='k',ax=ax,size=4,alpha=0.8,jitter=0.1,
                   order=area_labeled,hue_order=area_labeled,dodge=True,ec='k',linewidth=0.5)
     # ax.get_legend().remove()
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
-    fig.savefig(os.path.join(savedir,'Area_Labeled_Mean_%s_%d_IMsessions' % (metric,nSessions) + '.png'), format = 'png')
+    my_savefig(fig,savedir,'Area_Labeled_Mean_%s_%d_IMsessions' % (metric, nSessions))
 
 
 

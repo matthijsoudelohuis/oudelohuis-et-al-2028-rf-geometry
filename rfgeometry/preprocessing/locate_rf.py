@@ -25,6 +25,7 @@ from rfgeometry.preprocessing.twoplib import get_meta
 
 from rfgeometry.preprocessing.preprocesslib import align_timestamps
 from run_suite2p.oldbinary import OldBinaryFile
+from rfgeometry.utils.plot_lib import panel_figsize, my_savefig
 
 ## Mapping of RF on/off blocks to elevation and azimuth:
 vec_elevation       = [-16.7,50.2] #bottom and top of screen displays
@@ -395,7 +396,7 @@ def locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],
                                 Cols += 1
                             Position = range(1,Tot + 1) # Create a Position index
 
-                            fig = plt.figure(figsize=[18, 9])
+                            fig = plt.figure(figsize=panel_figsize(Cols,Rows))
                             for i,n in enumerate(example_cells):
                                 # add every single subplot to the figure with a for loop
                                 ax = fig.add_subplot(Rows,Cols,Position[i])
@@ -418,7 +419,7 @@ def locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],
                                 ax.set_title("%d" % n)
                             
                             plt.tight_layout(rect=[0, 0, 1, 1])
-                            fig.savefig(os.path.join(plane_folder,'RF_Plane%d_%s.jpg' % (iplane,signal)),dpi=600)
+                            my_savefig(fig,plane_folder,'RF_Plane%d_%s' % (iplane, signal))
 
                     if savemaps:
                         np.savez(os.path.join(plane_folder,'RF_%s_pmaps.npz' % signal),name1=rfmaps_on_p_filt,name2=rfmaps_off_p_filt)
@@ -481,7 +482,7 @@ def locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],
                                 Cols += 1
                             Position = range(1,Tot + 1) # Create a Position index
 
-                            fig = plt.figure(figsize=[18, 9])
+                            fig = plt.figure(figsize=panel_figsize(Cols,Rows))
                             for i,n in enumerate(example_cells):
                                 # add every single subplot to the figure with a for loop
                                 ax = fig.add_subplot(Rows,Cols,Position[i])
@@ -495,7 +496,7 @@ def locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],
                                 ax.set_title("%d" % n)
                             
                             plt.tight_layout(rect=[0, 0, 1, 1])
-                            fig.savefig(os.path.join(plane_folder,'RF_Plane%d_%s.jpg' % (iplane,signal_name)),dpi=600)
+                            my_savefig(fig,plane_folder,'RF_Plane%d_%s' % (iplane, signal_name))
 
     return 
 

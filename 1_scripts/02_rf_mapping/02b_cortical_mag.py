@@ -32,4 +32,4 @@ sessions    = compute_pairwise_delta_rf(sessions,rf_type='Fsmooth')
 #%% Show correlation between anatomical distance and delta receptive field distance for V1 and PM:
 areapairs = ['V1-V1','PM-PM']
 fig = scatter_dXY_dRF(sessions[0],areapairs)
-fig.savefig(os.path.join(savedir,'dXY_dRF_%s' % sessions[0].sessiondata['session_id'][0] + '.png'), format = 'png')
+my_savefig(fig,savedir,'dXY_dRF_%s' % sessions[0].sessiondata['session_id'][0])

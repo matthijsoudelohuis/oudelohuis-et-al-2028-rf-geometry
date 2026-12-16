@@ -21,7 +21,7 @@ from statannotations.Annotator import Annotator
 from scipy.ndimage import gaussian_filter
 
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
-from rfgeometry.utils.plot_lib import shaded_error
+from rfgeometry.utils.plot_lib import shaded_error, panel_figsize, my_savefig
 from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
@@ -154,7 +154,7 @@ celldata = pd.concat([ses.celldata for ses in sessions_GR]).reset_index(drop=Tru
 areas = ['V1','PM']
 labeled = ['unl','lab']
 
-fig,axes = plt.subplots(1,2,figsize=(5,2.5),sharex=True,sharey=True)
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1),sharex=True,sharey=True)
 for iarea,area in enumerate(areas):
     ax = axes[iarea]
     for ilab,lab in enumerate(labeled):
@@ -172,8 +172,9 @@ for iarea,area in enumerate(areas):
     ax.set_xticks(np.arange(0,360,45))
     ax.set_xlim([-10, 340]) #ax.set_xticks(np.arange(0,360,45))
     ax.set_title('%s' % area)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'PreferredOri_%s_GR' % (calciumversion) + '.png'), format = 'png')
+my_savefig(fig,savedir,'PreferredOri_%s_GR' % calciumversion)
 # fig.savefig(os.path.join('E:\\OneDrive\\PostDoc\\Figures\\Neural - Gratings\\Tuning\\','PreferredOri_%s_GR' % (corr_type) + '.png'), format = 'png')
 
 
@@ -203,7 +204,7 @@ cmap = 'cool'
 cmap = 'bone_r'
 # cmap = 'copper_r'
 
-fig,axes = plt.subplots(1,2,figsize=(5,2.5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 im = axes[0].imshow(delta_rf,extent=[-binlim,binlim,-binlim,binlim],cmap=cmap,vmin=0,vmax=80)
 axes[0].set_title('Δ RF')
 axes[0].set_xlabel(u'Δ Azimuth (\N{DEGREE SIGN})')
@@ -235,7 +236,7 @@ plt.tight_layout()
 cmap = 'twilight_r'
 cmap = 'coolwarm'
 
-fig,axes = plt.subplots(1,2,figsize=(5,2.5))
+fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
 im = axes[0].imshow(delta_az,extent=[-binlim,binlim,-binlim,binlim],cmap=cmap)
 axes[0].set_title('Azimuth')
 axes[0].set_xlabel(u'Δ Azimuth (\N{DEGREE SIGN})')
@@ -285,7 +286,7 @@ for ises in range(len(sessions)):
         data_out[ises,:,1,iap] = np.histogram(delta_az[areafilter].flatten(),bins=histedges)[0]
 
 #%%
-fig,axes = plt.subplots(len(areapairs),2,figsize=(6,len(areapairs)*3))
+fig,axes = plt.subplots(len(areapairs),2,figsize=panel_figsize(2,len(areapairs)))
 for iap,areapair in enumerate(areapairs):
     ax = axes[iap,0]
     for ises in range(len(sessions)):
@@ -300,8 +301,9 @@ for iap,areapair in enumerate(areapairs):
     ax.set_xlim([-100,100])
     ax.set_xticks([-100,-50,0,50,100])
     ax.set_title('Δ Az -  %s' % areapair)
+sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-fig.savefig(os.path.join(savedir,'Hist_Delta_Az_El_areapairs' + '.png'), format = 'png')
+my_savefig(fig,savedir,'Hist_Delta_Az_El_areapairs')
 
 #%% Center surround Layers:
 
@@ -388,17 +390,17 @@ min_counts = 500  # local override of params['min_counts']
 fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses[:,:,:,[ilp],:],
                                     bin_dist_mean_ses[:,:,:,[ilp],:],areapairs,layerpairs,projpairs,min_counts=min_counts)
 fig.suptitle(layerpairs[ilp])
-fig.savefig(os.path.join(savedir,'RadialTuning_areas_projs_GRGN_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'RadialTuning_areas_projs_GRGN_%s_mean' % corr_type)
 
 fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses[:,:,:,[ilp],:],
                                     bin_dist_posf_ses[:,:,:,[ilp],:],areapairs,layerpairs,projpairs,min_counts=min_counts)
 fig.suptitle(layerpairs[ilp])
-fig.savefig(os.path.join(savedir,'RadialTuning_areas_projs_GRGN_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'RadialTuning_areas_projs_GRGN_%s_posf' % corr_type)
 
 fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses[:,:,:,[ilp],:],
                                     bin_dist_negf_ses[:,:,:,[ilp],:],areapairs,layerpairs,projpairs,min_counts=min_counts)
 fig.suptitle(layerpairs[ilp])
-fig.savefig(os.path.join(savedir,'RadialTuning_areas_projs_GRGN_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'RadialTuning_areas_projs_GRGN_%s_negf' % corr_type)
 
 #%% Show spatial maps for the mean correlation
 fig = plot_2D_mean_corr(bin_2d_mean,bin_2d_count,bincenters_2d,areapairs=areapairs,layerpairs=layerpairs,
@@ -527,27 +529,27 @@ fig = plot_2D_mean_corr(bin_2d_negf,bin_2d_count,bincenters_2d,areapairs=areapai
 
 #%% Plot radial tuning:
 fig = plot_corr_radial_tuning_areas_mean(bincenters_dist,bin_dist_count,bin_dist_mean,areapairs,layerpairs,projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_RadialTuning_areas_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_RadialTuning_areas_%s_mean' % corr_type)
 
 fig = plot_corr_radial_tuning_areas_mean(bincenters_dist,bin_dist_count,bin_dist_posf,areapairs,layerpairs,projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_RadialTuning_areas_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_RadialTuning_areas_%s_posf' % corr_type)
 
 fig = plot_corr_radial_tuning_areas_mean(bincenters_dist,bin_dist_count,bin_dist_negf,areapairs,layerpairs,projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_RadialTuning_areas_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_RadialTuning_areas_%s_negf' % corr_type)
 
 
 #%% Plot angular tuning of the surround:
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_mean,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_areas_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_areas_%s_mean' % corr_type)
 
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_posf,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_areas_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_areas_%s_posf' % corr_type)
 
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_negf,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_areas_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_areas_%s_negf' % corr_type)
 
 
 
@@ -661,12 +663,12 @@ fig = plot_2D_mean_corr(bin_2d_mean,bin_2d_count,bincenters_2d,areapairs=areapai
 #%% Show spatial maps for the fraction positive
 fig = plot_2D_mean_corr(bin_2d_posf,bin_2d_count,bincenters_2d,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_red)
-fig.savefig(os.path.join(savedir,'Rotated_DeltaRF_2D_projs_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_DeltaRF_2D_projs_%s_posf' % corr_type)
 
 #%% Show spatial maps for the fraction negative
 fig = plot_2D_mean_corr(bin_2d_negf,bin_2d_count,bincenters_2d,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
-fig.savefig(os.path.join(savedir,'Rotated_DeltaRF_2D_projs_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_DeltaRF_2D_projs_%s_negf' % corr_type)
 
 #%% Plot radial tuning:
 fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses,bin_dist_mean_ses,areapairs,layerpairs,projpairs)
@@ -683,15 +685,15 @@ fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses,bin_dist_
 #%% Plot angular tuning:
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_mean,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_2D_projs_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_2D_projs_%s_mean' % corr_type)
 
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_posf,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_2D_projs_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_2D_projs_%s_posf' % corr_type)
 
 fig = plot_corr_angular_tuning(sessions,bin_angle_surr_negf,bin_angle_surr_count,
                                bincenters_angle,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Rotated_AngularTuning_2D_projs_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Rotated_AngularTuning_2D_projs_%s_negf' % corr_type)
 
 
 
@@ -838,12 +840,12 @@ fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,ce
 #%% Show angular tuning of center area (matched RF) for each delta ori:
 fig = plot_corr_angular_tuning_dori(bin_angle_cent_mean_oris,bin_angle_cent_count_oris,bincenters_angle,
             centeroris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Tuning_Cent_perOri_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Tuning_Cent_perOri_%s_mean' % corr_type)
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
 fig = plot_corr_angular_tuning_dori(bin_angle_surr_mean_oris,bin_angle_surr_count_oris,bincenters_angle,
             centeroris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Tuning_Surr_perOri_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Tuning_Surr_perOri_%s_mean' % corr_type)
 
 #%% Show spatial maps per delta ori for the fraction positive
 fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,centeroris,areapairs=areapairs,layerpairs=layerpairs,
@@ -1072,27 +1074,27 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
 #%% Show spatial maps per delta ori for the fraction positive 
 fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_red)
-fig.savefig(os.path.join(savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_posf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_posf' % (nSessions, corr_type))
 
 #%% Show angular tuning of center area (matched RF) for each delta ori:
 fig = plot_corr_angular_tuning_dori(bin_angle_cent_posf_oris,bin_angle_cent_count_oris,bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Tuning_Cent_areas_GR%dsessions_%s_posf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Tuning_Cent_areas_GR%dsessions_%s_posf' % (nSessions, corr_type))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
 fig = plot_corr_angular_tuning_dori(bin_angle_surr_posf_oris,bin_angle_surr_count_oris,bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Tuning_Surr_areas_GR%dsessions_%s_posf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Tuning_Surr_areas_GR%dsessions_%s_posf' % (nSessions, corr_type))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_posf_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Radial_Tuning_areas_GR%dsessions_%s_posf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_GR%dsessions_%s_posf' % (nSessions, corr_type))
 
 #%% Show spatial maps per delta ori for the fraction negative 
 fig = plot_2D_mean_corr_dori(bin_2d_negf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
-fig.savefig(os.path.join(savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_negf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_negf' % (nSessions, corr_type))
 
 # #%% Show angular tuning of center area (matched RF) for each delta ori:
 # fig = plot_corr_angular_tuning_dori(bin_angle_cent_negf_oris,bin_angle_cent_count_oris,bincenters_angle,
@@ -1102,12 +1104,12 @@ fig.savefig(os.path.join(savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_neg
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
 fig = plot_corr_angular_tuning_dori(bin_angle_surr_negf_oris,bin_angle_surr_count_oris,bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Tuning_Surr_areas_GR%dsessions_%s_negf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Tuning_Surr_areas_GR%dsessions_%s_negf' % (nSessions, corr_type))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_negf_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Collinear_Radial_Tuning_areas_GR%dsessions_%s_negf' % (nSessions,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_GR%dsessions_%s_negf' % (nSessions, corr_type))
 
 
 #%% Compute collinear selectivity index:
@@ -1324,10 +1326,10 @@ csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris,bince
 
 #%% Plot the CSI values as function of delta ori for the three different areapairs
 fig = plot_csi_deltaori_areas(csi_cent_mean_oris,csi_cent_posf_oris,csi_cent_negf_oris,deltaoris,areapairs)
-fig.savefig(os.path.join(savedir,'Collinear_CSI_Cent_areas_%s' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_CSI_Cent_areas_%s' % corr_type)
 
 fig = plot_csi_deltaori_areas(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-fig.savefig(os.path.join(savedir,'Collinear_CSI_Surr_areas_%s' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_%s' % corr_type)
 
 #%% 
 
@@ -1509,7 +1511,7 @@ fig.suptitle(areapairs[iap])
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin_dist_mean_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_mean' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_mean' % corr_type)
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_mean_L23L23' % (corr_type) + '.png'), format = 'png')
 
 
@@ -1523,41 +1525,41 @@ fig.suptitle(areapairs[iap])
 fig = plot_corr_angular_tuning_projs_dori(bin_angle_cent_posf_oris[:,:,[iap],:,:],bin_angle_cent_count_oris[:,:,[iap],:,:],bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Tuning_Cent_projs_%s_%s_posf' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Tuning_Cent_projs_%s_%s_posf' % (corr_type, areapairs[iap]))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
 fig = plot_corr_angular_tuning_projs_dori(bin_angle_surr_posf_oris[:,:,[iap],:,:],bin_angle_surr_count_oris[:,:,[iap],:,:],bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Tuning_Surr_projs_%s_%s_posf' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Tuning_Surr_projs_%s_%s_posf' % (corr_type, areapairs[iap]))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin_dist_posf_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_posf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_posf' % corr_type)
 
 #%% Show spatial maps per delta ori for the fraction negative 
 fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_negf' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_DeltaRF_2D_projs_%s_%s_negf' % (corr_type, areapairs[iap]))
 
 #%% Show angular tuning of center area (matched RF) for each delta ori:
 fig = plot_corr_angular_tuning_projs_dori(bin_angle_cent_negf_oris[:,:,[iap],:,:],bin_angle_cent_count_oris[:,:,[iap],:,:],bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Tuning_Cent_projs_%s_%s_negf' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Tuning_Cent_projs_%s_%s_negf' % (corr_type, areapairs[iap]))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
 fig = plot_corr_angular_tuning_projs_dori(bin_angle_surr_negf_oris[:,:,[iap],:,:],bin_angle_surr_count_oris[:,:,[iap],:,:],bincenters_angle,
             deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 fig.suptitle(areapairs[iap])
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Tuning_Surr_projs_%s_%s_negf' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Tuning_Surr_projs_%s_%s_negf' % (corr_type, areapairs[iap]))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin_dist_negf_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_negf' % (corr_type) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_negf' % corr_type)
 
 #%% Plot the CSI values as function of delta ori for the three different areapairs
 # fig = plot_csi_deltaori_projs(csi_cent_mean_oris[:,[iap],:,:],csi_cent_posf_oris[:,[iap],:,:],csi_cent_negf_oris[:,[iap],:,:],deltaoris,projpairs)
@@ -1596,7 +1598,7 @@ fig.suptitle(areapairs[iap])
 # fig.savefig(os.path.join(savedir,'Projs','RAI_projs_%s_%s' % (corr_type,areapairs[iap]) + '.png'), format = 'png')
 
 #%% 
-fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=(10,5))
+fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)))
 if len(projpairs)==1 and len(areapairs)==1:
     axes = np.array([axes])
 axes = axes.reshape(len(areapairs),len(projpairs))
@@ -1618,7 +1620,7 @@ plt.tight_layout()
 
 celldata    = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
 
-fig,ax = plt.subplots(figsize=(4,4))
+fig,ax = plt.subplots(figsize=panel_figsize())
 ax.hist(celldata['DSI'],bins=50, histtype='step', color='k', density=True)
 for perc in [10,25,50,75,90]:
     ax.axvline(np.nanpercentile(celldata['DSI'],perc),color='k',linestyle='--',linewidth=0.5)
@@ -1657,6 +1659,7 @@ ax.set_xlim([0,1])
 
 
 5.35525
+sns.despine(fig=fig,top=True,right=True,offset=3)
 
 #%% 
 ####### #     # #     # ### #     #  #####     ####### #     # ######  #######  #####  #     # 
@@ -1725,30 +1728,32 @@ csi_surr_mean_thrs =  collinear_selectivity_index(bin_angle_surr_mean_thrs,bince
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_mean_thrs,bin_2d_count_thrs,bincenters_2d,tuned_thrs,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=1)
-fig.savefig(os.path.join(savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori, corr_type))
 
 #%% 
-plt.figure(figsize=(4,3))
+plt.figure(figsize=panel_figsize())
 for ithr,tuned_thr in enumerate(tuned_thrs):
     plt.plot(bincenters_angle,bin_angle_surr_mean_thrs[ithr,:,1,0,0],label=tuned_thr)
 
 plt.legend(frameon=False)
+sns.despine(fig=plt.gcf(),top=True,right=True,offset=3)
 plt.tight_layout()
 plt.xticks(bincenters_angle[::2],np.rad2deg(bincenters_angle[::2]))
 plt.xlabel('Angle (deg)')
 plt.ylabel('Mean Correlation, surround')
 plt.tight_layout()
-plt.savefig(os.path.join(savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(plt.gcf(),savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori, corr_type))
 
 #%% 
-plt.figure(figsize=(4,3))
+plt.figure(figsize=panel_figsize())
 plt.plot(tuned_thrs,csi_surr_mean_thrs[:,0,0,0])
 plt.xticks(tuned_thrs)
 plt.xlabel('Tuning Threshold (tuning variance)')
 plt.ylabel('CSI surround (45 deg delta ori)')
 plt.ylim([-1,1])
+sns.despine(fig=plt.gcf(),top=True,right=True,offset=3)
 plt.tight_layout()
-plt.savefig(os.path.join(savedir,'CSI_Tuning_Threshold_%ddeg_%s' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(plt.gcf(),savedir,'CSI_Tuning_Threshold_%ddeg_%s' % (deltaori, corr_type))
 
 #%% 
 ####### ### #     # #######    ######  ### #     # #     # ### #     #  #####  
@@ -1824,30 +1829,32 @@ csi_surr_mean_thrs =  collinear_selectivity_index(bin_angle_surr_mean_thrs,bince
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_mean_thrs,bin_2d_count_thrs,bincenters_2d,binwidths,areapairs=areapairs,layerpairs=layerpairs,
                         projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=1)
-fig.savefig(os.path.join(savedir,'Time_Bins_%ddeg_%s_mean' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Time_Bins_%ddeg_%s_mean' % (deltaori, corr_type))
 
 #%% 
-plt.figure(figsize=(4,3))
+plt.figure(figsize=panel_figsize())
 for ithr,tuned_thr in enumerate(tuned_thrs):
     plt.plot(bincenters_angle,bin_angle_surr_mean_thrs[ithr,:,1,0,0],label=tuned_thr)
 
 plt.legend(frameon=False)
+sns.despine(fig=plt.gcf(),top=True,right=True,offset=3)
 plt.tight_layout()
 plt.xticks(bincenters_angle[::2],np.rad2deg(bincenters_angle[::2]))
 plt.xlabel('Angle (deg)')
 plt.ylabel('Mean Correlation, surround')
 plt.tight_layout()
-plt.savefig(os.path.join(savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(plt.gcf(),savedir,'Tuning_Threshold_%ddeg_%s_mean' % (deltaori, corr_type))
 
 #%% 
-plt.figure(figsize=(4,3))
+plt.figure(figsize=panel_figsize())
 plt.plot(tuned_thrs,csi_surr_mean_thrs[:,0,0,0])
 plt.xticks(tuned_thrs)
 plt.xlabel('Tuning Threshold (tuning variance)')
 plt.ylabel('CSI surround (45 deg delta ori)')
 plt.ylim([-1,1])
+sns.despine(fig=plt.gcf(),top=True,right=True,offset=3)
 plt.tight_layout()
-plt.savefig(os.path.join(savedir,'CSI_Tuning_Threshold_%ddeg_%s' % (deltaori,corr_type) + '.png'), format = 'png')
+my_savefig(plt.gcf(),savedir,'CSI_Tuning_Threshold_%ddeg_%s' % (deltaori, corr_type))
 
 
 

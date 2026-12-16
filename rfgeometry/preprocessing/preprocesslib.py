@@ -26,6 +26,7 @@ from rfgeometry.utils.layer_lib import assign_layer, assign_layer2
 from rfgeometry.loaddata.get_data_folder import get_data_folder
 from labeling.tdTom_labeling_cellpose import proc_labeling_plane
 from tqdm.auto import tqdm
+from rfgeometry.utils.plot_lib import panel_figsize
 
 """
   #####  #######  #####   #####  ### ####### #     # ######     #    #######    #    
@@ -1115,7 +1116,7 @@ def calculate_dff(F, Fneu, coeff_Fneu=0.7, prc=10): #Rupprecht et al. 2021
     return dFF
 
 def plot_pupil_dist(videodata):
-    fig,axes  = plt.subplots(1,3,figsize=(9,3))
+    fig,axes  = plt.subplots(1,3,figsize=panel_figsize(3,1))
 
     xpos = zscore(videodata['pupil_xpos'])
     ypos = zscore(videodata['pupil_ypos'])
@@ -1129,6 +1130,7 @@ def plot_pupil_dist(videodata):
     axes[2].scatter(ypos,area,s=5,alpha=0.1)
     axes[2].set_xlabel('Area')
     axes[2].set_ylabel('Y Position')
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return
 
