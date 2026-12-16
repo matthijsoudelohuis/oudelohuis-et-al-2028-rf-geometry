@@ -137,7 +137,7 @@ def plot_RF_frac(sessions,rf_type,r2_thr):
         print('%2.1f +- %2.1f %% neurons with RF in area %s\n'  % (np.mean(rf_frac[:,iarea])*100,np.std(rf_frac[:,iarea])*100,areas[iarea]))
     fig,ax = plt.subplots(figsize=panel_figsize())
     # sns.scatterplot(rf_frac.T,color='black',s=50)
-    sns.stripplot(rf_frac,s=6,jitter=0.1,palette=get_clr_areas(areas),ax=ax)
+    sns.stripplot(rf_frac,s=3,jitter=0.1,palette=get_clr_areas(areas),ax=ax)
     plt.xlim([-0.5,1.5])
     plt.ylim([0,1])
     plt.xticks([0,1],labels=areas)

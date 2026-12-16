@@ -1,7 +1,7 @@
 """
 Quantifies the sparse-noise receptive fields in V1 and PM: fraction of neurons with an RF per session, retinotopic
 maps and RF locations on the screen, delta RF distributions per area and projection pair, RF jitter relative to the
-neuropil estimate, and RF size in V1 vs PM.
+neuropil estimate. (RF size in V1 vs PM: 02c_rf_size.)
 """
 
 #%% ###################################################
@@ -23,7 +23,7 @@ savedir = pipeline_dir('02a_quantification_RF','out')
 
 #%% ################### Loading the data ##############################
 
-# session_list        = np.array([['LPE11086','2024_01_10']])
+session_list        = np.array([['LPE11086','2024_01_10']])
 # session_list        = np.array([['LPE12013','2024_05_02']])
 # session_list        = np.array([['LPE09830','2023_04_12']])
 
@@ -52,18 +52,24 @@ params['r2_thr'] = 0.2
 #%% Interpolation of receptive fields:
 sessions = compute_pairwise_anatomical_distance(sessions)
 
-sessions = smooth_rf(sessions,r2_thr=params['r2_thr'],radius=50,rf_type='Fneu',mincellsFneu=5)
-sessions = exclude_outlier_rf(sessions) 
-sessions = replace_smooth_with_Fsig(sessions) 
-
-sessions = compute_pairwise_delta_rf(sessions,rf_type='Fsmooth')
-# sessions = compute_pairwise_delta_rf(sessions,rf_type='F')
+# sessions = smooth_rf(sessions,r2_thr=params['r2_thr'],radius=50,rf_type='Fneu',mincellsFneu=5)
+# sessions = exclude_outlier_rf(sessions) 
+# sessions = replace_smooth_with_Fsig(sessions) 
 
 #%% Show fraction of receptive fields per session before any corrections:
 for rf_type in ['F','Fneu','Fsmooth']:
     [fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=params['r2_thr'])
     my_savefig(fig,savedir,'RF_fraction_%s' % rf_type)
 # fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_IMincluded' + '.png'), format = 'png')
+
+#%% 
+ises = 0
+
+session_list        = np.array([['LPE09665','2023_03_21']])
+
+fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='F') 
+fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='Fneu') 
+fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='Fsmooth') 
 
 #%% ##################### Retinotopic mapping within V1 and PM #####################
 rf_type = params['rf_type']
@@ -72,22 +78,6 @@ for ises in range(nSessions):
     fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type=rf_type) 
     my_savefig(fig,os.path.join(savedir,'RF_planes'),'V1_PM_plane_' + sessions[ises].sessiondata['session_id'][0] + rf_type)
     # fig.savefig(os.path.join(savedir,'RF_planes','V1_PM_plane_allcells_' + sessions[ises].sessiondata['session_id'][0] +  rf_type + '.png'), format = 'png')
-
-#%%
-# sessions = exclude_outlier_rf(sessions) 
-rf_type = 'F'  # local override of params['rf_type']
-#Show fraction of receptive fields per session after filtering out scattered neurons: 
-[fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=params['r2_thr'])
-# fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_filter' + '.png'), format = 'png')
-my_savefig(fig,os.path.join(savedir,'RF_quantification'),'RF_fraction_out%s_%s' % (rf_type, sessions[ises].sessiondata['session_id'][0]))
-
-#%% 
-savedir = pipeline_dir('02a_quantification_RF','out','RF_planes')
-
-#%% 
-ises = 22
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='F') 
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type='Fsmooth') 
 
 #%% ########### Plot locations of receptive fields as on the screen ##############################
 rf_type = params['rf_type']
@@ -250,98 +240,4 @@ sessions = compute_pairwise_metrics(sessions)
 
 # ###
 
-## Combine cell data from all loaded sessions to one dataframe:
-celldata    = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
-celldata    = celldata.drop_duplicates(subset='cell_id', keep="first")
-
-###################### Retinotopic mapping within V1 and PM #####################
-
-###################### RF size difference between V1 and PM #####################
-order = [0,1] #for statistical testing purposes
-pairs = [(0,1)]
-
-order = ['V1','PM'] #for statistical testing purposes
-pairs = [('V1','PM')]
-fig,ax   = plt.subplots(1,1,figsize=panel_figsize())
-
-sns.violinplot(data=celldata,y="rf_sz_F",x="roi_name",palette=['blue','red'],ax=ax)
-
-annotator = Annotator(ax, pairs, data=celldata, x="roi_name", y="rf_sz_F", order=order)
-annotator.configure(test='Mann-Whitney', text_format='star', loc='inside')
-annotator.apply_and_annotate()
-
-ax.set_xlabel('area')
-ax.set_ylabel('RF size\n(squared degrees)')
-
-sns.despine(fig=fig,top=True,right=True,offset=3)
-my_savefig(plt.gcf(),savedir,'V1_PM_rf_size_' + sessions[0].sessiondata['session_id'][0])
-
-###################### Include only neurons nearby labeled cells #####################
-rads = np.arange(600)
-fracincl = np.empty((nSessions,600))
-
-for ises in range(nSessions):
-    for radius in rads:
-        idx = filter_nearlabeled(sessions[ises],radius=radius)
-        fracincl[ises,radius] = np.sum(idx) / len(sessions[ises].celldata)
-
-fig = plt.figure(figsize=panel_figsize())
-plt.plot(rads,fracincl.T,alpha=0.5)
-plt.plot(rads,np.median(fracincl,axis=0),color='black')
-plt.xlabel(u"Dist. from labeled neuron \u03bcm")
-plt.ylabel('Included data')
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-my_savefig(fig,savedir,'Filter_NearLabeled_%d_Sessions' % nSessions)
-
-#%% 
-for ses in sessions:
-    ses.celldata['rf_size'] = np.abs(ses.celldata['rf_sx_Fgauss'] * ses.celldata['rf_sy_Fgauss'])
-celldata    = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
-
-#%% Make a figure with boxplots with the 'rf_sx_Fgauss' and 'rf_sy_Fgauss' in celldata where only neurons with rf_r2_Fgauss is higher than a threshold, set at 0.2 and separate by area:
-areas = ['V1','PM']
-clrs_areas = get_clr_areas(areas)
-fig,ax   = plt.subplots(1,2,figsize=panel_figsize(2,1))
-sns.boxplot(data=celldata[celldata['rf_r2_Fgauss'] > 0.2],x="roi_name",y="rf_sx_Fgauss",palette=clrs_areas,
-            ax=ax[0],order=areas,showfliers=False)
-sns.boxplot(data=celldata[celldata['rf_r2_Fgauss'] > 0.2],x="roi_name",y="rf_sy_Fgauss",palette=clrs_areas,
-            ax=ax[1],order=areas,showfliers=False)
-
-ax[0].set_xlabel('area')
-ax[0].set_ylabel('RF size\n(azimuth)')
-ax[0].set_ylim([0,50])
-
-ax[1].set_xlabel('area')
-ax[1].set_ylabel('RF size\n(elevation)')
-ax[1].set_ylim([0,50])
-
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-my_savefig(fig,savedir,'V1_PM_rf_xysize_boxplot')
-
-#%% Print medians:
-for area in areas:
-    print('Median RF size for %s:' % area)
-    print('  Azimuth: %.2f degrees' % np.median(celldata[np.logical_and(celldata['roi_name'] == area,celldata['rf_r2_Fgauss'] > 0.2)]['rf_sx_Fgauss']))
-    print('  Elevation: %.2f degrees' % np.median(celldata[np.logical_and(celldata['roi_name'] == area,celldata['rf_r2_Fgauss'] > 0.2)]['rf_sy_Fgauss']))
-    print('')
-
-#%% Make a figure with boxplots with the 'rf_size' in celldata where only neurons with rf_r2_Fgauss is higher than a threshold, set at 0.2 and separate by area:
-areas = ['V1','PM']
-clrs_areas = get_clr_areas(areas)
-fig,ax   = plt.subplots(1,1,figsize=panel_figsize())
-sns.boxplot(data=celldata[celldata['rf_r2_Fgauss'] > 0.2],x="roi_name",y="rf_size",palette=clrs_areas,
-            ax=ax,order=areas,showfliers=False)
-ax.set_xlabel('area')
-ax.set_ylabel('RF size\n(squared degrees)')
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-ax.set_ylim([0,1000])
-my_savefig(fig,savedir,'V1_PM_rf_size_boxplot')
-
-#%% Print medians:
-for area in areas:
-    print('Median RF size for %s:' % area)
-    print('  %.2f squared degrees' % np.median(celldata[np.logical_and(celldata['roi_name'] == area,celldata['rf_r2_Fgauss'] > 0.2)]['rf_size']))
-    print('')
+# RF size in V1 vs PM: see 02c_rf_size.py

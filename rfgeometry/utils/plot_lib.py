@@ -164,6 +164,12 @@ def round_pval(pvalue, return_ns=False):
         if pvalue <= float(threshold):
             return asterisks
 
+def format_pval(pvalue, thr=1e-4, precision=2):
+    """'p < 0.0001' for p-values below thr, otherwise 'p = 0.012' (precision significant digits)."""
+    if pvalue < thr:
+        return 'p < %s' % np.format_float_positional(thr, trim='-')
+    return 'p = %.*g' % (precision, pvalue)
+
 def ax_nticks(ax, n):
     ax.locator_params(axis='x', nbins=n)
     ax.locator_params(axis='y', nbins=n)
