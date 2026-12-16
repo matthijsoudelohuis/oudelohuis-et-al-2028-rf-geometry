@@ -25,6 +25,7 @@ from rfgeometry.utils.plot_lib import shaded_error
 from rfgeometry.utils.corr_lib import *
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('03c_GR_noisecorr_cellprops','out')
 
 #%% #############################################################################
@@ -51,7 +52,7 @@ sessions,nSessions   = filter_sessions(protocols = ['GR'],filter_areas=['V1','PM
 #%% Load proper data and compute average trial responses:                      
 for ises in range(nSessions):    # iterate over sessions
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion='dF')
+                                calciumversion=params['calciumversion'])
 
 #%% ########################### Compute tuning metrics: ###################################
 for ises in range(nSessions):

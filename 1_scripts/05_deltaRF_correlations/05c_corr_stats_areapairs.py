@@ -67,7 +67,7 @@ for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
                                 # calciumversion='dF',keepraw=True)
                                 # calciumversion='deconv',keepraw=True)
-                                calciumversion='deconv',keepraw=True,filter_hp=0.01)
+                                calciumversion=params['calciumversion'],keepraw=True,filter_hp=0.01)
     
     # detrend(sessions[ises].calciumdata,type='linear',axis=0,overwrite_data=True)
     sessions[ises] = compute_trace_correlation([sessions[ises]],binwidth=0.25,uppertriangular=False)[0]

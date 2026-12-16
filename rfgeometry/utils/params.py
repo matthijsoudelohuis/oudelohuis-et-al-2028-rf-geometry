@@ -11,7 +11,7 @@ params = dict(
     # Output locations: see rfgeometry/paths.py (2_pipeline/<script>/out|store, 3_output/)
 
     # ---- Data version ----
-    calciumversion  = 'dF',     # 'dF' or 'deconv': which dataset version analyses load (dataset_<protocol>_<calciumversion>_...).
+    calciumversion  = 'deconv', # 'dF' or 'deconv': which dataset version analyses load (dataset_<protocol>_<calciumversion>_...).
                                 # deconv datasets are divided by each neuron's meanF (see 01a_create_datasets.py)
     filter_hp_SP    = 0.01,     # high-pass cutoff (Hz) some older scripts apply to SP traces. NOT applied in the datasets
     trace_corr_binwidth = 0.5,  # s, traces are averaged in bins of this width before computing trace correlations
@@ -31,7 +31,7 @@ params = dict(
     layer_splitdepth = 250,
 
     # ---- Receptive fields ----
-    rf_type         = 'Fsmooth', # which RF estimate to use for delta RF ('F','Fneu','Fsmooth', ...)
+    rf_type         = 'F',      # which RF estimate to use for delta RF ('F','Fneu','Fsmooth', ...)
     rf_r2_thr       = 0.2,      # neurons with RF fit R2 below this get their RF estimated from nearby neurons
     rf_smooth_radius = 50,      # um, radius for smoothing RF estimates from neighbours (smooth_rf)
     rf_outlier_thr_V1 = 20,     # deg, max deviation of a neuron's RF from its neighbours (exclude_outlier_rf)

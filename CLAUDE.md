@@ -109,6 +109,27 @@ settings (`binresolution`, `centerthr`, `min_counts`, `min_dist`, `gaussian_sigm
 the shared one (exploration, a control) stays in the script with a trailing `# local override of params['x']`
 comment. When a shared choice changes, change it in `params.py` and re-run `01a` if it affects the datasets.
 
+### Analysis choices for pairwise correlations (decided December 2026)
+
+Chosen from a systematic grid of preprocessing and selection choices, scored on three established results
+(within-area decay with distance and with ΔRF, across-area decay with ΔRF). Report:
+`2_pipeline/03f_ana_pipeline_grid/out/report_pipeline_grid.md` (scripts `03e`, `03f`, `03g`). Use these by default:
+
+- **RF estimate: F** (soma fit), `params['rf_type'] = 'F'`. F gives clearly stronger and more reliable ΔRF effects
+  than Fsmooth and Fneu, within and across areas (largest single factor). Fsmooth's `rf_r2_Fsmooth` is 1 for
+  interpolated RFs, so r² filters do nothing on Fsmooth.
+- **Calcium: deconvolved** (÷ meanF), `params['calciumversion'] = 'deconv'` (slightly better than dF everywhere).
+- **Measure: correlations, not covariances.** GR/GN: noise correlations per stimulus condition (GR direction, GN
+  orientation × speed), then averaged (the `01b` `noise_corr`). SP: trace correlations. Per-condition and pooled
+  noise *covariances* are identical (equal trials per condition); raw trial correlations are worse.
+- **Neuron filter:** RF fit r² > `params['r2_thr']` (0.1) on the F fit for ΔRF analyses.
+- **Within area:** analyse V1–V1 and PM–PM separately (or average per-area effects); never pool pairs across areas
+  for a near/far or decay measure (PM pairs have larger ΔRF and other correlation levels).
+- **FA mode removal** (first factor per area, per condition) removes a nearly distance-independent offset; it
+  sharpens standardized local structure but is a separate measure, not the default.
+- **Statistics:** effects per session, then mean ± SEM / t across sessions; rank or compare pipelines only when they
+  are defined in most sessions.
+
 ## Repository layout
 
 ```
@@ -130,7 +151,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `02_rf_mapping/` — RF quantification from sparse noise (fit quality, size V1 vs PM, ΔRF distributions per
   area pair), cortical magnification.
 - `03_noise_correlations/` — controls of the noise correlations (computed by `01b`): stability across the
-  session, correlations vs single-cell properties (skew, depth, noise level).
+  session, correlations vs single-cell properties (skew, depth, noise level); the pipeline grid of analysis choices
+  (`03e_run_pipeline_grid`, `03f_ana_pipeline_grid`, see the analysis choices above) and noise correlations with
+  vs without the first FA mode vs distance (`03g_NC_FA_distance`).
 - (`04` is unused: the tuning-overview script was removed; tuning is computed in `01a`.)
 - `05_deltaRF_correlations/` — tuning-independent spatial structure: correlation vs ΔRF and anatomical
   distance within/across areas, behavior-related vs unrelated activity, decay fits, radial (center–surround)

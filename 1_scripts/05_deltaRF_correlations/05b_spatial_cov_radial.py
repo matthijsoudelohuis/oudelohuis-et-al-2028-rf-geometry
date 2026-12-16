@@ -699,7 +699,7 @@ sessions,nSessions   = filter_sessions(protocols = ['SP'],filter_areas=['V1','PM
 #%%  Load data properly:                      
 for ises in range(nSessions):
     sessions[ises].load_data(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion='dF')
+                                calciumversion=params['calciumversion'])
 
 #%% ##################### Compute pairwise neuronal distances: ##############################
 sessions = compute_pairwise_anatomical_distance(sessions)

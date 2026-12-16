@@ -27,7 +27,7 @@ var/
 .ipynb_checkpoints/
 
 # 2_pipeline/<script>/: one folder per script in 1_scripts/, fully regenerable by re-running it.
-# Commit only the png figures and csv tables under out/; everything in store/ (model fits,
+# Commit only the png figures, csv tables and md reports under out/; everything in store/ (model fits,
 # datasets, caches) and all other file types (pdf, npz, pkl, ...) stay local.
 2_pipeline/**
 !2_pipeline/*/
@@ -35,5 +35,6 @@ var/
 !2_pipeline/*/out/**/
 !2_pipeline/*/out/**/*.png
 !2_pipeline/*/out/**/*.csv
+!2_pipeline/*/out/**/*.md
 
 # 3_output/: finished publication figures are committed as PDF

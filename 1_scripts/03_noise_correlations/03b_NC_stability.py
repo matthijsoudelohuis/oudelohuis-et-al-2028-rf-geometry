@@ -12,6 +12,7 @@ from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.psth import compute_tensor
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *
 savedir = pipeline_dir('03b_NC_stability','out')
 
@@ -28,7 +29,7 @@ sessions,nSessions   = load_sessions(protocol = 'GR',session_list=session_list)
 ises = 0 #
 sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
                             # calciumversion='dF',keepraw=True,filter_hp=0.01)
-                            calciumversion='deconv',keepraw=True)
+                            calciumversion=params['calciumversion'],keepraw=True)
 
 respmat_backup      = sessions[ises].respmat
 trialdata_backup    = sessions[ises].trialdata

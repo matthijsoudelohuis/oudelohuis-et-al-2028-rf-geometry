@@ -20,8 +20,7 @@ from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('02b_cortical_mag','out')
 
-params['rf_type'] = 'Fsmooth'  # distmat_rf = distmat_rf_<rf_type>; e.g. 'F' for the soma RF fits
-rf_type     = params['rf_type']     # distmat_rf = distmat_rf_<rf_type>; e.g. 'F' for the soma RF fits
+rf_type     = 'Fsmooth'  # local override of params['rf_type']: cortical magnification of the smoothed RFs
 
 #%% ################### Loading the data ##############################
 
