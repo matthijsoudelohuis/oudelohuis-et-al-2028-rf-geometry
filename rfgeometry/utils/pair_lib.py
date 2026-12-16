@@ -53,7 +53,7 @@ def compute_pairwise_delta_rf(sessions,rf_type='F'):
         N           = len(sessions[ises].celldata) #get dimensions of response matrix
 
         ## Compute euclidean distance matrix based on receptive field:
-        sessions[ises].distmat_rf      = np.full((N,N),np.NaN)
+        sessions[ises].distmat_rf      = np.full((N,N),np.nan)
 
         if 'rf_az_' + rf_type in sessions[ises].celldata:
             rfaz = sessions[ises].celldata['rf_az_' + rf_type].to_numpy()

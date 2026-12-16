@@ -63,10 +63,13 @@ def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1):
     
         avg_nframes     = int(np.round(sessions[ises].sessiondata['fs'][0] * binwidth))
 
+        data            = np.asarray(sessions[ises].calciumdata, dtype=float).T   # neurons x time
         if avg_nframes > 1:
-            arr_reduced     = block_reduce(sessions[ises].calciumdata.T, block_size=(1,avg_nframes), func=np.mean, cval=np.mean(sessions[ises].calciumdata.T))
+            # average in bins of avg_nframes frames; the last incomplete bin is dropped
+            nbins           = data.shape[1] // avg_nframes
+            arr_reduced     = data[:, :nbins*avg_nframes].reshape(data.shape[0], nbins, avg_nframes).mean(axis=2)
         else:
-            arr_reduced     = sessions[ises].calciumdata.T.to_numpy()
+            arr_reduced     = data
 
         sessions[ises].trace_corr                   = np.corrcoef(arr_reduced)
 

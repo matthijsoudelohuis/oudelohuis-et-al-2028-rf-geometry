@@ -28,7 +28,7 @@ from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.rf_lib import smooth_rf, filter_nearlabeled
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('03g_GR_tracecorr_cellprops','out')
+savedir = pipeline_dir('03d_GR_tracecorr_cellprops','out')
 
 #%% #############################################################################
 session_list        = np.array([['LPE10919','2023_11_06']])

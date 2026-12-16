@@ -29,6 +29,7 @@ from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
 from rfgeometry.utils.arrayop_lib import nanweightedaverage
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('05a_GRGN_spatial_corr','out')
 
 
@@ -48,13 +49,13 @@ sessions,nSessions   = filter_sessions(protocols = ['GR','GN'],filter_areas=['V1
 
 #%% Remove sessions with too much drift in them:
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE09830_2023_04_12']))[0]
+sessions_in_list    = np.where(~sessiondata['session_id'].isin(params['exclude_sessions_drift']))[0]
 # sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE10885_2023_10_19','LPE09830_2023_04_12']))[0]
 sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:        
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 # calciumversion = 'deconv'
 for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
@@ -63,7 +64,7 @@ for ises in range(nSessions):
 
 #%%  Load data properly:        
 # calciumversion = 'dF'
-calciumversion = 'deconv'
+calciumversion = 'deconv'  # local override of params['calciumversion']
 
 for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
@@ -157,7 +158,7 @@ cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
 cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 
-centerthr           = [15,15,15,15]
+centerthr           = [15,15,15,15]  # local override of params['centerthr']
 
 # 2024_11_03:
 # df or deconv? dF
@@ -194,11 +195,11 @@ for corr_type in ['noise_cov']:
 areapairs           = ['V1-V1','PM-PM']
 layerpairs          = ' '
 projpairs           = ' '
-corr_type           = 'noise_corr'
-corr_type           = 'noise_cov'
+corr_type           = params['corr_type']
+corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
-corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
+corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg (local override of params['corr_thr'])
 
 [bins2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,binsdRF,
 bin_angle_cent_mean,bin_angle_cent_count,bin_angle_surr_mean,
@@ -257,7 +258,7 @@ areapairs           = ['V1-V1','PM-PM','V1-PM']
 # layerpairs          = ['L5-L5']
 layerpairs          = ' '
 projpairs           = ' '
-binresolution = 10
+binresolution = params['binresolution']
 
 [bin_dist_mean_ses,bin_dist_count_ses,binsdRF] = bin_corr_deltarf_ses_vkeep(sessions,rf_type=rf_type,
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
@@ -294,22 +295,22 @@ layerpairs          = ' '
 projpairs           = ' '
 
 # corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
-corr_thr            = 0.01 #thr in percentile of total corr for significant pos or neg
-rf_type             = 'F'
-corr_type           = 'noise_corr'
-corr_type           = 'noise_cov'
+corr_thr            = params['corr_thr'] #thr in percentile of total corr for significant pos or neg
+rf_type             = 'F'  # local override of params['rf_type']
+corr_type           = params['corr_type']
+corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
-min_counts          = 50
-gaussian_sigma      = 1
-binresolution       = 10
+min_counts          = params['min_counts']
+gaussian_sigma      = params['gaussian_sigma']
+binresolution       = params['binresolution']
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
 bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_type,
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
                         method='mean',filtersign=None,corr_type=corr_type,noise_thr=100,
-                        r2_thr=0.1,
+                        r2_thr=0.1,  # local override of params['r2_thr']
                         binresolution=binresolution,normalize=False)
 
 [_,bin_2d_posf_ses,_,bin_dist_posf_ses,_,_,
@@ -395,13 +396,13 @@ layerpairs          = ' '
 # layerpairs          = ['L2/3-L2/3']
 # layerpairs          = ['L2/3-L5']
 
-corr_thr            = 0.01 #thr in percentile of total corr for significant pos or neg
-rf_type             = 'F'
-corr_type           = 'noise_corr'
-corr_type           = 'noise_cov'
+corr_thr            = params['corr_thr'] #thr in percentile of total corr for significant pos or neg
+rf_type             = 'F'  # local override of params['rf_type']
+corr_type           = params['corr_type']
+corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
-binresolution       = 10
+binresolution       = params['binresolution']
 shufflefield        = None
 # shufflefield        = 'corrdata'
 # shufflefield      = 'labeled'
@@ -500,9 +501,9 @@ areapairs           = ['V1-PM']
 projpairs           = ' '
 layerpairs          = ['L2/3-L2/3','L2/3-L5','L5-L2/3','L5-L5']
 
-corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
-rf_type             = 'Fsmooth'
-corr_type           = 'noise_corr'
+corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg (local override of params['corr_thr'])
+rf_type             = params['rf_type']
+corr_type           = params['corr_type']
 # corr_type           = 'trace_corr'
 
 [bins2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,binsdRF,
@@ -592,10 +593,10 @@ fig.savefig(os.path.join(savedir,'deltaRF','Corr_deltaRF_V1PM_%s_%s_projs_GRGN' 
 #%% Make a 2D histogram with the distribution of correlation values for each delta RF bin
 binres_rf           = 5
 binres_corr         = 0.1
-rf_type             = 'Fsmooth'
+rf_type             = params['rf_type']
 filternear          = False
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'
+corr_type           = 'trace_corr'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
 
@@ -639,10 +640,10 @@ sessions = compute_signal_noise_correlation(sessions,uppertriangular=False)
 
 #%% Make a 2D histogram with the distribution of correlation values for each delta RF bin
 binres_rf           = 5
-rf_type             = 'Fsmooth'
+rf_type             = params['rf_type']
 filternear          = False
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'
+corr_type           = 'trace_corr'  # local override of params['corr_type']
 # corr_type           = 'sig_corr'
 
 # RF based on interpolation of Fneu of good cells, so Fsmooth
@@ -671,9 +672,9 @@ for prot in [['GN','GR']]:
 #%% Make a 2D histogram with the distribution of correlation values for each delta XY bin
 binres_rf           = 5
 binres_corr         = 0.1
-rf_type             = 'Fsmooth'
+rf_type             = params['rf_type']
 filternear          = False
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 # corr_type           = 'sig_corr'
 # corr_type           = 'trace_corr'
 

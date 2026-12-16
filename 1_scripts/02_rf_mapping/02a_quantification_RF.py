@@ -18,6 +18,7 @@ from rfgeometry.utils.corr_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('02a_quantification_RF','out')
 
 #%% ################### Loading the data ##############################
@@ -47,8 +48,8 @@ sessions,nSessions = filter_sessions(protocols = ['GR','GN'],session_rf=True,fil
 # sessions,nSessions = filter_sessions(protocols = ['RF'],filter_areas=['V1','PM'])
 
 #%% 
-r2_thr = 0.2 #R2 of the 2D gaussian fit
-r2_thr = 0.1 #R2 of the 2D gaussian fit
+r2_thr = 0.2 #R2 of the 2D gaussian fit (local override of params['r2_thr'])
+r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
 
 #%% Interpolation of receptive fields:
 sessions = compute_pairwise_anatomical_distance(sessions)
@@ -68,8 +69,8 @@ for rf_type in ['F','Fneu','Fsmooth']:
 # fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_IMincluded' + '.png'), format = 'png')
 
 #%% ##################### Retinotopic mapping within V1 and PM #####################
-rf_type = 'Fneu'
-rf_type = 'Fsmooth'
+rf_type = 'Fneu'  # local override of params['rf_type']
+rf_type = params['rf_type']
 for ises in range(nSessions):
 # for ises in [1,5,12]:
     fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 
@@ -78,7 +79,7 @@ for ises in range(nSessions):
 
 #%%
 # sessions = exclude_outlier_rf(sessions) 
-rf_type = 'F'
+rf_type = 'F'  # local override of params['rf_type']
 #Show fraction of receptive fields per session after filtering out scattered neurons: 
 [fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=r2_thr)
 # fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_filter' + '.png'), format = 'png')
@@ -93,8 +94,8 @@ fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='F')
 fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='Fsmooth') 
 
 #%% ########### Plot locations of receptive fields as on the screen ##############################
-rf_type = 'Fsmooth'
-rf_type = 'F'
+rf_type = params['rf_type']
+rf_type = 'F'  # local override of params['rf_type']
 for ises in range(nSessions):
 # for ises in [5]:
     fig = plot_rf_screen(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 

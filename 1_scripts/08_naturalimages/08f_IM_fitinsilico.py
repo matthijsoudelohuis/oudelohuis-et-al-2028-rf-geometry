@@ -26,7 +26,7 @@ from rfgeometry.loaddata.get_data_folder import get_local_drive
 from rfgeometry.utils.corr_lib import mean_resp_image, compute_pairwise_metrics
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('02f_IM_fitinsilico','out')
+savedir = pipeline_dir('08f_IM_fitinsilico','out')
 
 # %% Load one session including raw data: ################################################
 # example session with good responses

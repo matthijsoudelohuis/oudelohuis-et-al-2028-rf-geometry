@@ -245,10 +245,10 @@ def exclude_outlier_rf(sessions,rf_thr_V1=20,rf_thr_PM=40):
                                             (ses.celldata['rf_el_F'] - ses.celldata['rf_el_Fsmooth'])**2 )
             
             idx = (idx_V1 & (rf_dist_F_Fsmooth > rf_thr_V1)) | np.isnan(rf_dist_F_Fsmooth)
-            ses.celldata.loc[idx,['rf_az_F','rf_el_F','rf_sx_F','rf_sy_F','rf_r2_F']] = np.NaN
+            ses.celldata.loc[idx,['rf_az_F','rf_el_F','rf_sx_F','rf_sy_F','rf_r2_F']] = np.nan
             
             idx = (idx_PM & (rf_dist_F_Fsmooth > rf_thr_PM)) | np.isnan(rf_dist_F_Fsmooth)
-            ses.celldata.loc[idx,['rf_az_F','rf_el_F','rf_sx_F','rf_sy_F','rf_r2_F']] = np.NaN
+            ses.celldata.loc[idx,['rf_az_F','rf_el_F','rf_sx_F','rf_sy_F','rf_r2_F']] = np.nan
 
     return sessions
 
@@ -730,8 +730,8 @@ def fit_2dgauss_cRF(cRF, nsub,celldata):
 #     # for ses in sessions:
 #     for ses in tqdm(sessions,total=len(sessions),desc= 'Setting outlier RFs to NaN: '):
 #         if 'rf_az_Fneu' in ses.celldata:
-#             rf_az_Fneu_avg = np.full(len(ses.celldata),np.NaN)
-#             rf_el_Fneu_avg = np.full(len(ses.celldata),np.NaN)
+#             rf_az_Fneu_avg = np.full(len(ses.celldata),np.nan)
+#             rf_el_Fneu_avg = np.full(len(ses.celldata),np.nan)
 #             for iN in range(len(ses.celldata)):
 
 #                 # idx_near = ses.distmat_xy[iN,:] < radius
@@ -744,7 +744,7 @@ def fit_2dgauss_cRF(cRF, nsub,celldata):
 
 #             rf_dist_F_Fneu = np.sqrt( (ses.celldata['rf_az_F'] - rf_az_Fneu_avg)**2 + (ses.celldata['rf_el_F'] - rf_el_Fneu_avg)**2 )
 #             #now set all neurons outside the criterium rf_thr to NaN
-#             ses.celldata.loc[rf_dist_F_Fneu > rf_thr,['rf_az_F','rf_el_F','rf_r2_F']] = np.NaN
+#             ses.celldata.loc[rf_dist_F_Fneu > rf_thr,['rf_az_F','rf_el_F','rf_r2_F']] = np.nan
 #     return sessions
 
 # def smooth_rf(sessions,r2_thr=0.2,radius=50,mincellsFneu=10):

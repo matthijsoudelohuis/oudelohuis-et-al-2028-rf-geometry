@@ -24,7 +24,8 @@ from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.rf_lib import *
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('02g_rf_match_IM_RF','out')
+from rfgeometry.utils.params import params
+savedir = pipeline_dir('08g_rf_match_IM_RF','out')
 
 # %% Load IM session with receptive field mapping ################################################
 session_list = np.array([['LPE10885', '2023_10_20']])
@@ -80,7 +81,7 @@ spat_dims   = ['az', 'el']
 clrs_areas  = get_clr_areas(areas)
 sig_thr     = 0.001
 # sig_thr     = 0.05
-rf_type      = 'F'
+rf_type      = 'F'  # local override of params['rf_type']
 # rf_type      = 'Fneu'
 rf_type_twin = 'Ftwin'
 fig,axes     = plt.subplots(2,2,figsize=(6,6))
@@ -184,14 +185,14 @@ sns.scatterplot(ax=axes,x=x,y=y,s=5,c='k',alpha=0.5)
 
 sig_thr = 0.001
 # rf_type = 'Fsmooth'
-rf_type = 'Ftwin'
+rf_type = 'Ftwin'  # local override of params['rf_type']
 for ises in range(nSessions):
     fig = plot_rf_plane(sessions[ises].celldata,sig_thr=sig_thr,rf_type=rf_type) 
     fig.savefig(os.path.join(savedir,'V1_PM_plane_TwinModel_%s_%s' % (rf_type,sessions[ises].sessiondata['session_id'][0]) + '.png'), format = 'png')
 
 
 #%% ########### Plot locations of receptive fields as on the screen ##############################
-rf_type = 'Fneu'
+rf_type = 'Fneu'  # local override of params['rf_type']
 # rf_type = 'Ftwin'
 for ises in range(nSessions):
     fig = plot_rf_screen(sessions[ises].celldata,sig_thr=sig_thr,rf_type=rf_type) 

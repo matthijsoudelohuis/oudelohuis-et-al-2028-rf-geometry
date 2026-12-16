@@ -9,7 +9,7 @@ from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.psth import compute_tensor
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('03e_NC_stability','out')
+savedir = pipeline_dir('03b_NC_stability','out')
 
 #%% ###################################################
 

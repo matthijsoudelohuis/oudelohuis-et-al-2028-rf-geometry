@@ -11,8 +11,10 @@ params = dict(
     # Output locations: see rfgeometry/paths.py (2_pipeline/<script>/out|store, 3_output/)
 
     # ---- Data version ----
-    calciumversion  = 'dF',     # 'dF' or 'deconv'. Most correlation analyses so far used dF (see analysis_plan.md, controls)
-    filter_hp_SP    = 0.01,     # high-pass cutoff (Hz) applied to spontaneous (SP) traces before correlations
+    calciumversion  = 'dF',     # 'dF' or 'deconv': which dataset version analyses load (dataset_<protocol>_<calciumversion>_...).
+                                # deconv datasets are divided by each neuron's meanF (see 01a_create_datasets.py)
+    filter_hp_SP    = 0.01,     # high-pass cutoff (Hz) some older scripts apply to SP traces. NOT applied in the datasets
+    trace_corr_binwidth = 0.5,  # s, traces are averaged in bins of this width before computing trace correlations
 
     # ---- Session and neuron selection ----
     areas           = ['V1','PM'],
@@ -33,12 +35,23 @@ params = dict(
     rf_smooth_radius = 50,      # um, radius for smoothing RF estimates from neighbours (smooth_rf)
     rf_outlier_thr_V1 = 20,     # deg, max deviation of a neuron's RF from its neighbours (exclude_outlier_rf)
     rf_outlier_thr_PM = 40,
+    r2_thr          = 0.1,      # RF fit R2 to include a neuron in delta RF pair analyses (rf_r2_thr is for smoothing)
+    noise_thr       = 20,       # max celldata['noise_level'] of included neurons (was also 'maxnoiselevel')
 
     # ---- Delta RF geometry ----
     centerthr       = 20,       # deg, radius of the 'center' (matched RF) region for RAI and CSI
     deltarf_max     = 75,       # deg, max delta RF included in binned analyses (extend for PM, see analysis plan)
-    deltarf_binsize = 5,        # deg
+    binresolution   = 10,       # deg, bin size of the (rotated) delta RF maps and radial profiles
+    min_dist        = 15,       # um, min anatomical distance of a pair (excludes overlapping ROIs / neuropil)
+    min_counts      = 50,       # min number of pairs in a delta RF bin to show/use it
     gaussian_sigma  = 1,        # bins, smoothing of 2D delta RF heatmaps (display only)
+    rotate_prefori  = True,     # rotate delta RF by the source neuron's preferred orientation (collinear maps)
+    tuned_thr       = 75,       # tuning filter for pairs: >1 = keep neurons above the (100-x)th percentile of gOSI,
+                                # <1 = tuning_var threshold, 0 = no filter
+
+    # ---- Correlations ----
+    corr_type       = 'noise_corr', # 'noise_corr' (trial-based GR/GN), 'trace_corr' (SP), 'noise_cov', ...
+    corr_thr        = 0.01,     # percentile threshold (fraction) defining significant positive/negative correlations
     nbootstrap      = 500,      # bootstraps for confidence intervals on fit parameters
 
     # ---- Grating response window ----

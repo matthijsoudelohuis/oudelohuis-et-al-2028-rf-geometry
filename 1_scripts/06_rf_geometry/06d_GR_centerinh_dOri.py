@@ -28,6 +28,7 @@ from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabe
 from rfgeometry.utils.tuning import compute_tuning_wrapper
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('06d_GR_centerinh_dOri','out')
 
 
@@ -36,9 +37,9 @@ cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
 cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 
-centerthr           = [15,15,15,15]
-centerthr           = [20,20,20,20]
-gaussian_sigma = 1
+centerthr           = [15,15,15,15]  # local override of params['centerthr']
+centerthr           = [params['centerthr']]*4
+gaussian_sigma = params['gaussian_sigma']
 
 #%% #############################################################################
 session_list        = np.array([['LPE10919','2023_11_06']])
@@ -53,13 +54,13 @@ sessions,nSessions   = filter_sessions(protocols = ['GR'],filter_areas=['V1','PM
 
 #%% Remove two sessions with too much drift in them:
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE09830_2023_04_12']))[0]
+sessions_in_list    = np.where(~sessiondata['session_id'].isin(params['exclude_sessions_drift']))[0]
 sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:      
 # calciumversion = 'deconv'
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 
 for ises in range(nSessions):
     # sessions[ises].load_data(load_behaviordata=False, load_calciumdata=True,calciumversion='dF')
@@ -121,16 +122,16 @@ for ises in range(len(sessions)):
 
 deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
 ndeltaoris          = len(deltaoris)
-rotate_prefori      = True
-rf_type             = 'Fsmooth'
+rotate_prefori      = params['rotate_prefori']
+rf_type             = params['rf_type']
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'
-tuned_thr           = 0.025
-noise_thr           = 20
-min_counts          = 100
+corr_type           = 'trace_corr'  # local override of params['corr_type']
+tuned_thr           = 0.025  # local override of params['tuned_thr']
+noise_thr           = params['noise_thr']
+min_counts          = 100  # local override of params['min_counts']
 # corr_thr            = 0.01
-corr_thr            = 0.025 #for prctile
-binresolution       =  10
+corr_thr            = 0.025 #for prctile (local override of params['corr_thr'])
+binresolution       =  params['binresolution']
 #Do for one session to get the dimensions: (data is discarded)
 [bincenters_2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,bincenters_dist,
     bin_angle_cent_mean,bin_angle_cent_count,bin_angle_surr_mean,
@@ -187,10 +188,10 @@ for idOri,deltaori in enumerate(deltaoris):
 # corr_type           = 'noise_corr_GM'
 
 #%% 
-gaussian_sigma = 1
+gaussian_sigma = params['gaussian_sigma']
 
 #%% Show spatial maps per delta ori for the mean correlation
-min_counts=10
+min_counts=10  # local override of params['min_counts']
 iap = 0
 # iap = 1
 

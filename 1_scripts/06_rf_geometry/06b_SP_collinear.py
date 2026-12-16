@@ -26,8 +26,9 @@ from rfgeometry.utils.gain_lib import *
 from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('06b_SP_collinear','out')
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 
 colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
 cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
@@ -56,7 +57,7 @@ for ises in tqdm(range(nSessions),total=nSessions,desc='Transfer GR tuning info 
 
         GRsessions      = compute_tuning_wrapper(GRsessions)
         #Load SP data:
-        sessions[ises].load_data(load_calciumdata=True,calciumversion=calciumversion,filter_hp=0.01)
+        sessions[ises].load_data(load_calciumdata=True,calciumversion=calciumversion,filter_hp=params['filter_hp_SP'])
 
         for metric in tuning_metrics:
             sessions[ises].celldata[metric] = GRsessions[0].celldata[metric]
@@ -74,7 +75,7 @@ sessions        = compute_pairwise_anatomical_distance(sessions)
 for ises in range(nSessions):   
     # sessions[ises].celldata = assign_layer(sessions[ises].celldata)
     # sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=250)
-    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=275)
+    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=params['layer_splitdepth'])
     sessions[ises].celldata['arealayerlabel'] = sessions[ises].celldata['arealabel'] + sessions[ises].celldata['layer'] 
 
     sessions[ises].celldata['arealayer'] = sessions[ises].celldata['roi_name'] + sessions[ises].celldata['layer'] 
@@ -114,7 +115,7 @@ areapairs       = ['V1-V1','PM-PM','V1-PM']
 # tuning_metric = 'OSI'
 tuning_metric   = 'gOSI'
 # tuning_metric   = 'tuning_var'
-corr_type       = 'trace_corr'
+corr_type       = 'trace_corr'  # local override of params['corr_type']
 # corr_type       = 'noise_cov'
 extremefrac     = 25
 
@@ -196,7 +197,7 @@ extremefrac     = 25
 # tuning_metric = 'OSI'
 tuning_metric   = 'gOSI'
 # corr_type       = 'noise_cov'
-corr_type       = 'trace_corr'
+corr_type       = 'trace_corr'  # local override of params['corr_type']
 
 # extremefrac     = 75
 # tuning_metric   = 'event_rate'
@@ -302,12 +303,12 @@ areapairs           = ['V1-V1','PM-PM','V1-PM']
 layerpairs          = ' '
 projpairs           = ' '
 
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
-corr_type           = 'trace_corr'
-corr_type           = 'noise_corr'
+corr_type           = 'trace_corr'  # local override of params['corr_type']
+corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
-binresolution       = 10
+binresolution       = params['binresolution']
 normalize           = False
 # normalize = True
 absolute            = False
@@ -355,15 +356,15 @@ deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].del
 # deltaoris           = np.array([[0],[90]])
 ndeltaoris          = len(deltaoris)
 
-rotate_prefori      = True
-tuned_thr           = 75 #top percentile of neurons with gOSI values above this value that are included
-rf_type             = 'Fsmooth'
+rotate_prefori      = params['rotate_prefori']
+tuned_thr           = params['tuned_thr'] #top percentile of neurons with gOSI values above this value that are included
+rf_type             = params['rf_type']
 # rf_type             = 'Fneu'
 # rf_type             = 'F'
-corr_type           = 'noise_corr'
-noise_thr           = 20
-r2_thr              = 0.1
-binresolution       = 10
+corr_type           = params['corr_type']
+noise_thr           = params['noise_thr']
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
@@ -501,9 +502,9 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 
 #%% 
-gaussian_sigma      = 1
-min_counts          = 250
-centerthr           = [20,20,20,20]
+gaussian_sigma      = params['gaussian_sigma']
+min_counts          = 250  # local override of params['min_counts']
+centerthr           = [params['centerthr']]*4
 
 #%% Show spatial maps per delta ori for the mean correlation
 ilp = 0
@@ -604,18 +605,18 @@ for ises in range(len(sessions)):
 
 deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
 ndeltaoris          = len(deltaoris)
-rotate_prefori      = True
-noise_thr           = 20
-corr_thr            = 0.01
+rotate_prefori      = params['rotate_prefori']
+noise_thr           = params['noise_thr']
+corr_thr            = params['corr_thr']
 
 # rf_type             = 'F'
-rf_type             = 'Fsmooth'
+rf_type             = params['rf_type']
 # corr_type           = 'noise_cov'
-corr_type           = 'noise_corr'
-noise_thr           = 20
-r2_thr              = 0.1
-binresolution       = 10
-tuned_thr           = 75 #top percentile of tuned neurons
+corr_type           = params['corr_type']
+noise_thr           = params['noise_thr']
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
+tuned_thr           = params['tuned_thr'] #top percentile of tuned neurons
 
 #Run function once to get dimensions of output data:
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
@@ -693,11 +694,11 @@ bin_angle_surr_posf_oris = nanweightedaverage(bin_angle_surr_posf_oris_ses,weigh
 bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)
 
 #%% 
-gaussian_sigma = 1.2
+gaussian_sigma = 1.2  # local override of params['gaussian_sigma']
 protocol = 'SP'
 
 #%% Show spatial maps per delta ori for the mean correlation
-min_counts = 50
+min_counts = params['min_counts']
 iap = 0
 fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,
                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',

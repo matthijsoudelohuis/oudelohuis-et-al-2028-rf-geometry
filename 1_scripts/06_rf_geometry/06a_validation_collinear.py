@@ -22,6 +22,7 @@ from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('06a_validation_collinear','out')
 
 #%% #############################################################################
@@ -32,7 +33,7 @@ sessions,nSessions   = filter_sessions(protocols = ['GR'],only_session_id=sessio
 
 #%%  Load data properly:      
 # calciumversion = 'deconv'
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 for ises in range(nSessions):
     # sessions[ises].load_data(load_behaviordata=False, load_calciumdata=True,calciumversion='dF')
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
@@ -54,7 +55,7 @@ sessions = compute_pairwise_anatomical_distance(sessions)
 
 #%%  #assign arealayerlabel
 for ises in range(nSessions):   
-    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=275)
+    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=params['layer_splitdepth'])
     sessions[ises].celldata['arealayerlabel'] = sessions[ises].celldata['arealabel'] + sessions[ises].celldata['layer'] 
     sessions[ises].celldata['arealayer'] = sessions[ises].celldata['roi_name'] + sessions[ises].celldata['layer'] 
 
@@ -117,18 +118,18 @@ projpair          = ' '
 ises                = 1
 centerori           = 0
 deltaori            = 0
-rotate_prefori      = True
+rotate_prefori      = params['rotate_prefori']
 
-rf_type             = 'F'
-rf_type             = 'Fsmooth'
-corr_type           = 'noise_corr'
+rf_type             = 'F'  # local override of params['rf_type']
+rf_type             = params['rf_type']
+corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
 
-noise_thr           = 100
-r2_thr              = 0.1
-binresolution       = 5
-tuned_thr           = 75
-min_dist            = 15
+noise_thr           = 100  # local override of params['noise_thr']
+r2_thr              = params['r2_thr']
+binresolution       = 5  # local override of params['binresolution']
+tuned_thr           = params['tuned_thr']
+min_dist            = params['min_dist']
 binlim              = 60
 
 #Binning parameters 2D:

@@ -28,6 +28,7 @@ from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('06c_GR_collinear','out')
 
 colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
@@ -35,9 +36,9 @@ cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
 cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 
-centerthr           = [15,15,15,15]
-centerthr           = [20,20,20,20]
-gaussian_sigma      = 1
+centerthr           = [15,15,15,15]  # local override of params['centerthr']
+centerthr           = [params['centerthr']]*4
+gaussian_sigma      = params['gaussian_sigma']
 
 #%% #############################################################################
 
@@ -48,13 +49,13 @@ sessions,nSessions   = filter_sessions(protocols = ['GR'],filter_areas=['V1','PM
 
 #%% Remove two sessions with too much drift in them:
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE09830_2023_04_12']))[0]
+sessions_in_list    = np.where(~sessiondata['session_id'].isin(params['exclude_sessions_drift']))[0]
 sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:      
 # calciumversion = 'deconv'
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 
 for ises in range(nSessions):
     # sessions[ises].load_data(load_behaviordata=False, load_calciumdata=True,calciumversion='dF')
@@ -82,7 +83,7 @@ sessions = compute_pairwise_anatomical_distance(sessions)
 for ises in range(nSessions):   
     # sessions[ises].celldata = assign_layer(sessions[ises].celldata)
     # sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=250)
-    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=250)
+    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=params['layer_splitdepth'])
     sessions[ises].celldata['arealayerlabel'] = sessions[ises].celldata['arealabel'] + sessions[ises].celldata['layer'] 
 
     sessions[ises].celldata['arealayer'] = sessions[ises].celldata['roi_name'] + sessions[ises].celldata['layer'] 
@@ -184,7 +185,7 @@ fig.savefig(os.path.join(savedir,'PreferredOri_%s_GR' % (calciumversion) + '.png
 #%% Show delta RF and angle RF in simple schematic plots:
 
 #Binning parameters 2D:
-binresolution   = 5
+binresolution   = 5  # local override of params['binresolution']
 binlim          = 75
 binedges_2d     = np.arange(-binlim,binlim,binresolution)+binresolution/2 
 bincenters_2d   = binedges_2d[:-1]+binresolution/2 
@@ -260,7 +261,7 @@ plt.tight_layout()
 
 #%% 
 # rf_type             = 'Fsmooth'
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 areapairs            = ['V1-V1','PM-PM','V1-PM']
 histedges           = np.arange(-100,100,10)
 data_out            = np.empty((len(sessions),len(histedges)-1,2,len(areapairs)))
@@ -307,7 +308,7 @@ fig.savefig(os.path.join(savedir,'Hist_Delta_Az_El_areapairs' + '.png'), format 
 #%%  #assign arealayerlabel
 for ises in range(nSessions):   
     # sessions[ises].celldata = assign_layer(sessions[ises].celldata)
-    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=250)
+    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=params['layer_splitdepth'])
     # sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=300)
     sessions[ises].celldata['arealayerlabel'] = sessions[ises].celldata['arealabel'] + sessions[ises].celldata['layer'] 
 
@@ -324,17 +325,17 @@ projpairs           = ['unl-unl','unl-lab','lab-unl']
 # projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 
 deltaori            = None
-rotate_prefori      = False
-rf_type             = 'Fsmooth'
+rotate_prefori      = False  # local override of params['rotate_prefori']
+rf_type             = params['rf_type']
 # rf_type             = 'F'
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
 # corr_type           = 'trace_corr'
-tuned_thr           = 0.0
-noise_thr           = 100
-corr_thr            = 0.01
-r2_thr              = 0.1
-binresolution       = 10
+tuned_thr           = 0.0  # local override of params['tuned_thr']
+noise_thr           = 100  # local override of params['noise_thr']
+corr_thr            = params['corr_thr']
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
@@ -383,7 +384,7 @@ bin_angle_surr_negf = nanweightedaverage(bin_angle_surr_negf_ses,weights=bin_ang
 #%% Plot radial tuning:
 ilp = 0
 # ilp = 1
-min_counts = 500
+min_counts = 500  # local override of params['min_counts']
 fig = plot_corr_radial_tuning_projs(bincenters_dist,bin_dist_count_ses[:,:,:,[ilp],:],
                                     bin_dist_mean_ses[:,:,:,[ilp],:],areapairs,layerpairs,projpairs,min_counts=min_counts)
 fig.suptitle(layerpairs[ilp])
@@ -438,17 +439,17 @@ layerpairs          = ' '
 projpairs           = ' '
 
 deltaori            = None
-rotate_prefori      = True
+rotate_prefori      = params['rotate_prefori']
 # rf_type             = 'Fsmooth'
-rf_type             = 'F'
-corr_type           = 'noise_corr'
+rf_type             = 'F'  # local override of params['rf_type']
+corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
 # corr_type           = 'trace_corr'
-tuned_thr           = 0.0
-noise_thr           = 100
-min_counts          = 100
-corr_thr            = 0.01
-r2_thr              = 0.1
+tuned_thr           = 0.0  # local override of params['tuned_thr']
+noise_thr           = 100  # local override of params['noise_thr']
+min_counts          = 100  # local override of params['min_counts']
+corr_thr            = params['corr_thr']
+r2_thr              = params['r2_thr']
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
@@ -572,21 +573,21 @@ layerpairs          = ['L2/3-L2/3']
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 
 deltaori            = None
-rotate_prefori      = True
+rotate_prefori      = params['rotate_prefori']
 # rf_type             = 'Fsmooth'
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 # noise_thr           = 20
 # min_counts          = 100
 # corr_thr            = 0.01
 
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # corr_type           = 'noise_cov'
 # tuned_thr           = 0.025
-tuned_thr           = 75
-noise_thr           = 20
-min_counts          = 10
-corr_thr            = 0.01
-r2_thr              = 0.1
+tuned_thr           = params['tuned_thr']
+noise_thr           = params['noise_thr']
+min_counts          = 10  # local override of params['min_counts']
+corr_thr            = params['corr_thr']
+r2_thr              = params['r2_thr']
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
@@ -650,7 +651,7 @@ csi_surr_negf =  collinear_selectivity_index(bin_angle_surr_negf,bincenters_angl
 #%% 
 # corr_type           = 'noise_corr_GM'
 
-gaussian_sigma = 1
+gaussian_sigma = params['gaussian_sigma']
 
 #%% Show spatial maps for the mean correlation
 fig = plot_2D_mean_corr(bin_2d_mean,bin_2d_count,bincenters_2d,areapairs=areapairs,layerpairs=layerpairs,
@@ -714,19 +715,19 @@ projpairs           = ' '
 
 centeroris          = np.unique(sessions[0].celldata['pref_ori'])
 ncenteroris         = len(centeroris)
-rotate_prefori      = False
+rotate_prefori      = False  # local override of params['rotate_prefori']
 
-rf_type             = 'Fsmooth'
-corr_type           = 'noise_corr'
+rf_type             = params['rf_type']
+corr_type           = params['corr_type']
 # corr_type           = 'trace_corr'
-tuned_thr           = 0.01
-noise_thr           = 20
+tuned_thr           = 0.01  # local override of params['tuned_thr']
+noise_thr           = params['noise_thr']
 
 # rf_type             = 'F'
 # corr_type           = 'noise_cov'
 # noise_thr           = 100
-r2_thr              = 0.1
-binresolution       = 10
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
 deltaori            = 0
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
@@ -827,7 +828,7 @@ bin_angle_surr_posf_oris = nanweightedaverage(bin_angle_surr_posf_oris_ses,weigh
 bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)
 
 #%% 
-gaussian_sigma = 2
+gaussian_sigma = 2  # local override of params['gaussian_sigma']
 
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,centeroris,areapairs=areapairs,layerpairs=layerpairs,
@@ -922,19 +923,19 @@ deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].del
 
 ndeltaoris          = len(deltaoris)
 
-rotate_prefori      = True
-corr_type           = 'noise_corr'
+rotate_prefori      = params['rotate_prefori']
+corr_type           = params['corr_type']
 # corr_type           = 'trace_corr'
-corr_thr            = 0.01
+corr_thr            = params['corr_thr']
 
-rf_type             = 'F'
-rf_type             = 'Fsmooth'
+rf_type             = 'F'  # local override of params['rf_type']
+rf_type             = params['rf_type']
 # corr_type           = 'noise_cov'
 # corr_type           = 'noise_corr'
-noise_thr           = 20
-r2_thr              = 0.1
-binresolution       = 10
-tuned_thr           = 0.01
+noise_thr           = params['noise_thr']
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
+tuned_thr           = 0.01  # local override of params['tuned_thr']
 
 # tuned_thr           = 50 #percentile of neurons with gOSI values above this value that are included
 # rf_type             = 'F'
@@ -1043,8 +1044,8 @@ bin_angle_surr_posf_oris = nanweightedaverage(bin_angle_surr_posf_oris_ses,weigh
 bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)
 
 #%% 
-gaussian_sigma = 1.2
-min_counts = 1000
+gaussian_sigma = 1.2  # local override of params['gaussian_sigma']
+min_counts = 1000  # local override of params['min_counts']
 
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
@@ -1195,14 +1196,14 @@ for ises in range(len(sessions)):
 deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
 deltaoris           = np.array([0.,90.,180.])
 ndeltaoris          = len(deltaoris)
-rotate_prefori      = True
-rf_type             = 'Fsmooth'
+rotate_prefori      = params['rotate_prefori']
+rf_type             = params['rf_type']
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'
-tuned_thr           = 0.0
-noise_thr           = 20
-min_counts          = 50
-corr_thr            = 0.01
+corr_type           = 'trace_corr'  # local override of params['corr_type']
+tuned_thr           = 0.0  # local override of params['tuned_thr']
+noise_thr           = params['noise_thr']
+min_counts          = params['min_counts']
+corr_thr            = params['corr_thr']
 
 #Do for one session to get the dimensions: (data is discarded)
 [bincenters_2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,bincenters_dist,
@@ -1258,7 +1259,7 @@ for idOri,deltaori in enumerate(deltaoris):
 
 
 #%% 
-gaussian_sigma = 1
+gaussian_sigma = params['gaussian_sigma']
 
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
@@ -1363,17 +1364,17 @@ for ises in range(len(sessions)):
 deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
 deltaoris           = np.array([[0,30],[60,90]])
 ndeltaoris          = len(deltaoris)
-rotate_prefori      = True
-corr_thr            = 0.01
+rotate_prefori      = params['rotate_prefori']
+corr_thr            = params['corr_thr']
 
-rf_type             = 'F'
-rf_type             = 'Fsmooth'
+rf_type             = 'F'  # local override of params['rf_type']
+rf_type             = params['rf_type']
 # corr_type           = 'noise_cov'
-corr_type           = 'noise_corr'
-noise_thr           = 100
-r2_thr              = 0.1
-binresolution       = 10
-tuned_thr           = 50
+corr_type           = params['corr_type']
+noise_thr           = 100  # local override of params['noise_thr']
+r2_thr              = params['r2_thr']
+binresolution       = params['binresolution']
+tuned_thr           = 50  # local override of params['tuned_thr']
 
 #Run function once to get dimensions of output data:
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
@@ -1480,10 +1481,10 @@ fig = plot_csi_deltaori_areas_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr
 
 
 #%% 
-gaussian_sigma = 1.2
+gaussian_sigma = 1.2  # local override of params['gaussian_sigma']
 
 #%% Show spatial maps per delta ori for the mean correlation
-min_counts = 50
+min_counts = params['min_counts']
 iap = 1
 # iap = 1
 fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,
@@ -1679,11 +1680,11 @@ for ises in range(len(sessions)):
     sessions[ises].delta_pref[dpref == 180] = 180
 
 deltaori            = 0
-rotate_prefori      = True
-rf_type             = 'Fsmooth'
-corr_type           = 'trace_corr'
-noise_thr           = 20
-min_counts          = 50
+rotate_prefori      = params['rotate_prefori']
+rf_type             = params['rf_type']
+corr_type           = 'trace_corr'  # local override of params['corr_type']
+noise_thr           = params['noise_thr']
+min_counts          = params['min_counts']
 
 #Do for one session to get the dimensions: (data is discarded)
 [bincenters_2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,bincenters_dist,
@@ -1774,13 +1775,13 @@ for ises in range(len(sessions)):
     sessions[ises].delta_pref[dpref == 180] = 180
 
 deltaori            = 0
-rotate_prefori      = True
-rf_type             = 'Fsmooth'
-corr_type           = 'trace_corr'
-noise_thr           = 20
-centerthr           = [15,15,15,15]
-min_counts          = 50
-tuned_thr           = 0
+rotate_prefori      = params['rotate_prefori']
+rf_type             = params['rf_type']
+corr_type           = 'trace_corr'  # local override of params['corr_type']
+noise_thr           = params['noise_thr']
+centerthr           = [15,15,15,15]  # local override of params['centerthr']
+min_counts          = params['min_counts']
+tuned_thr           = 0  # local override of params['tuned_thr']
 
 #Do for one session to get the dimensions: (data is discarded)
 [bincenters_2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,bincenters_dist,

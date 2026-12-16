@@ -3,9 +3,13 @@ Builds the dataset .npz files that later scripts load from 2_pipeline/01a_create
 (via rfgeometry.loaddata.datasets.load_dataset):
     GR  drifting gratings (16 directions), trial-averaged responses (respmat), behavior per trial
     GN  gratings with center orientation x speed conditions, trial-averaged responses
-    SP  spontaneous activity, full high-pass filtered traces, behavior on the imaging timebase, with the
+    SP  spontaneous activity, full (unfiltered) traces, behavior on the imaging timebase, with the
         orientation tuning of each neuron copied over from the GR session recorded on the same day
-Each dataset has an example-session file (_1_exampleses) and an all-sessions file (_2_all).
+Each dataset is built for both calcium versions, named dataset_<protocol>_<calciumversion>_<1_exampleses|2_all>,
+e.g. dataset_GR_dF_2_all and dataset_GR_deconv_2_all:
+    dF      dF/F traces as stored in dFdata.csv
+    deconv  deconvolved activity (deconvdata.csv) divided by the mean fluorescence (celldata['meanF']) of each
+            neuron, so that activity is comparable across neurons of different brightness
 
 Common preprocessing, done once here so all analyses start from the same data:
     - sessions with V1 and PM neurons and RF mapping (session_rf), excluding drifting sessions
@@ -28,7 +32,6 @@ from rfgeometry.utils.tuning import compute_tuning_wrapper, ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer2
 from rfgeometry.utils.params import params
 
-calciumversion  = params['calciumversion']
 areas           = params['areas']
 
 example_sessions = {'GR': 'LPE10919_2023_11_06',
@@ -45,7 +48,13 @@ def add_layers(sessions):
         ses.celldata['arealayerlabel']  = ses.celldata['arealabel'] + ses.celldata['layer']
     return sessions
 
-def load_trial_sessions(protocol, only_session_id=None):
+def normalize_meanF(values, ses):
+    """Divide deconvolved activity (time x neurons) by the mean fluorescence (celldata['meanF']) of each neuron."""
+    meanF = ses.celldata['meanF'].to_numpy()
+    assert np.all(meanF > 0), 'meanF <= 0 for some neurons in %s' % ses.session_id
+    return values / meanF[None, :]
+
+def load_trial_sessions(protocol, calciumversion, only_session_id=None):
     """Select, load and preprocess trial-based (GR/GN) sessions."""
     sessions, nSessions = filter_sessions(protocols=protocol, filter_areas=areas, session_rf=True,
                                           only_session_id=only_session_id)
@@ -53,6 +62,8 @@ def load_trial_sessions(protocol, only_session_id=None):
     for ses in tqdm(sessions, desc='Loading %s sessions' % protocol):
         ses.load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
                          calciumversion=calciumversion, keepraw=False)
+        if calciumversion == 'deconv':  # respmat is a mean over a window, so dividing it equals dividing the traces
+            ses.respmat = normalize_meanF(ses.respmat.T, ses).T
     sessions = ori_remapping(sessions)
     sessions = compute_tuning_wrapper(sessions)
     sessions = add_layers(sessions)
@@ -69,7 +80,7 @@ def interp_video_ts_F(ses, nvideoPCs=30):
                                     for k in range(nvideoPCs)], axis=1)
     return ses
 
-def load_SP_sessions(only_session_id=None):
+def load_SP_sessions(calciumversion, only_session_id=None):
     """Select and load spontaneous sessions, keeping only those with a GR session on the same day
     (needed for orientation tuning). Full traces are kept (float32), behavior is put on the imaging timebase."""
     sessions, nSessions = filter_sessions(protocols='SP', filter_areas=areas, session_rf=True,
@@ -90,7 +101,9 @@ def load_SP_sessions(only_session_id=None):
 
         # Spontaneous activity (load_data re-reads celldata.csv, so copy the tuning afterwards):
         ses.load_data(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
-                      calciumversion=calciumversion, filter_hp=params['filter_hp_SP'])
+                      calciumversion=calciumversion)  # no high-pass filter in the datasets
+        if calciumversion == 'deconv':
+            ses.calciumdata = normalize_meanF(ses.calciumdata, ses)
         assert np.array_equal(GRsessions[0].celldata['cell_id'].to_numpy(), ses.celldata['cell_id'].to_numpy()), \
             'GR and SP cells do not match for %s' % ses.session_id
         for metric in tuning_metrics:
@@ -104,37 +117,37 @@ def load_SP_sessions(only_session_id=None):
     keep = add_layers(keep)
     return keep
 
-#%% GR (gratings)
-#%% Example session:
-sessions = load_trial_sessions('GR', only_session_id=[example_sessions['GR']])
-save_dataset(sessions, 'dataset_GR_1_exampleses')
+#%% Which calcium versions to build (run a single one by redefining this list):
+calciumversions = ['dF', 'deconv']
 
-#%% All sessions:
-sessions = load_trial_sessions('GR')
-report_sessions(sessions)
-save_dataset(sessions, 'dataset_GR_2_all')
-del sessions
+#%% GR (gratings)
+for calciumversion in calciumversions:
+    sessions = load_trial_sessions('GR', calciumversion, only_session_id=[example_sessions['GR']])
+    save_dataset(sessions, 'dataset_GR_%s_1_exampleses' % calciumversion)
+
+    sessions = load_trial_sessions('GR', calciumversion)
+    report_sessions(sessions)
+    save_dataset(sessions, 'dataset_GR_%s_2_all' % calciumversion)
+    del sessions
 
 #%% GN (gratings, center orientation x speed)
-#%% Example session:
-sessions = load_trial_sessions('GN', only_session_id=[example_sessions['GN']])
-save_dataset(sessions, 'dataset_GN_1_exampleses')
+for calciumversion in calciumversions:
+    sessions = load_trial_sessions('GN', calciumversion, only_session_id=[example_sessions['GN']])
+    save_dataset(sessions, 'dataset_GN_%s_1_exampleses' % calciumversion)
 
-#%% All sessions:
-sessions = load_trial_sessions('GN')
-report_sessions(sessions)
-save_dataset(sessions, 'dataset_GN_2_all')
-del sessions
+    sessions = load_trial_sessions('GN', calciumversion)
+    report_sessions(sessions)
+    save_dataset(sessions, 'dataset_GN_%s_2_all' % calciumversion)
+    del sessions
 
 #%% SP (spontaneous activity)
-#%% Example session:
-sessions = load_SP_sessions(only_session_id=[example_sessions['SP']])
-save_dataset(sessions, 'dataset_SP_1_exampleses')
+for calciumversion in calciumversions:
+    sessions = load_SP_sessions(calciumversion, only_session_id=[example_sessions['SP']])
+    save_dataset(sessions, 'dataset_SP_%s_1_exampleses' % calciumversion)
 
-#%% All sessions:
-sessions = load_SP_sessions()
-report_sessions(sessions)
-save_dataset(sessions, 'dataset_SP_2_all')
-del sessions
+    sessions = load_SP_sessions(calciumversion)
+    report_sessions(sessions)
+    save_dataset(sessions, 'dataset_SP_%s_2_all' % calciumversion)
+    del sessions
 
 # %%

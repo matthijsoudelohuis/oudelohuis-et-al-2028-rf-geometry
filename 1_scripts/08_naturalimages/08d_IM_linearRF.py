@@ -29,7 +29,8 @@ from rfgeometry.utils.corr_lib import compute_signal_noise_correlation
 from rfgeometry.utils.gain_lib import *
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('02d_IM_linearRF','out')
+from rfgeometry.utils.params import params
+savedir = pipeline_dir('08d_IM_linearRF','out')
 
 #%%
 # TODO:
@@ -306,7 +307,7 @@ datatype       = 'resp_corr'
 # datatype       = 'resid_corr'
 
 #Binning parameters 1D distance
-binresolution   = 5
+binresolution   = 5  # local override of params['binresolution']
 binlim          = 60
 binedges_dist   = np.arange(-binresolution/2,binlim,binresolution)+binresolution/2 
 binsdRF = binedges_dist[:-1]+binresolution/2 
@@ -315,7 +316,7 @@ nBins           = len(binsdRF)
 bin_dist        = np.zeros((nSessions,nBins,len(arealabelpairs)))
 bin_dist_count  = np.zeros((nSessions,nBins,len(arealabelpairs)))
 
-rf_type         = 'RRR'
+rf_type         = 'RRR'  # local override of params['rf_type']
 celldata        = sessions[sesidx].celldata
 el              = celldata['rf_el_' + rf_type].to_numpy()
 az              = celldata['rf_az_' + rf_type].to_numpy()
@@ -1190,7 +1191,7 @@ lam                 = 0.1
 ncouplingbins       = 5
 ReconR2             = np.empty((nSessions,5600))
 ReconR2_popcoupling = np.empty((nSessions,5600,ncouplingbins))
-maxnoiselevel       = 20
+maxnoiselevel       = params['noise_thr']
 
 for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting linear RF for each session'):
     binedges_popcoupling    = np.percentile(ses.celldata['pop_coupling'],np.linspace(0,100,ncouplingbins+1))
@@ -1379,7 +1380,7 @@ idx = np.where(np.all((
 
 #%% 
 ncouplingbins       = 5
-maxnoiselevel       = 20
+maxnoiselevel       = params['noise_thr']
 
 exampleID           = 1
 

@@ -29,6 +29,7 @@ from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
 from rfgeometry.utils.arrayop_lib import nanweightedaverage
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('05b_spatial_cov_radial','out')
 
 
@@ -64,13 +65,13 @@ sessions,nSessions   = filter_sessions(protocols = ['GR','GN'],filter_areas=['V1
 
 #%% Remove sessions with too much drift in them:
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE09830_2023_04_12']))[0]
+sessions_in_list    = np.where(~sessiondata['session_id'].isin(params['exclude_sessions_drift']))[0]
 # sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE10885_2023_10_19','LPE09830_2023_04_12']))[0]
 sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:        
-calciumversion = 'dF'
+calciumversion = params['calciumversion']
 # calciumversion = 'deconv'
 for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
@@ -185,7 +186,7 @@ projpairs           = ['unl-unl', 'unl-lab', 'lab-lab']
 
 [bincenters_2d,bin_2d,bin_2d_count,bin_dist,bin_dist_count,binsdRF,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count,bincenters_angle] = \
     bin_corr_deltaxy(sessions,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                 corr_type='noise_cov',
+                 corr_type='noise_cov',  # local override of params['corr_type']
                  noise_thr=20,onlysameplane=False,binresolution=20,
                  normalize=False,filtersign=None,corr_thr=0.05,shufflefield=None)
 
@@ -245,13 +246,13 @@ projpairs           = ['unl-unl']
 # corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
 # corr_thr            = 0.01 #thr in percentile of total corr for significant pos or neg
 # rf_type             = 'Fneu'
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
 # corr_type           = 'noise_corr'
-corr_type           = 'noise_cov'
+corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
-binresolution       = 10
+binresolution       = params['binresolution']
 normalize           = False
 # normalize = True
 absolute            = False
@@ -292,7 +293,7 @@ bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_t
 #                         filtersign='neg',corr_type=corr_type,noise_thr=20,corr_thr=corr_thr)
 
 #%% 
-rf_type = 'F'
+rf_type = 'F'  # local override of params['rf_type']
 nrfcellsPM = np.empty((len(sessions),1))
 for ises,ses in enumerate(sessions):
     nrfcellsPM = np.sum(np.all((ses.celldata['rf_r2_' + rf_type]>0.2,
@@ -357,7 +358,7 @@ else:
     xylim               = 70
     dim12label = 'RF (\N{DEGREE SIGN})'
 
-min_counts      = 50
+min_counts      = params['min_counts']
 
 #Compute data mean and error:
 bin_dist_data_ses[bin_dist_count_ses<min_counts] = np.nan
@@ -395,13 +396,13 @@ layerpairs          = ' '
 # layerpairs          = ['L2/3-L2/3']
 # layerpairs          = ['L2/3-L5']
 
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
-corr_type           = 'noise_cov'
+corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'noise_corr'
 # corr_type           = 'trace_corr'
 
-binresolution       = 10
+binresolution       = params['binresolution']
 # normalize           = True
 normalize           = False
 # absolute            = True
@@ -421,7 +422,7 @@ bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_t
                         shufflefield=shufflefield,r2_thr=0.1)
 
 #%% Plot radial tuning:
-min_counts          = 50
+min_counts          = params['min_counts']
 # fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses[idx_ses],bin_dist_mean_ses[idx_ses],areapairs,layerpairs,projpairs,datatype='Correlation')
 
 # fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses[idx_ses],bin_dist_mean_ses[idx_ses],areapairs,layerpairs,projpairs)
@@ -756,11 +757,11 @@ areapairs           = ['V1-V1','PM-PM','V1-PM']
 layerpairs          = ' '
 projpairs           = ' '
 
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
 # corr_type           = 'trace_corr'
-corr_type           = 'noise_cov'
-binresolution       = 10
+corr_type           = 'noise_cov'  # local override of params['corr_type']
+binresolution       = params['binresolution']
 normalize           = False
 # normalize = True
 absolute            = False
@@ -791,11 +792,11 @@ areapairs           = ['V1-V1','PM-PM','V1-PM']
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 layerpairs          = ' '
 
-rf_type             = 'F'
-corr_type           = 'noise_cov'
-corr_type           = 'trace_corr'
+rf_type             = 'F'  # local override of params['rf_type']
+corr_type           = 'noise_cov'  # local override of params['corr_type']
+corr_type           = 'trace_corr'  # local override of params['corr_type']
 
-binresolution       = 10
+binresolution       = params['binresolution']
 normalize           = False
 # absolute            = True
 absolute            = False
@@ -920,11 +921,11 @@ areapairs           = ' '
 layerpairs          = ' '
 projpairs           = ' '
 
-rf_type             = 'F'
+rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
 # corr_type           = 'trace_corr'
-corr_type           = 'noise_cov_B'
-binresolution       = 5
+corr_type           = 'noise_cov_B'  # local override of params['corr_type']
+binresolution       = 5  # local override of params['binresolution']
 normalize           = False
 # normalize = True
 absolute            = False
@@ -939,7 +940,7 @@ bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_t
                         binresolution=binresolution,normalize=normalize,absolute=absolute,
                         shufflefield=shufflefield,r2_thr=0.1)
 
-corr_type           = 'noise_cov_noB'
+corr_type           = 'noise_cov_noB'  # local override of params['corr_type']
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses_noB,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,

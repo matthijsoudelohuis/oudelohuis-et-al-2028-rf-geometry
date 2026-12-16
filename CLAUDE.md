@@ -41,7 +41,7 @@ Raw/processed data is **not** in the repo; it lives on machine-specific drives r
 - Session data on disk: `<DATA_FOLDER>/<protocol>/<animal_id>/<sessiondate>/` with `sessiondata.csv`,
   `trialdata.csv`, `celldata.csv`, `behaviordata.csv`, `videodata.csv`, `dFdata.csv`/`deconvdata.csv`,
   `Ftsdata.csv`, `Fchan2data.csv` (and `IMrfdata.csv` for RFs estimated from natural images, written by
-  `02c_run_fit_rf_IM.py` — the only script that writes into the data folder).
+  `08c_run_fit_rf_IM.py` — the only script that writes into the data folder).
 - `celldata` already holds per-neuron RF fits from sparse noise (`rf_az_F, rf_el_F, rf_sx_F, rf_sy_F, rf_r2_F`
   and the `Fneu`/`Fsmooth` variants), `roi_name` (area), `depth`, `labeled` (`lab`/`unl`), `arealabel`,
   `noise_level`, `cell_id`.
@@ -64,22 +64,43 @@ Nearly everything flows through `rfgeometry/loaddata/session.py`'s `Session` cla
 ### Datasets: start analyses from these, not from the CSVs
 
 `1_scripts/01_datasets/01a_create_datasets.py` does the shared selection/preprocessing once and pickles lists
-of `Session` objects to `2_pipeline/01a_create_datasets/store/`:
+of `Session` objects to `2_pipeline/01a_create_datasets/store/`, named
+`dataset_<protocol>_<calciumversion>_<1_exampleses|2_all>`:
 
 | file | content |
 |---|---|
-| `dataset_GR_{1_exampleses,2_all}` | gratings, `respmat` + behavior per trial, tuning, layers |
-| `dataset_GN_{1_exampleses,2_all}` | gratings (center ori × speed), `respmat`, `pref_ori`/`pref_speed`, layers |
-| `dataset_SP_{1_exampleses,2_all}` | spontaneous, full high-pass filtered traces (`calciumdata`, float32) + `runspeed_F`, `videome_F`, `pupil_area_F`, `videoPC_F`; GR tuning copied in |
+| `dataset_GR_{dF,deconv}_{1_exampleses,2_all}` | gratings, `respmat` + behavior per trial, tuning, layers |
+| `dataset_GN_{dF,deconv}_{1_exampleses,2_all}` | gratings (center ori × speed), `respmat`, `pref_ori`/`pref_speed`, layers |
+| `dataset_SP_{dF,deconv}_{1_exampleses,2_all}` | spontaneous, full unfiltered traces (`calciumdata`, float32) + `runspeed_F`, `videome_F`, `pupil_area_F`, `videoPC_F`; GR tuning copied in |
+
+`dF` is dF/F as stored; `deconv` is deconvolved activity divided by each neuron's `celldata['meanF']` (done in
+`01a`, not in `Session.load_data`, so data loaded directly from the CSVs is *not* normalized).
 
 ```python
 from rfgeometry.loaddata.datasets import load_dataset
-sessions, nSessions = load_dataset('dataset_GR_2_all')
+from rfgeometry.utils.params import params
+sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])
 ```
 
-Shared selection choices (drift-excluded sessions, layer split depth, calcium version, RF thresholds, center
-radius, ΔRF bins) live in `rfgeometry/utils/params.py`. Change them there, not per script. When a shared
-choice changes, re-run `01a` rather than patching it in an analysis script.
+No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `03a_run_pairwise_corr.py` computes
+them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr`, `noise_corr` for GR/GN;
+`delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
+`params['rf_type']`). Use these rather than calling `compute_signal_noise_correlation` etc. in a script:
+
+```python
+from rfgeometry.loaddata.pairwise import load_pairwise
+sessions = load_pairwise(sessions, protocol='GR')   # calciumversion, rf_type default to params
+```
+
+### Parameters: `rfgeometry/utils/params.py`
+
+Shared choices live in `params` (import `from rfgeometry.utils.params import params`): drift-excluded sessions,
+calcium version, layer split depth, RF type and thresholds (`r2_thr`, `noise_thr`), ΔRF map
+settings (`binresolution`, `centerthr`, `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
+`tuned_thr`), correlation type and threshold. Scripts set their parameters from `params`
+(`rf_type = params['rf_type']`), never by repeating the literal value. A value that deliberately differs from
+the shared one (exploration, a control) stays in the script with a trailing `# local override of params['x']`
+comment. When a shared choice changes, change it in `params.py` and re-run `01a` if it affects the datasets.
 
 ## Repository layout
 
@@ -99,26 +120,30 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `00_preprocessing/` — raw → Procdata: `00a_preprocess_main` (behavior, trials, video, suite2p), labeling +
   RF-mapping wrapper, RF response-window optimization, drive backup. Needs extra packages (see env file).
 - `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_example_load_session`.
-- `02_rf_mapping/` — RF quantification (fit quality, size V1 vs PM, ΔRF distributions per area pair),
-  cortical magnification, RF estimates from natural images (response-triggered average, linear RF,
-  digital-twin in-silico mapping) and their match with sparse-noise RFs.
-- `03_controls/` — data-quality checks and confounds: dF vs deconv, high-pass filtering, labeled vs unlabeled
-  trace properties, correlation stability, correlations vs single-cell properties (skew, depth, noise level).
-- `04_tuning/` — single-neuron tuning: response examples, preferred orientation/direction distributions.
+- `02_rf_mapping/` — RF quantification from sparse noise (fit quality, size V1 vs PM, ΔRF distributions per
+  area pair), cortical magnification.
+- `03_noise_correlations/` — `03a_run_pairwise_corr` computes the pairwise matrices every correlation analysis
+  starts from (see below); then controls of the noise correlations: stability across the session, correlations
+  vs single-cell properties (skew, depth, noise level).
+- (`04` is unused: the tuning-overview script was removed; tuning is computed in `01a`.)
 - `05_deltaRF_correlations/` — tuning-independent spatial structure: correlation vs ΔRF and anatomical
   distance within/across areas, behavior-related vs unrelated activity, decay fits, radial (center–surround)
   profiles, correlation statistics per area pair.
 - `06_rf_geometry/` — tuning-dependent 2D ΔRF maps (collinear × orthogonal axes, rotated to the preferred
   orientation), RAI and CSI metrics, per Δori; validation of the rotation, SP, GR and GN.
-- `07_laminar_projection/` — layer- (L2/3 vs L5) and projection-specific (labeled FF/FB) interactions across
-  areas, CCA maps.
-- `08_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells; test of the
-  FF/FB motifs on natural images.
-- `99_figures/` — publication figure composition (see below).
+- `07_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
+  populations (`07a`), the covariance dimensions carrying the collinear structure (`07b`, sketch), CCA weight
+  maps vs ΔRF (`07c`).
+- `08_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells, RF estimates from
+  natural images (response-triggered average, linear RF, digital-twin in-silico mapping) and their match with
+  sparse-noise RFs; test of the FF/FB motifs on natural images.
+- `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
+- `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
+  confounds). Kept for reference only: not maintained, not run, not imported.
 
 New scripts get the next free letter in their step (`06f_...`); a new step gets the next two-digit number.
 Several current scripts (`06b`, `06c`, `06e`) still mix within-area, across-area and laminar analyses: when
-reworking them, split the parts into the matching steps (see `analysis_plan.md`).
+reworking them, split the parts into separate scripts (see `analysis_plan.md`).
 
 ### Script naming and separation of concerns
 
@@ -145,7 +170,8 @@ hard-coded drive paths.
 ### `rfgeometry/` — library
 
 - `loaddata/` — `Session`, `filter_sessions`/`load_sessions`, `datasets.py` (`load_dataset`, `save_dataset`,
-  `exclude_sessions`). Change with care: every script depends on it.
+  `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `03a`). Change
+  with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
   `pair_lib.py` (pairwise anatomical distance, ΔRF), `rf_lib.py` (RF smoothing/outliers/filters near labeled
   cells), `tuning.py` (tuning metrics, `ori_remapping`), `RRRlib.py`/`regress_lib.py` (reduced-rank regression

@@ -28,7 +28,8 @@ from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.rf_lib import smooth_rf, filter_nearlabeled
 
 from rfgeometry.paths import pipeline_dir
-savedir = pipeline_dir('03f_GR_noisecorr_cellprops','out')
+from rfgeometry.utils.params import params
+savedir = pipeline_dir('03c_GR_noisecorr_cellprops','out')
 
 #%% #############################################################################
 session_list        = np.array([['LPE10919','2023_11_06']])
@@ -99,7 +100,7 @@ celldata = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
 
 #%% 
 
-savedir = pipeline_dir('03f_GR_noisecorr_cellprops','out','CellProperties')
+savedir = pipeline_dir('03c_GR_noisecorr_cellprops','out','CellProperties')
 
 
 #%%  Scatter plot of average noise correlations versus skew:
@@ -402,8 +403,8 @@ fig.savefig(os.path.join(savedir,'TraceCorr_distRF_Protocols_%dsessions_' %nSess
 # Recompute noise correlations without setting half triangle to nan
 sessions =  compute_signal_noise_correlation(sessions,uppertriangular=False)
 
-rotate_prefori  = False
-min_counts      = 500 # minimum pairwise observation to include bin
+rotate_prefori  = False  # local override of params['rotate_prefori']
+min_counts      = 500 # minimum pairwise observation to include bin (local override of params['min_counts'])
 
 [noiseRFmat_mean,countsRFmat,binrange] = noisecorr_rfmap(sessions,binresolution=5,
                                                          rotate_prefori=rotate_prefori,
@@ -452,7 +453,7 @@ for i in range(4):
 
 noiseRFmat_mean = np.nanmean(noiseRFmat_mean,axis=0)
 
-min_counts = 500
+min_counts = 500  # local override of params['min_counts']
 countsRFmat = np.sum(countsRFmat,axis=0)
 noiseRFmat_mean[countsRFmat<min_counts] = np.nan
 
@@ -470,7 +471,7 @@ areas   = ['V1','PM']
                                                                  rotate_prefori=False,thr_tuned=0.0,
                                                                  thr_rf_p=0.01)
 
-min_counts = 250
+min_counts = 250  # local override of params['min_counts']
 noiseRFmat_mean[countsRFmat<min_counts] = np.nan
 
 fig,axes = plt.subplots(2,2,figsize=(10,7))
@@ -509,7 +510,7 @@ plt.savefig(os.path.join(savedir,'NoiseCorrelations','2D_NC_Map_Interarea_smooth
                                                                  rotate_prefori=False,thr_tuned=0.00,
                                                                  thr_rf_p=0.05)
 
-min_counts = 250
+min_counts = 250  # local override of params['min_counts']
 noiseRFmat_mean[countsRFmat<min_counts] = np.nan
 
 fig,axes = plt.subplots(4,4,figsize=(10,7))

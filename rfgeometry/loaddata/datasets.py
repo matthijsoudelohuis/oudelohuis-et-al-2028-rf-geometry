@@ -3,10 +3,10 @@
 Saving and loading of the preprocessed datasets built by 1_scripts/01_datasets/01a_create_datasets.py.
 
 A dataset is a list of Session objects pickled in one .npz file in 2_pipeline/01a_create_datasets/store/,
-e.g. 'dataset_GR_2_all'. Analysis scripts start from these instead of re-reading the Procdata CSVs:
+e.g. 'dataset_GR_dF_2_all'. Analysis scripts start from these instead of re-reading the Procdata CSVs:
 
     from rfgeometry.loaddata.datasets import load_dataset
-    sessions = load_dataset('dataset_GR_2_all')
+    sessions = load_dataset('dataset_GR_dF_2_all')
 """
 import os
 import numpy as np

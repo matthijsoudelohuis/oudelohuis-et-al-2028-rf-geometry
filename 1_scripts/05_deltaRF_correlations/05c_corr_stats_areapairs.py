@@ -30,6 +30,7 @@ from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
 
 from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
 savedir = pipeline_dir('05c_corr_stats_areapairs','out')
 
 # First plot the mean and the std. This could already indicate some things. For each dataset make a scatter of the mean 
@@ -62,7 +63,7 @@ sessions,nSessions   = filter_sessions(protocols = ['GR','GN','IM'],filter_areas
 
 #%% Remove two sessions with too much drift in them:
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE12013_2024_05_02','LPE10884_2023_10_20','LPE09830_2023_04_12']))[0]
+sessions_in_list    = np.where(~sessiondata['session_id'].isin(params['exclude_sessions_drift']))[0]
 # sessions_in_list    = np.where(~sessiondata['session_id'].isin(['LPE09665_2023_03_21']))[0]
 sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
@@ -152,7 +153,7 @@ layerpairs          = ' '
 projpairs           = ['unl-unl','unl-lab','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
 
@@ -205,7 +206,7 @@ clrs_area_labelpairs = get_clr_area_labelpairs(list(dfses.columns))
 protocols           = ['GR','GN']
 # protocols           = ['IM']
 # corr_type           = 'trace_corr'
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 projpairs           = ['unl-unl','unl-lab','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
@@ -265,7 +266,7 @@ plt.tight_layout()
 protocols           = ['GR','GN']
 # protocols           = ['IM']
 # corr_type           = 'trace_corr'
-corr_type           = 'noise_corr'
+corr_type           = params['corr_type']
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
@@ -363,7 +364,7 @@ print('Session with largest difference in %s variance by labeling across areas i
 # sort by area and labeling identity:
 # sesidx = 8
 ses = sessions[sesidx]
-corr_type = 'trace_corr'
+corr_type = 'trace_corr'  # local override of params['corr_type']
 data = getattr(ses,corr_type)
 arealabels = ['V1unl','V1lab','PMunl','PMlab']
 
