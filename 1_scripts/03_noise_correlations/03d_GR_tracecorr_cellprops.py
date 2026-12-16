@@ -1,31 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes noise correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are oriented gratings.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Short version of 03c: per-neuron average noise correlation in GR sessions versus single-cell properties (skew,
+depth, tuning variance, noise level, event rate, red-channel fluorescence).
 """
 
 #%% ###################################################
-import math, os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
+import os
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from scipy.stats import binned_statistic,binned_statistic_2d
-from tqdm import tqdm
-from statannotations.Annotator import Annotator
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
-from rfgeometry.utils.psth import compute_respmat
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.tuning import compute_tuning, compute_prefori
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
-from rfgeometry.utils.explorefigs import plot_PCA_gratings,plot_PCA_gratings_3D,plot_excerpt
-from rfgeometry.utils.plot_lib import shaded_error
-from rfgeometry.utils.RRRlib import regress_out_behavior_modulation
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf, filter_nearlabeled
 
 from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('03d_GR_tracecorr_cellprops','out')

@@ -1,36 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-Reduced-rank regression (RRR) between V1 and PM populations with matched vs mismatched receptive fields.
-For each retinotopic location (az/el bin) a target population is predicted from a source population in the
-other area whose RFs are at the same location (match, < radius_match) or elsewhere (mismatch). Compares
-cross-validated R2 and the optimal rank (dimensionality of the communication) for match vs mismatch, per
-area/label pair (unl/lab: feedforward V1->PM and feedback PM->V1 projection neurons).
-Split from the former 07a_CCA_maps_interarea (the CCA map part is now 07c).
-Matthijs Oude Lohuis, 2023-2026, Champalimaud Center
+Reduced-rank regression between V1 and PM populations whose receptive fields are at the same location (match) or
+elsewhere (mismatch). Compares cross-validated R2 and the optimal rank for match vs mismatch per area and labeling
+pair (feedforward and feedback projection neurons).
 """
 
 #%% ###################################################
-import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
-import copy
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from tqdm import tqdm
-from statannotations.Annotator import Annotator
 
-from sklearn.cross_decomposition import CCA
-from sklearn.model_selection import KFold
-from scipy.stats import zscore
-from scipy.stats import binned_statistic,binned_statistic_2d
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled
-from rfgeometry.utils.tuning import compute_tuning, compute_prefori
+from rfgeometry.utils.rf_lib import smooth_rf, exclude_outlier_rf
 from rfgeometry.utils.RRRlib import *
 
 
@@ -249,7 +236,7 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
 
     ax.set_xticks([0,1],['Match','Mismatch'])
     ax.set_ylabel('R2')
-    ax.set_title('%s' % arealabelpair,fontsize=8)
+    ax.set_title('%s' % arealabelpair)
 ax.set_ylim([0,0.25])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
@@ -274,7 +261,7 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
     ax.errorbar(1.2,np.nanmean(datatoplot[:,1]),np.nanstd(datatoplot[:,1])/np.sqrt(nSessions),color='r',marker='o',zorder=10)
 
     ax.set_xticks([0,1],['Match','Mismatch'])
-    ax.set_title('%s' % arealabelpair,fontsize=8)
+    ax.set_title('%s' % arealabelpair)
 # ax.set_ylim([0,0.25])
 axes[0].set_ylabel('Rank')
 sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -292,12 +279,12 @@ ax = axes
 for iapl, arealabelpair in enumerate(arealabelpairs):
     # ax.errorbar(iapl+0.5,np.nanmean(datatoplot[iapl,:]),np.nanstd(datatoplot[iapl,:])/np.sqrt(nSessions),color=clrs_arealabelpairs[iapl],marker='o',zorder=10)
     ax.errorbar(iapl,np.nanmean(datatoplot[:,iapl]),np.nanstd(datatoplot[:,iapl])/np.sqrt(nSessions),color=clrs_arealabelpairs[iapl],marker='o',zorder=10)
-ax.axhline(1, color='k', linewidth=0.5, linestyle='--')
+ax.axhline(1, color='k', linestyle='--')
 ax.set_ylabel('Ratio R2 (match/mismatch)')
 ax_nticks(ax,4)
 sns.despine(fig=fig,top=True,right=True,offset=3)	
 ax.set_xticks(range(narealabelpairs))
-ax.set_xticklabels(arealabelpairs,rotation=45,ha='right',fontsize=8)
+ax.set_xticklabels(arealabelpairs,rotation=45,ha='right')
 my_savefig(fig,savedir,'R2_Ratio_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
 
 

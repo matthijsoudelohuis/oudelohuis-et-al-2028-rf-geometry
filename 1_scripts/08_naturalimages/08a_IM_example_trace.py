@@ -1,25 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Natural-image (IM) sessions: example excerpts of calcium traces and rasters with behavior, response-triggered
+average images of example V1 and PM neurons, and regression of behavior-related activity with a linear model.
 """
 
 import os
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
-import scipy.stats as st
 from sklearn import preprocessing
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 
 from rfgeometry.utils.imagelib import load_natural_images #
 from rfgeometry.utils.explorefigs import *
-from rfgeometry.utils.psth import compute_tensor,compute_respmat,construct_behav_matrix_ts_F
-from rfgeometry.loaddata.get_data_folder import get_local_drive
-from rfgeometry.utils.corr_lib import mean_resp_image,compute_signal_correlation, compute_pairwise_metrics
-from rfgeometry.utils.plot_lib import shaded_error
+from rfgeometry.utils.psth import compute_respmat, construct_behav_matrix_ts_F
+from rfgeometry.utils.corr_lib import mean_resp_image
 from rfgeometry.utils.RRRlib import *
 
 from rfgeometry.paths import pipeline_dir
@@ -160,7 +155,7 @@ for area in areas:
         ax.set_yticks([])
         ax.set_aspect('auto')
         ax.set_title("%d" % n)
-    plt.suptitle(area, fontsize=18)
+    plt.suptitle(area)
     plt.tight_layout(rect=[0, 0, 1, 1])
     my_savefig(fig,savedir,'ResponseTriggeredAverageImage_%s' % area + sessions[sesidx].sessiondata['session_id'][0])
 

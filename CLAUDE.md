@@ -85,12 +85,19 @@ sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversio
 No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `03a_run_pairwise_corr.py` computes
 them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr`, `noise_corr` for GR/GN;
 `delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
-`params['rf_type']`). Use these rather than calling `compute_signal_noise_correlation` etc. in a script:
+`params['rf_type']`). The covariances `trace_cov`, `noise_cov` (same data, variances on the diagonal) are stored
+too but only loaded on request. Use these rather than calling `compute_signal_noise_correlation` etc. in a script:
 
 ```python
-from rfgeometry.loaddata.pairwise import load_pairwise
+from rfgeometry.loaddata.pairwise import load_pairwise, COV_FIELDS
 sessions = load_pairwise(sessions, protocol='GR')   # calciumversion, rf_type default to params
+sessions = load_pairwise(sessions, protocol='GR', cov_fields=COV_FIELDS)   # also the covariances
 ```
+
+Noise correlations/covariances are computed per stimulus condition and then averaged: per direction (16) for GR,
+per orientation × speed condition for GN; only conditions with ≥ `params['noise_min_trials']` (10) trials, NaN
+ignored in the average; signal correlations are split-half correlations of
+the condition means; trace correlations/covariances use the whole session (stimuli and gray periods) in bins.
 
 ### Parameters: `rfgeometry/utils/params.py`
 

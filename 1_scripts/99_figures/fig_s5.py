@@ -1,11 +1,6 @@
 """
-Supplementary Figure 5: natural images: RF estimates from natural images vs sparse noise, tuning of labeled
-neurons, and the feedforward/feedback motifs on natural-image responses.
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Supplementary Figure 5 (natural images: RF estimates vs sparse noise, tuning of labeled neurons, motifs)
+from panel PDFs in 2_pipeline/<script>/out. Panel files marked TODO are placeholders.
 """
 
 #%%

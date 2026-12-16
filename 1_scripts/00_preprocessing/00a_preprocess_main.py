@@ -1,13 +1,10 @@
 """
-Author: Matthijs Oude Lohuis, Champalimaud Research
-2022-2025
-
-Main preprocessing function
-Preprocesses behavioral data, task and trial data, facial video data, calcium imaging data etc.
+Main preprocessing of raw sessions into the Procdata folder: session and trial data, behavior, facial video and
+suite2p calcium imaging data. Set the raw data drive, animal ids, dates and protocols at the top and run. Needs the
+extra preprocessing packages (see env file).
 """
 
 import os
-import numpy as np
 from rfgeometry.loaddata.get_data_folder import *
 from rfgeometry.preprocessing.preprocesslib import *
 from tqdm.auto import tqdm

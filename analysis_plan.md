@@ -89,7 +89,8 @@ carries weight; they come before any of the laminar/projection refinements (sect
    and a deconv version (deconvolved activity divided by each neuron's meanF): `dataset_GR_dF_2_all`,
    `dataset_GR_deconv_2_all`, ... Analyses load `params['calciumversion']`. Re-run when `params` changes.
 2. **Pairwise matrices per session** `[03a]` — done for the basic matrices: trace, signal and noise
-   correlations (dF and deconv), Δori, anatomical distance and |ΔRF| for F, Fneu and Fsmooth, stored per session
+   correlations and the trace and noise covariances (dF and deconv), Δori, anatomical distance and |ΔRF| for F,
+   Fneu and Fsmooth, stored per session
    and attached with `rfgeometry.loaddata.pairwise.load_pairwise`. Still to do: extend to the full pairwise table
    with, for every pair: area pair, layer pair, projection pair, correlation (noise/spont, pos/neg),
    ΔRF vector, |ΔRF|, rotated ΔRF (collinear, orthogonal), RF angle, Δori, Δdir, anatomical distance, RF fit
@@ -142,7 +143,8 @@ differences in trace properties and imaging timing. These must be excluded as ex
 label-dependent effects.
 
 **Analyses.**
-0. Compute trace, signal and noise correlations and pair geometry once for all GR, GN and SP sessions
+0. Compute trace, signal and noise correlations, trace and noise covariances and pair geometry once for all GR,
+   GN and SP sessions
    `[03a_run_pairwise_corr]`; later scripts load them instead of recomputing.
 1. Stability of correlations across session halves `[03b]`; noise and trace correlations vs cell properties
    (skew, depth, noise level) `[03c, 03d]`.

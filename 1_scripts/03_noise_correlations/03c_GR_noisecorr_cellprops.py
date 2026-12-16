@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes noise correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are oriented gratings.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Noise and trace correlations in GR sessions in relation to single-cell properties (skew, depth, tuning, noise
+level, event rate, red-channel fluorescence and labeling, RF fit quality, response size). Also shows the
+distribution of noise correlations within and across areas and labeled populations, and their dependence on
+anatomical distance and delta RF.
 """
 
 #%% ###################################################
-import math, os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
+import os
 
 import numpy as np
 import pandas as pd
@@ -17,18 +17,14 @@ from scipy.stats import binned_statistic,binned_statistic_2d
 from tqdm import tqdm
 from statannotations.Annotator import Annotator
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
-from rfgeometry.utils.psth import compute_respmat
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.tuning import compute_tuning, compute_prefori,compute_tuning_wrapper
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
-from rfgeometry.utils.explorefigs import plot_PCA_gratings,plot_PCA_gratings_3D,plot_excerpt
+from rfgeometry.utils.explorefigs import plot_PCA_gratings, plot_PCA_gratings_3D
 from rfgeometry.utils.plot_lib import shaded_error
-from rfgeometry.utils.RRRlib import regress_out_behavior_modulation
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf, filter_nearlabeled
 
 from rfgeometry.paths import pipeline_dir
-from rfgeometry.utils.params import params
 savedir = pipeline_dir('03c_GR_noisecorr_cellprops','out')
 
 #%% #############################################################################
@@ -181,8 +177,8 @@ def plot_corr_NC_var_2d(sessions,vartoplot):
 
     plt.imshow(np.nanmean(cdata,axis=0).squeeze(),extent=[binedges[0],binedges[-1],binedges[0],binedges[-1]],
                vmin=np.nanpercentile(np.nanmean(cdata,axis=0),2),vmax=np.nanpercentile(np.nanmean(cdata,axis=0),98),origin='lower')
-    plt.xticks(binedges[::2],fontsize=8)
-    plt.yticks(binedges[::2],fontsize=8)
+    plt.xticks(binedges[::2])
+    plt.yticks(binedges[::2])
     # plt.xlabel(vartoplot)
     # plt.ylabel(vartoplot)
     plt.title(vartoplot)
@@ -365,7 +361,7 @@ for ses in tqdm(sessions,total=len(sessions),desc= 'Histogram of delta RF for ea
         sns.histplot(ses.distmat_rf.flatten(),bins=np.arange(-5,250,step=5),ax=ax,
                      fill=False,element="step",stat="percent",alpha=0.8,label=ses.sessiondata['session_id'][0])
 ax.set(xlabel='delta RF')
-ax.legend(loc='upper right',frameon=False,fontsize=7)
+ax.legend(loc='upper right',frameon=False)
 sns.despine(fig=fig,top=True,right=True,offset=3)
 my_savefig(fig,savedir,'Distribution_deltaRF_%dsessions' % nSessions)
 
@@ -619,9 +615,9 @@ my_savefig(plt.gcf(),savedir,'Area_Recombinase_TuningVar_%dsessions' % nSessions
 
 fig,ax = plt.subplots(figsize=panel_figsize())
 sns.barplot(data=df,estimator="mean",errorbar='se')#,labels=legendlabels_upper_tri)
-plt.plot(df.T,linewidth=0.25,c='k',alpha=0.5)	
+plt.plot(df.T,c='k',alpha=0.5)	
 sns.stripplot(data=df,palette='dark:k',ax=ax,size=3,alpha=0.5,jitter=0.1)
-ax.set_xticklabels(labels=legendlabels_upper_tri,rotation=90,fontsize=8)
+ax.set_xticklabels(labels=legendlabels_upper_tri,rotation=90)
 ax.set_ylim([0,0.15])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
@@ -630,7 +626,7 @@ my_savefig(fig,savedir,'TraceCorr_labeling_areas_Indiv%dsessions' % nSessions)
 #%% With stats:
 fig,ax = plt.subplots(figsize=panel_figsize())
 sns.barplot(data=df,estimator="mean",errorbar='se')#,labels=legendlabels_upper_tri)
-ax.set_xticklabels(labels=legendlabels_upper_tri,rotation=90,fontsize=8)
+ax.set_xticklabels(labels=legendlabels_upper_tri,rotation=90)
 pairs = [('V1unl-V1unl','V1lab-V1lab'),
          ('V1unl-V1unl','V1unl-V1lab'),
          ('V1unl-V1lab','V1lab-V1lab'),

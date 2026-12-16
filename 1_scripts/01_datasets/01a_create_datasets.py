@@ -1,29 +1,12 @@
 """
-Builds the dataset .npz files that later scripts load from 2_pipeline/01a_create_datasets/store
-(via rfgeometry.loaddata.datasets.load_dataset):
-    GR  drifting gratings (16 directions), trial-averaged responses (respmat), behavior per trial
-    GN  gratings with center orientation x speed conditions, trial-averaged responses
-    SP  spontaneous activity, full (unfiltered) traces, behavior on the imaging timebase, with the
-        orientation tuning of each neuron copied over from the GR session recorded on the same day
-Each dataset is built for both calcium versions, named dataset_<protocol>_<calciumversion>_<1_exampleses|2_all>,
-e.g. dataset_GR_dF_2_all and dataset_GR_deconv_2_all:
-    dF      dF/F traces as stored in dFdata.csv
-    deconv  deconvolved activity (deconvdata.csv) divided by the mean fluorescence (celldata['meanF']) of each
-            neuron, so that activity is comparable across neurons of different brightness
-
-Common preprocessing, done once here so all analyses start from the same data:
-    - sessions with V1 and PM neurons and RF mapping (session_rf), excluding drifting sessions
-      (params['exclude_sessions_drift'])
-    - orientations remapped to the Marques et al. 2018 convention (ori_remapping; 0 = horizontal, moving up)
-    - tuning metrics (OSI, gOSI, DSI, tuning_var, pref_ori; GN: pref_ori, pref_speed)
-    - layer assignment with a single split depth (params['layer_splitdepth']) and 'arealayer'/'arealayerlabel'
-No neurons are excluded on noise level here: pair selection happens in the analyses.
-Matthijs Oude Lohuis, 2023-2026, Champalimaud Center
+Builds the GR, GN and SP datasets (lists of Session objects) that all later analyses load, in a dF and a deconv
+version (deconvolved activity divided by each neuron's meanF), without high-pass filtering. GR and GN keep the
+trial response matrix with behavior, tuning and layers; SP keeps the full traces with behavior and the tuning of
+the same-day GR session. Saves to 2_pipeline/01a_create_datasets/store (load with load_dataset).
 """
 
 #%% ###################################################
 import numpy as np
-import pandas as pd
 from tqdm import tqdm
 
 from rfgeometry.loaddata.session_info import filter_sessions, report_sessions

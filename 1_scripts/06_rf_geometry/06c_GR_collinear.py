@@ -1,31 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Tuning-dependent RF geometry of noise correlations in GR sessions: 2D delta RF maps rotated to the preferred
+orientation (collinear vs orthogonal axis), radial and angular tuning of the surround, RAI and CSI, for the mean,
+positive and negative correlations, per area, layer and projection pair and per delta ori and center orientation.
+Ends with controls for the tuning threshold and the temporal binning.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
-import copy
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from tqdm import tqdm
-from scipy.stats import binned_statistic,binned_statistic_2d
-from scipy.signal import detrend
-from statannotations.Annotator import Annotator
-from scipy.ndimage import gaussian_filter
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
-from rfgeometry.utils.plot_lib import shaded_error, panel_figsize, my_savefig
+from rfgeometry.loaddata.session_info import filter_sessions
+from rfgeometry.utils.plot_lib import panel_figsize, my_savefig
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
-from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
+from rfgeometry.utils.layer_lib import assign_layer2
 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
@@ -212,7 +206,7 @@ axes[0].set_ylabel(u'Δ Elevation (\N{DEGREE SIGN})')
 axes[0].set_xticks([-50,0,50])
 axes[0].set_yticks([-50,0,50])
 cbar = fig.colorbar(im,ax=axes[0],shrink=0.35,aspect=5,pad=0.2)
-cbar.ax.set_title(u'ΔRF (\N{DEGREE SIGN})',fontsize=10)
+cbar.ax.set_title(u'ΔRF (\N{DEGREE SIGN})')
 # cbar.set_ticks([0,50,100])
 cbar.set_ticks([0,50,80])
 
@@ -226,7 +220,7 @@ axes[1].set_xticks([-50,0,50])
 axes[1].set_yticks([-50,0,50])
 cbar = fig.colorbar(im,ax=axes[1],shrink=0.35,aspect=5,pad=0.2)
 cbar.set_ticks([0,180,360])
-cbar.ax.set_title(u'Angle (\N{DEGREE SIGN})',fontsize=10)
+cbar.ax.set_title(u'Angle (\N{DEGREE SIGN})')
 
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'DeltaRF_AngleRF_2D' + '.png'), format = 'png')
@@ -1623,8 +1617,8 @@ celldata    = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=Tru
 fig,ax = plt.subplots(figsize=panel_figsize())
 ax.hist(celldata['DSI'],bins=50, histtype='step', color='k', density=True)
 for perc in [10,25,50,75,90]:
-    ax.axvline(np.nanpercentile(celldata['DSI'],perc),color='k',linestyle='--',linewidth=0.5)
-    ax.text(np.nanpercentile(celldata['DSI'],perc),ax.get_ylim()[1]*0.95,u'%dth' % perc,ha='center',va='top',fontsize=7)
+    ax.axvline(np.nanpercentile(celldata['DSI'],perc),color='k',linestyle='--')
+    ax.text(np.nanpercentile(celldata['DSI'],perc),ax.get_ylim()[1]*0.95,u'%dth' % perc,ha='center',va='top')
 ax.set_xlabel('DSI')
 ax.set_ylabel('% of data')
 ax.set_xlim([0,1])

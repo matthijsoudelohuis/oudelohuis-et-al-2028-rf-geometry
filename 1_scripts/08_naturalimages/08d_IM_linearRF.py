@@ -1,18 +1,15 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023-2025, Champalimaud Center
+Linear receptive fields from natural-image responses with (reduced-rank) regression: fit quality, Gaussian fits of
+the RFs, similarity of RFs vs similarity of responses and correlation vs delta RF. Includes optimization of lambda,
+rank and folds, and reconstruction of the images from the population responses.
 """
 
 #%% 
-import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn import preprocessing
 from tqdm import tqdm
 from scipy.stats import zscore
 from scipy import stats
@@ -20,7 +17,7 @@ from sklearn.metrics import r2_score
 from statannotations.Annotator import Annotator
 
 from rfgeometry.preprocessing.locate_rf import *
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.imagelib import * 
 from rfgeometry.utils.tuning import *
@@ -155,7 +152,7 @@ for ial,arealabel in enumerate(arealabels):
         ax.set_xticks([])
         ax.set_yticks([])
         ax.set_axis_off()
-        ax.set_title(arealabel + sessions[sesidx].celldata['cell_id'][iN],fontsize=8)
+        ax.set_title(arealabel + sessions[sesidx].celldata['cell_id'][iN])
 my_savefig(fig,savedir,'ReducedRank_FitRF_example_neurons_arealabel_%s' % sessions[sesidx].sessiondata['session_id'][0])
 
 #%% Compute pairwise correlations matrix of the cRF:
@@ -182,13 +179,13 @@ for i,idx in enumerate(zip(idx_corr[0],idx_corr[1])):
     ax[i,0].set_xticks([])
     ax[i,0].set_yticks([])
     ax[i,0].set_axis_off()
-    ax[i,0].set_title(sessions[sesidx].celldata['cell_id'][idx[0]],fontsize=8)
+    ax[i,0].set_title(sessions[sesidx].celldata['cell_id'][idx[0]])
     ax[i,1].imshow(cRF[:,:,idx[1]],cmap='bwr',vmin=-lim,vmax=lim)
     ax[i,1].set_xticks([])
     ax[i,1].set_yticks([])
     ax[i,1].set_axis_off()
-    ax[i,1].set_title(sessions[sesidx].celldata['cell_id'][idx[1]],fontsize=8)
-    ax[i,0].text(0.9,0.6,'RF corr: %.2f' % corrmat_triu[idx],fontsize=8,transform=ax[i,0].transAxes)
+    ax[i,1].set_title(sessions[sesidx].celldata['cell_id'][idx[1]])
+    ax[i,0].text(0.9,0.6,'RF corr: %.2f' % corrmat_triu[idx],transform=ax[i,0].transAxes)
 fig.tight_layout()
 my_savefig(fig,savedir,'ReducedRank_FitRF_example_RF_corr_%s' % sessions[sesidx].sessiondata['session_id'][0])
 
@@ -260,19 +257,19 @@ for datatype in ['sig_corr','resid_corr','resp_corr']:
             x = np.linspace(np.min(xdata),np.max(xdata),100)
             y = slope*x + intercept
             
-            ax.plot(x,y,c=get_clr_area_labelpairs([alpair]),lw=1)
+            ax.plot(x,y,c=get_clr_area_labelpairs([alpair]))
 
-        leg = ax.legend(arealabelpair,frameon=False,fontsize=9,loc='upper left')
+        leg = ax.legend(arealabelpair,frameon=False,loc='upper left')
         for i,t in enumerate(leg.texts):
             t.set_color(get_clr_area_labelpairs([arealabelpair[i]]))
         for handle in leg.legendHandles:
             handle.set_visible(False)
             
-        ax.set_title(axtitles[iset],fontsize=12)
+        ax.set_title(axtitles[iset])
         if iset==0:
-            ax.set_ylabel('Similarity of responses\n(%s)' % datatype,fontsize=10)
+            ax.set_ylabel('Similarity of responses\n(%s)' % datatype)
         if iset==1:
-            ax.set_xlabel('Similarity of RFs',fontsize=10)
+            ax.set_xlabel('Similarity of RFs')
 
     ax.set_xlim([-1,1])
     ax.set_ylim([-0.2,0.6])
@@ -361,7 +358,7 @@ for ial,alpair in enumerate(arealabelpairs):
         bin_dist = binned_statistic(x=xdata,values=ydata,statistic=np.nanmean, bins=binedges_dist)[0]
         bin_dist_count = np.histogram(xdata,bins=binedges_dist)[0]
 
-    ax.plot(binsdRF,bin_dist,color='k',linewidth=2)
+    ax.plot(binsdRF,bin_dist,color='k')
     
     #show quantiles of correlations
     quantiles = np.linspace(0,1,nquantiles+2)[1:-1]
@@ -371,7 +368,7 @@ for ial,alpair in enumerate(arealabelpairs):
         idx_quantile = np.all((xdata>binedges_dist[ibin],xdata<=binedges_dist[ibin+1]),axis=0)
         datatoplot[ibin,:] = np.nanpercentile(ydata[idx_quantile],quantiles)
     for iq in range(nquantiles):
-        ax.plot(binsdRF,datatoplot[:,iq],color=clrs_quantiles[iq],linewidth=2)
+        ax.plot(binsdRF,datatoplot[:,iq],color=clrs_quantiles[iq])
 
     # #For N quantiles of similarity in RFs
     # quantiles = np.linspace(0,1,nquantiles+1)
@@ -393,7 +390,7 @@ for ial,alpair in enumerate(arealabelpairs):
 
     #     ax.plot(binsdRF,bin_dist,color=clrs_quantiles[iq],linewidth=2)
 
-    ax.set_title(alpair,fontsize=8,color=get_clr_area_labelpairs([alpair]))
+    ax.set_title(alpair,color=get_clr_area_labelpairs([alpair]))
 
 ax.set_xlim([0,binlim])
 ax.set_ylim([-0.2,0.6])
@@ -543,7 +540,7 @@ fig,axes = plt.subplots(1,len(datatypes),figsize=panel_figsize(len(datatypes),1)
 for idt,datatype in enumerate(datatypes):
     ax = axes[idt]
     df              = pd.DataFrame(data=slopes[:,idt,:],columns=arealabelpairs)
-    sns.barplot(data=df,ax=ax,capsize=0,linewidth=0.5,palette=clrs_area_labelpairs)
+    sns.barplot(data=df,ax=ax,capsize=0,palette=clrs_area_labelpairs)
    
     df              = df.dropna() 
     pvalue_thresholds=[[1e-4, "****"], [1e-3, "***"], [1e-2, "**"], [0.05, "*"], [1, ""]]
@@ -551,7 +548,7 @@ for idt,datatype in enumerate(datatypes):
     annotator.configure(test='t-test_paired', text_format='star', loc='inside',
                         line_height=0.05,line_offset_to_group=0.15,text_offset=0, 
                         line_width=0.25,comparisons_correction=None,verbose=False,
-                        correction_format='replace',fontsize=8)
+                        correction_format='replace')
     annotator.apply_and_annotate()
 
     ax.set_xticks(range(len(arealabelpairs)))
@@ -562,7 +559,7 @@ for idt,datatype in enumerate(datatypes):
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)
 for ax in axes:
-    ax.set_xticklabels(arealabelpairs,rotation=90,fontsize=6)
+    ax.set_xticklabels(arealabelpairs,rotation=90)
 
 my_savefig(fig,savedir,'LinearRF_PairwiseCorrelations_Arealabelpairs_Slopes_%d' % nSessions,formats=['png'])
 
@@ -572,7 +569,7 @@ fig,axes = plt.subplots(1,1,figsize=panel_figsize(),sharey=True)
 ax = axes
 
 df              = pd.DataFrame(data=RFcorr,columns=arealabelpairs)
-sns.barplot(data=df,ax=ax,capsize=0,linewidth=1,palette=clrs_area_labelpairs)
+sns.barplot(data=df,ax=ax,capsize=0,palette=clrs_area_labelpairs)
 
 #Stats:
 df              = df.dropna() 
@@ -581,7 +578,7 @@ annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
 annotator.configure(test='t-test_paired', text_format='star', loc='inside',
                     line_height=0.05,line_offset_to_group=0.05,text_offset=0, 
                     line_width=0.25,comparisons_correction=None,verbose=False,
-                    correction_format='replace',fontsize=8)
+                    correction_format='replace')
 annotator.apply_and_annotate()
 
 ax.set_xticks(range(len(arealabelpairs)))
@@ -591,7 +588,7 @@ ax.set_ylabel('Receptive Field correlation')
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)
 # for ax in axes:
-ax.set_xticklabels(arealabelpairs,rotation=90,fontsize=6)
+ax.set_xticklabels(arealabelpairs,rotation=90)
 
 my_savefig(fig,savedir,'LinearRF_PairwiseCorrelation_Arealabelpairs_%d' % nSessions,formats=['png'])
 
@@ -734,7 +731,7 @@ for ial,arealabel in enumerate(arealabels):
         ax.set_xticks([])
         ax.set_yticks([])
         ax.set_axis_off()
-        ax.set_title(arealabel + sessions[sesidx].celldata['cell_id'][iN],fontsize=8)
+        ax.set_title(arealabel + sessions[sesidx].celldata['cell_id'][iN])
 
 fig.tight_layout()
 my_savefig(fig,savedir,sessions[sesidx].sessiondata['session_id'][0] + '_RFs')
@@ -867,7 +864,7 @@ for iIM,IM in enumerate(eximages):
 #%% Plot the R2_pertrial over the courrse of the whole session, i.e. per trial:
 fig = plt.figure(figsize=panel_figsize(3,1))
 # plt.plot(R2_pertrial,color='k',linewidth=0.5)
-plt.plot(R2_pertrial,marker='.',markersize=1,color='k',linewidth=0.1)
+plt.plot(R2_pertrial,marker='.',markersize=1,color='k')
 plt.xlabel('Trial #')
 plt.xticks([0,2800,5600])
 plt.xlim([0,5600])
@@ -898,7 +895,7 @@ for ivar,var in enumerate(varlabels):
     # ax.scatter(xdata,R2_pertrial,c=varcolors[ivar],s=2,alpha=0.5)
     gdat = binned_statistic(xdata,R2_pertrial,bins=10)
     binmeans = (gdat.bin_edges[1:]+gdat.bin_edges[:-1])/2
-    ax.plot(binmeans,gdat.statistic,color='k',linewidth=2)
+    ax.plot(binmeans,gdat.statistic,color='k')
     ax.scatter(xdata,R2_pertrial,c=varcolors[ivar],s=2,alpha=0.5)
     r,p = pearsonr(xdata,R2_pertrial)
 
@@ -1001,7 +998,7 @@ for iqrpopcoupling in range(npopcouplingquantiles):
         ax.set_axis_off()
         # ax.imshow(cRF[:,:,icell+iqrpopcoupling*nexamplecells],vmin=-0.5,vmax=0.5,cmap='RdBu')
 
-plt.suptitle('RFs for neurons with different population coupling levels',fontsize=11)
+plt.suptitle('RFs for neurons with different population coupling levels')
 plt.tight_layout()
 my_savefig(fig,savedir,'RFs_by_popcoupling_%s' % sessions[sesidx].session_id, formats = ['png'])
 
@@ -1150,7 +1147,7 @@ for iqr in range(nquantiles):
         ax.set_yticks([])
         ax.set_axis_off()
         # ax.imshow(cRF[:,:,icell+iqrpopcoupling*nexamplecells],vmin=-0.5,vmax=0.5,cmap='RdBu')
-plt.suptitle('RFs estimated from trials with different population rates\n (same neurons)',fontsize=11)
+plt.suptitle('RFs estimated from trials with different population rates\n (same neurons)')
 plt.tight_layout()
 my_savefig(fig,savedir,'RFs_by_poprate_%s' % sessions[sesidx].session_id, formats = ['png'])
 
@@ -1161,7 +1158,7 @@ for iqr in range(nquantiles):
     ax.scatter(np.random.randn(len(RF_R2_quantiles[iqr,:]))*0.1+iqr,RF_R2_quantiles[iqr,:],
                marker='.',color='k',alpha=0.2)
     ax.errorbar(iqr,np.mean(RF_R2_quantiles[iqr,:]),
-                yerr=np.std(RF_R2_quantiles[iqr,:]),linewidth=2,marker='o',markerfacecolor='w')   
+                yerr=np.std(RF_R2_quantiles[iqr,:]),marker='o',markerfacecolor='w')   
 ax.set_xticks(np.arange(nquantiles))
 ax.set_xlabel('Pop rate quantiles (trial set)')
 ax.set_ylabel('RF R2')
@@ -1319,7 +1316,7 @@ for iax,ises in enumerate(idx_ses):
             x = np.linspace(np.min(xdata),np.max(xdata),100)
             y = slope*x + intercept
             
-            handles[icp] = ax.plot(x,y,c=clrs_popcoupling[icp],lw=2)[0]
+            handles[icp] = ax.plot(x,y,c=clrs_popcoupling[icp])[0]
         ax.set_title('%s' % sessions[ises].session_id)
         if iax == 0: 
             ax.set_ylabel('Recon. R2')
@@ -1327,7 +1324,7 @@ for iax,ises in enumerate(idx_ses):
             ax.set_xlabel('Population rate (z-scored within image repetitions)')
         if iax==len(idx_ses)-1:
             ax.legend(handles,['0-20%','20-40%','40-60%','60-80%','80-100%'],
-                    reverse=True,fontsize=8,frameon=False,title='pop. coupling',bbox_to_anchor=(1.05,1), loc='upper left')
+                    reverse=True,frameon=False,title='pop. coupling',bbox_to_anchor=(1.05,1), loc='upper left')
 
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)

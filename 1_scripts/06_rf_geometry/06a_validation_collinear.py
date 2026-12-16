@@ -1,25 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Validation of the rotated delta RF maps on an example GR session: maps of V1-PM correlations as a function of the
+RF offset rotated to the source neuron's preferred orientation, per center orientation and delta ori, to check the
+rotation and plotting conventions.
 """
 
 #%% ###################################################
-import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import copy
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
-from scipy.stats import binned_statistic,binned_statistic_2d
+from scipy.stats import binned_statistic_2d
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
-from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
+from rfgeometry.utils.layer_lib import assign_layer2
 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params

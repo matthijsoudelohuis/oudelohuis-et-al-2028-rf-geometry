@@ -136,12 +136,12 @@ def plot_all_psycurve(sessions,filter_engaged=False):
 
         params[ises,:],r2 = fit_psycurve(trialdata,printoutput=False)
 
-        ax.plot(x_highres, psychometric_function(x_highres, *params[ises,:]), label='fit', color='grey',linewidth=0.25)
+        ax.plot(x_highres, psychometric_function(x_highres, *params[ises,:]), label='fit', color='grey')
         ax.set_xlabel('Stimulus (% signal)')
     params[ises,:],r2 = fit_psycurve(trialdata,printoutput=False)
 
     ax.plot(x_highres, psychometric_function(x_highres, *np.median(params,axis=0)), label='fit', 
-            color='black',linewidth=2)
+            color='black')
        
     ax.set_ylabel('Response Rate')
     ax.set_xlim([0,100])
@@ -372,13 +372,13 @@ def plot_lick_corridor_outcome(trialdata,lickPSTH,bincenters):
         # data_error = np.nanstd(lickPSTH[idx,:],axis=0)
         ymax = np.max((ymax,my_ceil(np.nanmax(data_mean)*1.2,1)))
 
-        ax.plot(bincenters,data_mean,label=ttype,color=colors[i],linewidth=2)
+        ax.plot(bincenters,data_mean,label=ttype,color=colors[i])
         ax.fill_between(bincenters, data_mean+data_error,  data_mean-data_error, alpha=.3, linewidth=0,color=colors[i])
 
     rewzonestart = np.mean(trialdata['rewardZoneStart'] - trialdata['stimStart'])
     rewzonelength = np.mean(trialdata['rewardZoneEnd'] - trialdata['rewardZoneStart'])
 
-    l = ax.legend(frameon=False,fontsize=9,loc='upper left')
+    l = ax.legend(frameon=False,loc='upper left')
     for text, color in zip(l.get_texts(), colors):
         text.set_color(color)
 
@@ -391,8 +391,8 @@ def plot_lick_corridor_outcome(trialdata,lickPSTH,bincenters):
     add_stim_resp_win(ax)
     ax.set_xticks([-50,-25,0,25,50,75])
 
-    ax.text(10, ymax-0.1, 'Stim\nZone',fontsize=9,ha='center')
-    ax.text(35, ymax-0.1, 'Rew.\nZone',fontsize=9,ha='center')
+    ax.text(10, ymax-0.1, 'Stim\nZone',ha='center')
+    ax.text(35, ymax-0.1, 'Rew.\nZone',ha='center')
     sns.despine(fig=fig,top=True,right=True,offset=3)
 
     plt.tight_layout()
@@ -460,8 +460,8 @@ def plot_lick_corridor_psy(trialdata,lickPSTH,bincenters,version='signal',hitonl
                             linewidth = 0))
 
 
-    plt.text(5, 1.6, 'Stim',fontsize=11)
-    plt.text(27, 1.6, 'Reward',fontsize=11)
+    plt.text(5, 1.6, 'Stim')
+    plt.text(27, 1.6, 'Reward')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
@@ -480,7 +480,7 @@ def plot_videoME_corridor_outcome(trialdata,videomePSTH,bincenters):
         idx = trialdata['trialOutcome']==ttype
         data_mean = np.nanmean(videomePSTH[idx,:],axis=0)
         data_error = np.nanstd(videomePSTH[idx,:],axis=0) / math.sqrt(sum(idx))
-        ax.plot(bincenters,data_mean,label=ttype,color=colors[i],linewidth=2)
+        ax.plot(bincenters,data_mean,label=ttype,color=colors[i])
         ax.fill_between(bincenters, data_mean+data_error,  data_mean-data_error, alpha=.3, linewidth=0,color=colors[i])
 
     rewzonestart = np.mean(trialdata['rewardZoneStart'] - trialdata['stimStart'])
@@ -493,8 +493,8 @@ def plot_videoME_corridor_outcome(trialdata,videomePSTH,bincenters):
     ax.set_ylabel('Video ME (a.u.)')
     add_stim_resp_win(ax)
 
-    plt.text(5, np.nanmean(videomePSTH,axis=None)*1.05, 'Stim',fontsize=11)
-    plt.text(27, np.nanmean(videomePSTH,axis=None)*1.05, 'Reward',fontsize=11)
+    plt.text(5, np.nanmean(videomePSTH,axis=None)*1.05, 'Stim')
+    plt.text(27, np.nanmean(videomePSTH,axis=None)*1.05, 'Reward')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
 
@@ -577,8 +577,8 @@ def plot_run_corridor_psy(trialdata,runPSTH,bincenters,version='signal',hitonly=
     ax.set_ylabel('Running speed (cm/s)')
     add_stim_resp_win(ax)
 
-    plt.text(5, 45, 'Stim',fontsize=11)
-    plt.text(27, 45, 'Reward',fontsize=11)
+    plt.text(5, 45, 'Stim')
+    plt.text(27, 45, 'Reward')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     
@@ -595,20 +595,20 @@ def plot_run_corridor_outcome(trialdata,runPSTH,bincenters,plot_mean=True,plot_t
     if plot_trials:
         for i in range(np.shape(runPSTH)[0]):
             # ax.plot(bincenters,runPSTH[i,:],color=get_clr_outcome([trialdata['trialOutcome'][i]]),alpha=0.1)
-            ax.plot(bincenters,runPSTH[i,:],color='grey',alpha=0.5,linewidth=0.5)
+            ax.plot(bincenters,runPSTH[i,:],color='grey',alpha=0.5)
     
     if plot_mean:
         for i,ttype in enumerate(ttypes):
             idx = trialdata['trialOutcome']==ttype
             data_mean = np.nanmean(runPSTH[idx,:],axis=0)
             # data_error = np.nanstd(runPSTH[idx,:],axis=0) #/ math.sqrt(sum(idx))
-            ax.plot(bincenters,data_mean,label=ttype,color=colors[i],linewidth=2)
+            ax.plot(bincenters,data_mean,label=ttype,color=colors[i])
             # ax.fill_between(bincenters, data_mean+data_error,  data_mean-data_error, alpha=.2, linewidth=0,color=colors[i])
 
     rewzonestart = np.mean(trialdata['rewardZoneStart'] - trialdata['stimStart'])
     rewzonelength = np.mean(trialdata['rewardZoneEnd'] - trialdata['rewardZoneStart'])
 
-    l = ax.legend(frameon=False,fontsize=9,loc='lower left')
+    l = ax.legend(frameon=False,loc='lower left')
     for text, color in zip(l.get_texts(), colors):
         text.set_color(color)
 
@@ -624,8 +624,8 @@ def plot_run_corridor_outcome(trialdata,runPSTH,bincenters,plot_mean=True,plot_t
     add_stim_resp_win(ax)
     ax.set_ylim(0,ylim)
 
-    ax.text(10, ylim-3, 'Stim\nZone',fontsize=9,ha='center')
-    ax.text(35, ylim-3, 'Rew.\nZone',fontsize=9,ha='center')
+    ax.text(10, ylim-3, 'Stim\nZone',ha='center')
+    ax.text(35, ylim-3, 'Rew.\nZone',ha='center')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig

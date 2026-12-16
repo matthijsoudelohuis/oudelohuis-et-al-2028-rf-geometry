@@ -1,5 +1,9 @@
+"""
+Utility that copies all files of given types (jpg, png, npy) from a source data drive to a backup drive, keeping
+the folder structure. Checks the source drive name before copying.
+"""
 
-import os, sys
+import os
 import numpy as np
 import win32api
 import shutil

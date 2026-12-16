@@ -1,23 +1,18 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Response properties to natural images (image selectivity and related tuning metrics) of V1 and PM neurons, compared
+between labeled projection neurons and unlabeled neurons per area.
 """
 
 #%% 
-import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn import preprocessing
 from tqdm import tqdm
 
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
-from rfgeometry.utils.imagelib import load_natural_images #
 from rfgeometry.utils.tuning import *
 
 # from rfgeometry.utils.plot_lib import shaded_error
@@ -62,7 +57,7 @@ for metric in ['tuning_SNR','corr_half','rel_half','sparseness','selectivity_ind
     for ises,ses in enumerate(sessions):
         sns.histplot(ses.celldata[metric],ax=ax,element='step',fill=False,alpha=0.5,stat='count',bins=np.arange(-0.1,1.5,0.05),label='%s' %ses.sessiondata['session_id'][0])
     plt.xlim([-0.1,1.2])
-    plt.legend(loc='upper right',frameon=False,fontsize=5)
+    plt.legend(loc='upper right',frameon=False)
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     my_savefig(fig,savedir,'Distribution_%s_%d_IMsessions' % (metric, nSessions))
@@ -119,7 +114,7 @@ for metric in ['tuning_SNR','corr_half','rel_half','sparseness','gini_coefficien
     sns.barplot(data=sesdata,x='area_label',y=metric,palette=colors_area_labeled,
                 order=area_labeled,hue_order=area_labeled,width=0.8,dodge=True)
     sns.stripplot(data=sesdata,x='area_label',y=metric,color='k',ax=ax,size=4,alpha=0.8,jitter=0.1,
-                  order=area_labeled,hue_order=area_labeled,dodge=True,ec='k',linewidth=0.5)
+                  order=area_labeled,hue_order=area_labeled,dodge=True,ec='k')
     # ax.get_legend().remove()
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()

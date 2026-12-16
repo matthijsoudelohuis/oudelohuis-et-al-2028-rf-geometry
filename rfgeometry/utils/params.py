@@ -15,6 +15,7 @@ params = dict(
                                 # deconv datasets are divided by each neuron's meanF (see 01a_create_datasets.py)
     filter_hp_SP    = 0.01,     # high-pass cutoff (Hz) some older scripts apply to SP traces. NOT applied in the datasets
     trace_corr_binwidth = 0.5,  # s, traces are averaged in bins of this width before computing trace correlations
+    noise_min_trials = 10,      # min. trials per stimulus condition for it to enter the per-condition noise corr/cov
 
     # ---- Session and neuron selection ----
     areas           = ['V1','PM'],

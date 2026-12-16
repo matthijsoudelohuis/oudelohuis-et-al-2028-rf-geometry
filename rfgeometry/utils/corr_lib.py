@@ -45,7 +45,7 @@ from rfgeometry.utils.shuffle_lib import *
 #     # #     # #     # #       #     #    #    #          #     # #     # #    #  #    #  
  #####  ####### #     # #        #####     #    #######     #####  ####### #     # #     # 
 
-def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1):
+def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1,compute_cov=False):
     """
     Compute the trace correlation between the calcium traces of all neurons in a session
     Trace correlation is computed by taking the mean of the fluorescence traces over a specified time window (binwidth)
@@ -56,6 +56,8 @@ def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1):
         if set to True, only upper triangular part of the correlation matrix is computed
     binwidth : float
         time window over which to compute the mean of the fluorescence trace
+    compute_cov : bool
+        if True, also set trace_cov: covariance of the same binned traces (full N x N, variances on the diagonal)
     Returns sessions
     """
 
@@ -72,6 +74,8 @@ def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1):
             arr_reduced     = data
 
         sessions[ises].trace_corr                   = np.corrcoef(arr_reduced)
+        if compute_cov:
+            sessions[ises].trace_cov                = np.cov(arr_reduced)
 
         N           = np.shape(sessions[ises].calciumdata)[1] #get dimensions of response matrix
 
@@ -86,9 +90,17 @@ def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1):
         assert np.all(sessions[ises].trace_corr[~idx_triu] < 1)
     return sessions    
 
-def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_stationary=False,remove_method=None,remove_rank=0):
+def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_stationary=False,remove_method=None,remove_rank=0,
+                                     compute_cov=False,min_trials=None):
     # computing the pairwise correlation of activity that is shared due to mean response (signal correlation)
     # or residual to any stimuli in GR and GN protocols (noise correlation).
+    # Noise correlations: GR per direction, GN per orientation x speed condition, then averaged; IM all trials.
+    # compute_cov: if True, also set noise_cov, the covariance of the same residuals (same per-condition averaging),
+    # full N x N with the variances on the diagonal.
+    # min_trials: conditions with fewer trials are left out of the noise corr/cov average (GR, GN);
+    # default params['noise_min_trials'].
+    from rfgeometry.utils.params import params
+    min_trials = params['noise_min_trials'] if min_trials is None else min_trials
 
     for ises in tqdm(range(len(sessions)),total=len(sessions),desc= 'Computing signal and noise correlations: '):
         if sessions[ises].sessiondata['protocol'][0]=='IM':
@@ -113,8 +125,12 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
                     respmat_res[:,stims==stim]   = temp - np.nanmean(temp,axis=1,keepdims=True)
                 respmat_res = respmat_res[:,~np.isnan(respmat_res).all(axis=0)]
                 sessions[ises].noise_corr       = np.corrcoef(respmat_res)
+                if compute_cov:
+                    sessions[ises].noise_cov    = np.cov(respmat_res)
             else:
                 sessions[ises].noise_corr = np.full((np.shape(sessions[ises].sig_corr)),np.nan)
+                if compute_cov:
+                    sessions[ises].noise_cov    = np.full((np.shape(sessions[ises].sig_corr)),np.nan)
             
             if uppertriangular:
                 idx_triu = np.tri(N,N,k=0)==1 #index only upper triangular part
@@ -178,11 +194,15 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
             # Compute noise correlations from residuals:
             # sessions[ises].noise_corr       = np.corrcoef(respmat_res)
             # Compute per stimulus, then average:
-            trial_ori   = sessions[ises].trialdata['Orientation']
-            noise_corr = np.empty((N,N,len(oris)))  
-            for i,ori in enumerate(oris):
-                noise_corr[:,:,i] = np.corrcoef(respmat_res[:,trial_ori==ori])
-            sessions[ises].noise_corr       = np.mean(noise_corr,axis=2)
+            # trial labels matching the columns of respmat_res (mean_resp_gr drops filtered-out trials)
+            colfilter   = np.ones(K,bool) if np.shape(respmat_res)[1]==K else (sessions[ises].respmat_runspeed<2)
+            trial_ori   = sessions[ises].trialdata['Orientation'].to_numpy()[colfilter]
+            conds       = [trial_ori==ori for ori in oris]
+            conds       = [c for c in conds if np.sum(c)>=min_trials]
+            assert len(conds)>0, 'no condition with >= %d trials' % min_trials
+            sessions[ises].noise_corr       = np.nanmean([np.corrcoef(respmat_res[:,c]) for c in conds],axis=0)
+            if compute_cov:
+                sessions[ises].noise_cov    = np.nanmean([np.cov(respmat_res[:,c]) for c in conds],axis=0)
 
             idx_triu = np.tri(N,N,k=0)==1 #index only upper triangular part
             if uppertriangular:
@@ -196,14 +216,15 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
 
             assert np.all(sessions[ises].sig_corr[~idx_triu] > -1)
             assert np.all(sessions[ises].sig_corr[~idx_triu] < 1)
-            assert np.all(sessions[ises].noise_corr[~idx_triu] > -1)
-            assert np.all(sessions[ises].noise_corr[~idx_triu] < 1)
+            assert np.all(np.nan_to_num(sessions[ises].noise_corr[~idx_triu]) > -1)   # NaN allowed: pair without valid conditions
+            assert np.all(np.nan_to_num(sessions[ises].noise_corr[~idx_triu]) < 1)
         
         elif sessions[ises].sessiondata['protocol'][0]=='GN':
             [N,K]                           = np.shape(sessions[ises].respmat) #get dimensions of response matrix
             oris                            = np.sort(pd.Series.unique(sessions[ises].trialdata['centerOrientation']))
             speeds                          = np.sort(pd.Series.unique(sessions[ises].trialdata['centerSpeed']))
             trialfilter                     = sessions[ises].respmat_runspeed<2 if filter_stationary else np.ones(K,bool)
+            stationaryfilter                = trialfilter.copy()
             resp_mean,respmat_res           = mean_resp_gn(sessions[ises],trialfilter)
             prefori, prefspeed              = np.unravel_index(resp_mean.reshape(N,-1).argmax(axis=1), (len(oris), len(speeds)))
             sessions[ises].prefori          = oris[prefori]
@@ -243,8 +264,17 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
             # Detrend the data:
             # respmat_res = detrend(respmat_res,axis=1)
 
-            #Compute noise correlations from residuals:
-            sessions[ises].noise_corr       = np.corrcoef(respmat_res)
+            #Compute noise correlations from residuals, per orientation x speed condition, then average (as GR):
+            # trial labels matching the columns of respmat_res (mean_resp_gn drops filtered-out trials)
+            colfilter   = np.ones(K,bool) if np.shape(respmat_res)[1]==K else stationaryfilter
+            trial_ori   = sessions[ises].trialdata['centerOrientation'].to_numpy()[colfilter]
+            trial_spd   = sessions[ises].trialdata['centerSpeed'].to_numpy()[colfilter]
+            conds       = [np.logical_and(trial_ori==ori,trial_spd==speed) for ori in oris for speed in speeds]
+            conds       = [c for c in conds if np.sum(c)>=min_trials]
+            assert len(conds)>0, 'no condition with >= %d trials' % min_trials
+            sessions[ises].noise_corr       = np.nanmean([np.corrcoef(respmat_res[:,c]) for c in conds],axis=0)
+            if compute_cov:
+                sessions[ises].noise_cov    = np.nanmean([np.cov(respmat_res[:,c]) for c in conds],axis=0)
 
             idx_triu = np.tri(N,N,k=0)==1   #index upper triangular part
             if uppertriangular:
@@ -256,8 +286,8 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
 
             assert np.all(sessions[ises].sig_corr[~idx_triu] > -1)
             assert np.all(sessions[ises].sig_corr[~idx_triu] < 1)
-            assert np.all(sessions[ises].noise_corr[~idx_triu] > -1)
-            assert np.all(sessions[ises].noise_corr[~idx_triu] < 1)
+            assert np.all(np.nan_to_num(sessions[ises].noise_corr[~idx_triu]) > -1)   # NaN allowed: pair without valid conditions
+            assert np.all(np.nan_to_num(sessions[ises].noise_corr[~idx_triu]) < 1)
         # else, do nothing, skipping protocol other than GR, GN, and IM'
 
     return sessions
@@ -750,12 +780,12 @@ def plot_bin_corr_distance(sessions,binmean,binedges,areapairs,corr_type):
     ax = axes
     for iap,areapair in enumerate(areapairs):
         for ises in range(len(sessions)):
-            ax.plot(binedges[:-1],binmean[ises,iap,:].squeeze(),linewidth=0.15,color=clrs_areapairs[iap])
+            ax.plot(binedges[:-1],binmean[ises,iap,:].squeeze(),color=clrs_areapairs[iap])
         handles.append(shaded_error(ax=ax,x=binedges[:-1],y=binmean[:,iap,:].squeeze(),
-                                    error='sem',color=clrs_areapairs[iap],linewidth=3))
+                                    error='sem',color=clrs_areapairs[iap]))
         # plt.savefig(os.path.join(savedir,'NoiseCorr_distRF_RegressOut_' + areapair + '_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
 
-    ax.legend(handles,areapairs,loc='upper right',frameon=False,fontsize=9)	
+    ax.legend(handles,areapairs,loc='upper right',frameon=False)	
     ax.set_xlabel('Anatomical distance ($\mu$m)')
     ax.set_ylabel('Correlation')
     ax.set_xlim([20,600])
@@ -765,7 +795,7 @@ def plot_bin_corr_distance(sessions,binmean,binedges,areapairs,corr_type):
     # ax.set_ylim([0,ax.get_ylim()[1]])
     ax.set_ylim([0,0.04])
     ax.set_aspect('auto')
-    ax.tick_params(axis='both', which='major', labelsize=8)
+    ax.tick_params(axis='both', which='major')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
@@ -785,7 +815,7 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
         ax = axes[iap]
         for ipp,projpair in enumerate(projpairs):
             ax.plot(binsdRF,bin_dist[:,iap,ilp,ipp].squeeze(),
-                                        color=clrs_projpairs[ipp],linewidth=3)
+                                        color=clrs_projpairs[ipp])
             # handles.append(shaded_error(x=binsdRF,y=bin_dist[:,iap,ilp,ipp].squeeze(),ax=ax,
                                         # error='sem',color=clrs_projpairs[ipp],linewidth=3))
         # data = 
@@ -794,7 +824,7 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
         # handles.append(shaded_error(ax=ax,x=binsdRF,y=bin_dist[:,iap,ilp,ipp].squeeze(),
                                     # error='sem',color=clrs_areapairs[iap],linewidth=3))
 
-        ax.legend(projpairs,loc='upper right',frameon=False,fontsize=9)	
+        ax.legend(projpairs,loc='upper right',frameon=False)	
         ax.set_xlabel('Anatomical distance ($\mu$m)')
         ax.set_ylabel('Correlation')
         ax.set_xlim([20,600])
@@ -803,7 +833,7 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
     # ax.set_ylim([-0.01,0.04])
     # ax.set_ylim([0,ax.get_ylim()[1]])
         ax.set_ylim([0,0.04])
-        ax.tick_params(axis='both', which='major', labelsize=8)
+        ax.tick_params(axis='both', which='major')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
@@ -1872,7 +1902,7 @@ def plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_d
         ax = axes[iap]
         # bin_dist_error = np.full(bin_dist_count.shape,0.08) / bin_dist_count**0.5
 
-        ax.plot(binsdRF,bin_dist_data_ses[:,:,iap,ilp,ipp].T,color=clrs_areapairs[iap],alpha=0.5,linewidth=0.5)
+        ax.plot(binsdRF,bin_dist_data_ses[:,:,iap,ilp,ipp].T,color=clrs_areapairs[iap],alpha=0.5)
         handles.append(shaded_error(x=binsdRF,y=data_mean[:,iap,ilp,ipp],yerror=data_error[:,iap,ilp,ipp],
                         ax = ax,color=clrs_areapairs[iap],label=areapair))
         bindata = data_mean[:,iap,ilp,ipp]
@@ -1885,7 +1915,7 @@ def plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_d
             
             popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[ydata[0]-ydata[-1], 0, ydata[-1]],bounds=(-10, 10))
             # popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[ydata[0]-ydata[-1], 0, ydata[-1]])
-            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit',linewidth=1)
+            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit')
             print('Spatial constant %s: %1.4f' % (areapair,popt[1]))
             print('Amplitude %s: %0.4f' % (areapair,popt[0]))
             print('Offset %s: %0.4f' % (areapair,popt[2]))
@@ -1974,7 +2004,7 @@ def plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
             # ax.plot(xdata, intercept + slope*xdata,linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} linfit',linewidth=1)
             
             popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[ydata[0]-ydata[-1], 0.05, ydata[-1]],bounds=(-10, 10))
-            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit',linewidth=1)
+            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit')
 
         except:
             print('curve_fit failed for %s' % (areapair))
@@ -2012,7 +2042,7 @@ def plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
         ax.set_title(paramlabels[ip])
         ax.set_xlim([-0.5,2.5])
         ax.set_xticklabels(areapairs)
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
+        ax.axhline(0,linestyle='--',color='k')
 
     plt.tight_layout()
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -2048,7 +2078,7 @@ def plot_corr_radial_tuning_areas_mean(binsdRF,bin_dist_count,bin_dist_mean,
             # ax.plot(xdata, intercept + slope*xdata,linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} linfit',linewidth=1)
             # 
             popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[ydata[-1]-ydata[0], ydata[-1]-ydata[0], ydata[-1]],bounds=(-10, 10))
-            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit',linewidth=1)
+            ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit')
         except:
             print('curve_fit failed for %s' % (areapair))
             continue
@@ -2174,7 +2204,7 @@ def plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
         print(anova_table)
         # anova_table['F'][0]
         for itest,testlabel in enumerate(testlabels):
-            ax.text(0.02,1-(itest+1)*0.1,f'{testlabel}: F = {anova_table["F"][itest]:.2f}, p = {anova_table["PR(>F)"][itest]:.2f}',transform=ax.transAxes,fontsize=8,ha='left')
+            ax.text(0.02,1-(itest+1)*0.1,f'{testlabel}: F = {anova_table["F"][itest]:.2f}, p = {anova_table["PR(>F)"][itest]:.2f}',transform=ax.transAxes,ha='left')
         # print(anova_table.to_string(formatters={'F': '%5.2f', 'PR(>F)': '%5.2f'}))
 
         # for i,bin in enumerate(testbins):
@@ -2190,7 +2220,7 @@ def plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_data_ses,
         # ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.05),
                 # fancybox=True, shadow=True, ncol=5)
         ax.legend(handles=handles,labels=areaprojpairs,
-                  fancybox=True, shadow=True,  loc='center left',bbox_to_anchor=(1.02, 0.5),fontsize=7)
+                  fancybox=True, shadow=True,  loc='center left',bbox_to_anchor=(1.02, 0.5))
 
         ax.set_xlim([0,65])
         ax.set_ylim(np.nanpercentile(data_mean,[0,100]))
@@ -2367,7 +2397,7 @@ def plot_corr_radial_tuning_dori(binsdRF,bin_dist_count,bin_dist_data,deltaoris,
             xdata = binsdRF[(~np.isnan(bindata)) & (binsdRF<=60)]
             ydata = bindata[(~np.isnan(bindata)) & (binsdRF<=60)]
         
-        ax.legend(handles=handles,labels=[str(x) for x in deltaoris],frameon=False,ncol=3,fontsize=6)
+        ax.legend(handles=handles,labels=[str(x) for x in deltaoris],frameon=False,ncol=3)
         ax.set_xlim([0,xylim])
         ax.set_ylim([my_floor(np.min(bin_dist_data[:,:,iap,:,:],)*0.65,3),my_ceil(np.max(bin_dist_data[:,:,iap,:,:],)*1.1,3)])
         ax.set_xlabel(u'Δ %s' % dim12label)   
@@ -2427,7 +2457,7 @@ def plot_corr_radial_tuning_projs_dori(binsdRF,bin_dist_count,bin_dist_data,delt
             
             if idOri == np.floor(ndeltaoris/2) and iap==len(areapairs)-1:
                 ax.set_xlabel(u'Δ %s' % dim12label)   
-                ax.legend(handles=handles,labels=projpairs,frameon=False,ncol=2,fontsize=10)
+                ax.legend(handles=handles,labels=projpairs,frameon=False,ncol=2)
 
             if idOri == 0:
                 ax.set_ylabel('%s' % (areapair),c=clrs_areapairs[iap])
@@ -2471,7 +2501,7 @@ def plot_corr_center_tuning_projs_dori(binsdRF,bin_dist_count_oris,bin_dist_mean
 
                 handles.append(shaded_error(x=deltaoris,y=data_center[idtype,:,iap,ilp,ipp],yerror=data_error[idtype,:,iap,ilp,ipp],
                                 ax = ax,color=clrs_projpairs[ipp],label=projpair))
-            ax.legend(handles=handles,labels=projpairs,frameon=False,ncol=2,fontsize=8)
+            ax.legend(handles=handles,labels=projpairs,frameon=False,ncol=2)
 
             ax.set_xlim([-5,95])
             ax.set_xticks(deltaoris)
@@ -2674,7 +2704,7 @@ def plot_mean_corr_layers(binsdRF,bin_dist_count,bin_dist_mean,
         # except:
         #     print('curve_fit failed for %s' % (layerpair))
         #     continue
-    ax.legend(handles=handles,labels=arealayerpairs,frameon=False,bbox_to_anchor=(1.05, 1), loc='upper left',fontsize=7)
+    ax.legend(handles=handles,labels=arealayerpairs,frameon=False,bbox_to_anchor=(1.05, 1), loc='upper left')
     ax.set_xlim([0,xylim])
     ax.set_xlabel(u'Δ %s' % dim12label)   
     # ax.set_title('%s\n Joint' % (areapair),c=clrs_layerpairs[iap])
@@ -2721,7 +2751,7 @@ def plot_2D_mean_corr(bin_2d,bin_2d_count,bincenters_2d,areapairs=' ',layerpairs
             ax.set_ylim([-deglim,deglim])
             ax.set_ylabel(u'Δ deg Orthogonal')
             ax.set_xlabel(u'Δ deg Collinear')
-            circle=plt.Circle((0,0),centerthr[iap], color='g', fill=False,linestyle='--',linewidth=1)
+            circle=plt.Circle((0,0),centerthr[iap], color='g', fill=False,linestyle='--')
             ax.add_patch(circle)
             fig.colorbar(im, ax=ax,shrink=0.5)
 
@@ -2771,19 +2801,19 @@ def plot_2D_mean_corr_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs
             ax.pcolor(delta_az,delta_el,data,vmin=vmin,vmax=vmax,cmap=cmap)
             # ax.pcolor(delta_az,delta_el,data,vmin=np.nanpercentile(bin_2d,10),vmax=np.nanpercentile(bin_2d,95),cmap=cmap)
             ax.set_facecolor('grey')
-            ax.set_title('%s-%s deg' % (areapair, deltaori),c=clrs_areapairs[iap],fontsize=10)
+            ax.set_title('%s-%s deg' % (areapair, deltaori),c=clrs_areapairs[iap])
             ax.set_xlim([-deglim,deglim])
             ax.set_ylim([-deglim,deglim])
             ax.set_ylabel(u'Δ deg Orthogonal')
             ax.set_xlabel(u'Δ deg Collinear')
-            circle=plt.Circle((0,0),centerthr, color='white', fill=False,linestyle='--',linewidth=1)
+            circle=plt.Circle((0,0),centerthr, color='white', fill=False,linestyle='--')
             ax.add_patch(circle)
             
             basis = np.sqrt(centerthr**2/2)
-            ax.plot([basis,deglim],[basis,deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([-basis,-deglim],[-basis,-deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([-basis,-deglim],[basis,deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([basis,deglim],[-basis,-deglim],color='white',linestyle='--',linewidth=1)
+            ax.plot([basis,deglim],[basis,deglim],color='white',linestyle='--')
+            ax.plot([-basis,-deglim],[-basis,-deglim],color='white',linestyle='--')
+            ax.plot([-basis,-deglim],[basis,deglim],color='white',linestyle='--')
+            ax.plot([basis,deglim],[-basis,-deglim],color='white',linestyle='--')
 
     plt.tight_layout()
     return fig
@@ -2813,18 +2843,18 @@ def plot_2D_mean_corr_projs_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,are
 
             ax.pcolor(delta_az,delta_el,data,vmin=vmin,vmax=vmax,cmap=cmap)
             ax.set_facecolor('grey')
-            ax.set_title('%s-%s deg' % (projpair, deltaori),c=clrs_projpairs[ipp],fontsize=10)
+            ax.set_title('%s-%s deg' % (projpair, deltaori),c=clrs_projpairs[ipp])
             ax.set_xlim([-deglim,deglim])
             ax.set_ylim([-deglim,deglim])
             ax.set_ylabel(u'Δ deg Orthogonal')
             ax.set_xlabel(u'Δ deg Collinear')
-            circle=plt.Circle((0,0),centerthr, color='white', fill=False,linestyle='--',linewidth=1)
+            circle=plt.Circle((0,0),centerthr, color='white', fill=False,linestyle='--')
             ax.add_patch(circle)
             basis = np.sqrt(centerthr**2/2)
-            ax.plot([basis,deglim],[basis,deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([-basis,-deglim],[-basis,-deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([-basis,-deglim],[basis,deglim],color='white',linestyle='--',linewidth=1)
-            ax.plot([basis,deglim],[-basis,-deglim],color='white',linestyle='--',linewidth=1)
+            ax.plot([basis,deglim],[basis,deglim],color='white',linestyle='--')
+            ax.plot([-basis,-deglim],[-basis,-deglim],color='white',linestyle='--')
+            ax.plot([-basis,-deglim],[basis,deglim],color='white',linestyle='--')
+            ax.plot([basis,deglim],[-basis,-deglim],color='white',linestyle='--')
 
     plt.tight_layout()
     return fig
@@ -2951,12 +2981,12 @@ def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         # ax.set_ylim([-0.5,0.5])
         # ax.set_ylim([-0.25,0.25])
         # ax.set_xticks(deltaoris[::2])
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
+        ax.axhline(0,linestyle='--',color='k')
         # l = ax.legend(frameon=False,loc='lower right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
-        l = ax.legend(frameon=False,loc='upper right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
+        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
         for i,text in enumerate(l.get_texts()):
             text.set_color(ax.lines[i].get_color())
-        ax.set_title(areapair,fontsize=11,color=clrs_areapairs[iap])
+        ax.set_title(areapair,color=clrs_areapairs[iap])
         plt.tight_layout()
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -2980,12 +3010,12 @@ def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         # ax.set_ylim([-0.5,0.5])
         # ax.set_ylim([-0.25,0.25])
         # ax.set_xticks(deltaoris[::2])
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
+        ax.axhline(0,linestyle='--',color='k')
         # l = ax.legend(frameon=False,loc='lower right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
-        l = ax.legend(frameon=False,loc='upper right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
+        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
         for i,text in enumerate(l.get_texts()):
             text.set_color(ax.lines[i].get_color())
-        ax.set_title(areapair,fontsize=11,color=clrs_areapairs[iap])
+        ax.set_title(areapair,color=clrs_areapairs[iap])
         plt.tight_layout()     
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -3027,11 +3057,11 @@ def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
         ax.set_ylim([-.3,.3])
         # ax.set_ylim([-0.5,0.5])
         # ax.set_xticks(deltaoris[::2])
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
-        l = ax.legend(frameon=False,loc='upper right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
+        ax.axhline(0,linestyle='--',color='k')
+        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
         for i,text in enumerate(l.get_texts()):
             text.set_color(ax.lines[i].get_color())
-        ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
+        ax.set_title(projpair,color=clrs_projpairs[ipp])
         plt.tight_layout()
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -3085,11 +3115,11 @@ def plot_rai_deltaori_projs_ses(rai_mean,rai_pos,rai_neg,deltaoris,projpairs):
         ax.set_ylim([-.3,.3])
         # ax.set_ylim([-0.5,0.5])
         # ax.set_xticks(deltaoris[::2])
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
-        l = ax.legend(frameon=False,loc='upper right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
+        ax.axhline(0,linestyle='--',color='k')
+        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
         for i,text in enumerate(l.get_texts()):
             text.set_color(ax.lines[i].get_color())
-        ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
+        ax.set_title(projpair,color=clrs_projpairs[ipp])
         plt.tight_layout()
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -3112,11 +3142,11 @@ def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
         # ax.set_ylim([-1,1])
         ax.set_ylim([-0.5,0.5])
         # ax.set_xticks(deltaoris[::2])
-        ax.axhline(0,linestyle='--',color='k',linewidth=1)
-        l = ax.legend(frameon=False,loc='upper right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
+        ax.axhline(0,linestyle='--',color='k')
+        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
         for i,text in enumerate(l.get_texts()):
             text.set_color(ax.lines[i].get_color())
-        ax.set_title(projpair,fontsize=11,color=clrs_projpairs[ipp])
+        ax.set_title(projpair,color=clrs_projpairs[ipp])
         plt.tight_layout()
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -3210,7 +3240,7 @@ def plot_1D_corr_areas(binmean,bincounts,bincenters,areapairs=' ',layerpairs=' '
             labels.append(f'{areapair}')           
             try:
                 popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[0.2, 4, 0.11],bounds=(-5, 5))
-                ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit',linewidth=1)
+                ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_areapairs[iap],label=f'{areapair} fit')
             except:
                 print('curve_fit failed for %s' % (areapair))
                 continue
@@ -3225,7 +3255,7 @@ def plot_1D_corr_areas(binmean,bincounts,bincenters,areapairs=' ',layerpairs=' '
     ax.set_yticks(ticks=[yl[0],(yl[0]+yl[1])/2,yl[1]])
     ax.set_xlabel(u'Δ RF')
     ax.set_ylabel(u'Correlation')
-    ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,fontsize=7,ncol=2)
+    ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,ncol=2)
     sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()
     return fig
@@ -3284,7 +3314,7 @@ def plot_1D_corr_areas_projs(binmean,bincounts,bincenters,
                 labels.append(f'{areapair}\n{projpair}')
                 try:
                     popt, pcov = curve_fit(lambda x,a,b,c: a * np.exp(-b * x) + c, xdata, ydata, p0=[0.2, 4, 0.11],bounds=(-5, 5))
-                    ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_projpairs[ipp],label=f'{areapair} fit',linewidth=1)
+                    ax.plot(xdata, popt[0] * np.exp(-popt[1] * xdata) + popt[2],linestyle='--',color=clrs_projpairs[ipp],label=f'{areapair} fit')
                 except:
                     print('curve_fit failed for %s, %s' % (areapair,projpair))
                     continue
@@ -3300,7 +3330,7 @@ def plot_1D_corr_areas_projs(binmean,bincounts,bincenters,
 
         ax.set_xlabel(u'Δ RF')
         ax.set_ylabel(u'Correlation')
-        ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,fontsize=7,ncol=2)
+        ax.legend(handles=handles,labels=labels,loc='lower right',frameon=False,ncol=2)
         ax.set_title('%s' % (areapair),c=clrs_areapairs[iap])
     sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()
@@ -3338,7 +3368,7 @@ def plot_corr_angular_tuning(sessions,bin_angle_data,bin_angle_count,
                 ax.set_xticks(np.arange(0,2*np.pi,step = np.deg2rad(45)),labels=np.arange(0,360,step = 45))
                 ax.set_xlabel(u'Angle (deg)')
                 ax.set_ylabel(u'Correlation')
-                ax.legend(handles=handles,labels=projpairs,frameon=False,fontsize=8,loc='upper right')
+                ax.legend(handles=handles,labels=projpairs,frameon=False,loc='upper right')
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
@@ -3381,7 +3411,7 @@ def plot_corr_angular_tuning_dori(bin_angle_oris,bin_angle_count_oris,
                 ax.set_ylabel('')
 
             ax.set_xlim([0,deglim])
-            ax.set_xticks(np.arange(0,2*np.pi,step = np.deg2rad(tickstep)),labels=np.arange(0,360,step = tickstep),fontsize=7)
+            ax.set_xticks(np.arange(0,2*np.pi,step = np.deg2rad(tickstep)),labels=np.arange(0,360,step = tickstep))
             if idOri==np.floor(len(deltaoris)/2) and iap==len(areapairs):
                 ax.set_xlabel(u'Angular surround bin (\N{DEGREE SIGN})')
             # if iap==len(areapairs):
@@ -3423,7 +3453,7 @@ def plot_corr_angular_tuning_projs_dori(bin_angle_oris,bin_angle_count_oris,
                 ax.set_ylabel('')
             # ax.set_ylim([])
             ax.set_xlim([0,deglim])
-            ax.set_xticks(np.arange(0,2*np.pi,step = np.deg2rad(tickstep)),labels=np.arange(0,360,step = tickstep),fontsize=7)
+            ax.set_xticks(np.arange(0,2*np.pi,step = np.deg2rad(tickstep)),labels=np.arange(0,360,step = tickstep))
             if idOri==np.floor(len(deltaoris)/2) and iap==len(areapairs):
                 ax.set_xlabel(u'Angular surround bin (\N{DEGREE SIGN})')
     ax.set_ylim(np.nanpercentile(bin_angle_oris,[2,99]))
@@ -3458,7 +3488,7 @@ def plot_center_surround_corr_areas(binmean,bincenters,centerthr=15,areapairs=' 
         data[2,iap,ilp,ipp]    = np.clip(data[2,iap,ilp,ipp],a_min=-1,a_max=3)
 
         ax.plot(np.array([1,2])+iap*0.15, [data[0,iap,ilp,ipp],data[1,iap,ilp,ipp]],
-                                color=clrs_areapairs[iap],linewidth=1,alpha=0.5)
+                                color=clrs_areapairs[iap],alpha=0.5)
         
         # bindata_co = binned_statistic(x=rfdata,
         #                                 values= countdata,
@@ -3491,7 +3521,7 @@ def plot_center_surround_corr_areas(binmean,bincenters,centerthr=15,areapairs=' 
     ax.set_xticks([1,2])
     ax.set_xticklabels(['Center','Surround'])
     ax.set_aspect('auto')
-    ax.tick_params(axis='both', which='major', labelsize=8)
+    ax.tick_params(axis='both', which='major')
 
     ax = axes[1]
     for iap,areapair in enumerate(areapairs):
@@ -3504,7 +3534,7 @@ def plot_center_surround_corr_areas(binmean,bincenters,centerthr=15,areapairs=' 
     ax.set_xticklabels(areapairs)
     ax.set_title('')
     ax.set_aspect('auto')
-    ax.tick_params(axis='both', which='major', labelsize=8)
+    ax.tick_params(axis='both', which='major')
     ax.axhline(1,linestyle='--',color='k')
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -3538,7 +3568,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
             data[2,iap,ilp,ipp]    = np.clip(data[2,iap,ilp,ipp],a_min=-1,a_max=3)
 
             ax.plot(np.array([1,2])+ipp*0.15, [data[0,iap,ilp,ipp],data[1,iap,ilp,ipp]],
-                                    color=clrs_projpairs[ipp],linewidth=1,alpha=0.5)
+                                    color=clrs_projpairs[ipp],alpha=0.5)
             
             data_ci[0,iap,ilp,ipp,:]  = stats.bootstrap((centerdata,),np.nanmean,n_resamples=1000,confidence_level=0.99).confidence_interval[:2]
             data_ci[1,iap,ilp,ipp,:]  = stats.bootstrap((surrounddata,),np.nanmean,n_resamples=1000,confidence_level=0.99).confidence_interval[:2]
@@ -3584,7 +3614,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
         ax.set_xticks([1,2])
         ax.set_xticklabels(['Center','Surround'])
         ax.set_aspect('auto')
-        ax.tick_params(axis='both', which='major', labelsize=8)
+        ax.tick_params(axis='both', which='major')
 
         for iap,areapair in enumerate(areapairs):
             ax = axes[iap,1]
@@ -3602,7 +3632,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
             ax.set_xticklabels(projpairs)
             ax.set_title('')
             ax.set_aspect('auto')
-            ax.tick_params(axis='both', which='major', labelsize=8)
+            ax.tick_params(axis='both', which='major')
             ax.axhline(1,linestyle='--',color='k')
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -3967,9 +3997,9 @@ def plot_1D_fraccorr(bincounts,binpos,binneg,bincenters_rf,normalize_rf=True,min
                 # ax.plot(bincenters_rf,data_pos[:,iap,ilp,ipp],color='r')
                 # ax.plot(bincenters_rf,-data_neg[:,iap,ilp,ipp],color='b')
 
-                ax.axhline(1,color='k',lw=1,ls=':')
+                ax.axhline(1,color='k',ls=':')
                 # ax.axhline(-1,color='k',lw=1,ls=':')
-                ax.axhline(0,color='k',lw=1,ls='-')
+                ax.axhline(0,color='k',ls='-')
                 # ax.set_title('%s\n%s' % (areapair, projpair),c=clrs_areapairs[iap])
                 ax.set_title('%s\n%s *%dK pairs' % (areapair, projpair,np.sum(bincounts[:,iap,ilp,ipp]/1000)),c=clrs_areapairs[iap])
                 
@@ -4215,7 +4245,7 @@ def plot_noise_corr_deltaori(ses):
     plt.xlabel('Delta Pref. Ori')
     plt.ylabel('NoiseCorrelation')
             
-    plt.legend(tuning_perc_labels[1:],fontsize=9,loc='best')
+    plt.legend(tuning_perc_labels[1:],loc='best')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig

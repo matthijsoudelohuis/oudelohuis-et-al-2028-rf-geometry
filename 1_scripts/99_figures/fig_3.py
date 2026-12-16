@@ -1,11 +1,6 @@
 """
-Main Figure 3: tuning-dependent RF geometry within area: 2D delta RF maps rotated to the preferred
-orientation, collinear surround for co-tuned pairs (SP and GR), RAI and CSI per delta ori.
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Main Figure 3 (tuning-dependent RF geometry within area: rotated delta RF maps, collinear surround, RAI
+and CSI per delta ori) from panel PDFs in 2_pipeline/<script>/out. Panel files marked TODO are placeholders.
 """
 
 #%%

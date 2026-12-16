@@ -1,11 +1,6 @@
 """
-Supplementary Figure 3: validation of the rotated delta RF maps: synthetic data with known collinear
-structure, shuffled preferred orientations (null maps), per-session maps and error bars across sessions.
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Supplementary Figure 3 (validation of the rotated delta RF maps) from panel PDFs in
+2_pipeline/<script>/out. Panel files marked TODO are placeholders.
 """
 
 #%%

@@ -1,12 +1,6 @@
 """
-Main Figure 5: laminar and projection-specific interareal motifs (V1 L2/3 feedforward, PM L2/3 and L5
-feedback) and the multivariate view: matched-RF communication and the covariance dimensions carrying the
-collinear structure; summary of motifs.
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Main Figure 5 (laminar and projection-specific interareal motifs and the multivariate view) from panel
+PDFs in 2_pipeline/<script>/out. Panel files marked TODO are placeholders.
 """
 
 #%%

@@ -58,7 +58,7 @@ def plot_rf_plane(celldata,r2_thr=0,rf_type='Fneu'):
                 axes[i,j].set_yticks([])
                 axes[i,j].set_xlim([0,512])
                 axes[i,j].set_ylim([0,512])
-                axes[i,j].set_title(areas[j] + ' - ' + vars[i],fontsize=15)
+                axes[i,j].set_title(areas[j] + ' - ' + vars[i])
                 axes[i,j].set_facecolor("black")
                 axes[i,j].invert_yaxis()
 
@@ -315,10 +315,10 @@ def scatter_dXY_dRF(ses,areapairs):
         slope, intercept = np.polyfit(xdata, ydata, 1)
         regression_line = slope * xdata + intercept
         # Plot the regression line
-        ax.plot(xdata, regression_line, color='blue', linewidth=2, label='Fit',linestyle='-')
+        ax.plot(xdata, regression_line, color='blue', label='Fit',linestyle='-')
         # Add text with regression coefficients
         ax.text(0.05, 0.95, f'Slope: {slope:.2f} (deg/um) \nIntercept: {intercept:.2f}',
-                transform=ax.transAxes, fontsize=8, verticalalignment='top',
+                transform=ax.transAxes, verticalalignment='top',
                 bbox=dict(boxstyle='round', facecolor='wheat', alpha=0.5))
 
         ax.set_title(areapair,color=clrs_areapairs[iap])
@@ -327,7 +327,7 @@ def scatter_dXY_dRF(ses,areapairs):
         ax.set_xlim([0,650])
         ax.set_ylim([0,140])
         ax.set_aspect('auto')
-        ax.tick_params(axis='both', which='major', labelsize=8)
+        ax.tick_params(axis='both', which='major')
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     return fig
@@ -365,7 +365,7 @@ def plot_delta_rf_projections(sessions,areapairs,projpairs,filter_near=False):
                 if ipp1 < ipp2:
                     pval = ttest_rel(data[:,iap,ipp1],data[:,iap,ipp2],nan_policy='omit')[1]
                     axes[1,iap].text(ipp1+0.5,np.nanmean(data[:,iap,:])+5,'{:.3f}'.format(pval),ha='center')
-        axes[1,iap].plot(np.nanmean(data[:,iap,:],axis=0),color='k',linewidth=2)
+        axes[1,iap].plot(np.nanmean(data[:,iap,:],axis=0),color='k')
         axes[1,iap].set_ylim([0,60])
         axes[1,iap].set_ylabel('RF distance (deg)')
         # for ipp,projpair in enumerate(projpairs):

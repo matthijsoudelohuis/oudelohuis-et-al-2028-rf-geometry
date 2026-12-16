@@ -1,32 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2022-2026, Champalimaud Center, Lisbon
+Statistics of pairwise correlations per area, layer and projection pair across GR, GN and IM sessions:
+distributions, mean, mean absolute and positive/negative correlations, fraction of significantly correlated pairs,
+and mean vs standard deviation, with error bars across sessions. Includes an example correlation matrix of the
+session with the largest effect.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from tqdm import tqdm
-from scipy.signal import detrend
 from statannotations.Annotator import Annotator
-from scipy.optimize import curve_fit
 
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
 from rfgeometry.utils.layer_lib import assign_layer
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.plot_lib import shaded_error,my_ceil,my_floor
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper
-from rfgeometry.utils.explorefigs import plot_excerpt
-from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
 
 from rfgeometry.paths import pipeline_dir
@@ -249,9 +243,9 @@ for iarea,area in enumerate(['V1','PM']):
         ax.scatter(np.arange(3),df.mean(axis=0),marker='o',s=15,color='k')
         ax.plot(np.arange(3),df.mean(axis=0),linestyle='-',color='k')
         sns.stripplot(ax=ax,data=df,color='grey',size=3,palette=clrs_projpairs,jitter=0.15)
-        ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+        ax.set_xticklabels(labels=df.columns,rotation=90)
         annotator = Annotator(ax, statpairs_areas[iarea], data=df,order=list(df.columns))
-        annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=-0.5,fontsize=7,	
+        annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=-0.5,	
                             line_width=1,comparisons_correction='Benjamini-Hochberg',verbose=0,
                             correction_format='replace')
         annotator.apply_and_annotate()
@@ -259,7 +253,7 @@ for iarea,area in enumerate(['V1','PM']):
         # ax.set_title('%s' % '_'.join(protocols),fontsize=12)
         ax.set_ylim([my_floor(df.min(axis=None)*0.9,3),my_ceil(df.max(axis=None)*1.1,3)])
         # ax.set_ylim([0,my_ceil(df.max(axis=None)*1.2,2)])
-    ax.set_title('%s' % (area),fontsize=12)
+    ax.set_title('%s' % (area))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_WithinArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
@@ -298,14 +292,14 @@ if df.any(axis=None):
     ax.scatter(np.arange(4),df.mean(axis=0),marker='o',s=15,color='k')
     ax.plot(np.arange(4),df.mean(axis=0),linestyle='-',color='k')
     sns.stripplot(ax=ax,data=df,color='grey',size=3,palette=clrs_projpairs)
-    ax.set_xticklabels(labels=df.columns,rotation=60,fontsize=8)
+    ax.set_xticklabels(labels=df.columns,rotation=60)
     annotator = Annotator(ax, statpairs, data=df,order=list(df.columns))
-    annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=3,fontsize=8,	
+    annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=3,	
                         line_width=1,comparisons_correction='Benjamini-Hochberg',verbose=False,
                         correction_format='replace')
     annotator.apply_and_annotate()
     ax.set_ylabel('Correlation')
-    ax.set_title('%s' % '_'.join(protocols),fontsize=12)
+    ax.set_title('%s' % '_'.join(protocols))
     ax.set_ylim([my_floor(df.min(axis=None)*0.95,3),my_ceil(df.max(axis=None)*1.4,2)])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
@@ -333,16 +327,16 @@ for isign,sign in enumerate(['pos','neg']):
         ax.scatter(np.arange(4),df.mean(axis=0),marker='o',s=15,color='k')
         ax.plot(np.arange(4),df.mean(axis=0),linestyle='-',color='k')
         sns.stripplot(ax=ax,data=df,color='grey',size=3,palette=clrs_projpairs,jitter=0.15)
-        ax.set_xticklabels(labels=df.columns,rotation=60,fontsize=8)
+        ax.set_xticklabels(labels=df.columns,rotation=60)
         annotator = Annotator(ax, statpairs, data=df,order=list(df.columns))
-        annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=2,fontsize=8,	
+        annotator.configure(test='Wilcoxon', text_format='star', loc='inside',line_height=0,text_offset=2,	
                             line_width=1,verbose=True,
                             correction_format='replace')
         annotator.apply_and_annotate()
         ax.set_ylabel('Frac. correlated pairs')
         # ax.set_title('%s' % '_'.join(protocols),fontsize=12)
         ax.set_ylim([my_floor(df.min(axis=None)*0.9,1),my_ceil(df.max(axis=None)*1.4,1)])
-    ax.set_title('%s' % (sign),fontsize=12)
+    ax.set_title('%s' % (sign))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_PosNeg_InterArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
@@ -388,13 +382,13 @@ fig,ax = plt.subplots(figsize=panel_figsize())
 pcm = ax.imshow(data,cmap='bwr',clim=(-my_ceil(np.nanpercentile(data,95),2),my_ceil(np.nanpercentile(data,95),2)))
 # pcm = ax.imshow(data,cmap='bwr',clim=(-my_ceil(np.nanpercentile(data,95),2),my_ceil(np.nanpercentile(data,95),2)))
 for al in arealabels:
-    ax.axhline(y=np.where(sortlabels==al)[0][0],color='k',linestyle='-',linewidth=0.5)
-    ax.axvline(x=np.where(sortlabels==al)[0][0],color='k',linestyle='-',linewidth=0.5)
+    ax.axhline(y=np.where(sortlabels==al)[0][0],color='k',linestyle='-')
+    ax.axvline(x=np.where(sortlabels==al)[0][0],color='k',linestyle='-')
 ax.set_xticks([]); ax.set_yticks([])
 # fig.colorbar(pcm, ax=ax)
 
 cb = fig.colorbar(pcm, ax=ax,shrink=0.3)
-cb.set_label('Correlation',fontsize=10,loc='center')
+cb.set_label('Correlation',loc='center')
 cb.set_ticks([cb.vmin,0,cb.vmax])
 my_savefig(fig,os.path.join(savedir,'CorrMat'),'CorrMat_%s_%s' % (corr_type, sessions[sesidx].sessiondata['session_id'][0]))
 
@@ -467,7 +461,7 @@ for corr_type in ['noise_corr']:
 
         handles = []
         for ipp,projpair in enumerate(projpairs): #show for each projection identity pair:
-            ax0.plot(bincenters,np.squeeze(histmean[:,0,0,ipp]),color=clrs_projpairs[ipp],linewidth=0.3)
+            ax0.plot(bincenters,np.squeeze(histmean[:,0,0,ipp]),color=clrs_projpairs[ipp])
             # handles.append(shaded_error(x=bincenters,y=np.squeeze(histmean[:,0,0,ipp]),
                             # yerror=np.squeeze(histerror[:,0,0,ipp]),ax=ax0,color=clrs_projpairs[ipp]))
             # for ises in range(len(ses)):
@@ -488,16 +482,16 @@ for corr_type in ['noise_corr']:
 
         ax0.set_xlabel('Correlation')
         ax0.set_ylabel('Cumulative Fraction')
-        ax0.legend(handles=handles,labels=areaprojpairs,frameon=False,loc='upper left',fontsize=8)
+        ax0.legend(handles=handles,labels=areaprojpairs,frameon=False,loc='upper left')
         ax0.set_xlim([-0.25,0.35])
         ax0.set_xlim([-0.15,0.25])
         ax0.set_xlim([-0.1,0.20])
         if zscoreflag:
             ax0.set_xlim([-2,2])
-        ax0.axvline(0,linewidth=0.5,linestyle=':',color='k') #add line at zero for ref
+        ax0.axvline(0,linestyle=':',color='k') #add line at zero for ref
         ax0.set_ylim([0,1])
         # ax0.set_ylim([0,0.15])
-        ax0.set_title('%s %s' % (areapair,corr_type),fontsize=12)
+        ax0.set_title('%s %s' % (areapair,corr_type))
 
         #  Now show a heatmap of the meancorr data averaged over sessions (first dimension). 
         #  Between each projpair a paired t-test is done of the mean across sesssions and if significant a line is 
@@ -530,9 +524,9 @@ for corr_type in ['noise_corr']:
             # pval = stats.wilcoxon(data1[~np.isnan(data1) & ~np.isnan(data2)],data2[~np.isnan(data1) & ~np.isnan(data2)])[1]
             # pval = pval * 3 #bonferroni correction
             if pval<0.05:
-                ax1.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-',linewidth=1)
+                ax1.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-')
                 ax1.text(np.mean([xlocs[ix],xlocs[iy]])-0.15,np.mean([ylocs[ix],ylocs[iy]]),get_sig_asterisks(pval),
-                                    weight='bold',fontsize=10) #
+                                    weight='bold') #
 
         # Now the same but for the std of the pairwise correlations:
         data        = np.squeeze(np.nanmean(varcorr[:,0,:,:],axis=0))
@@ -553,9 +547,9 @@ for corr_type in ['noise_corr']:
             # pval = stats.wilcoxon(data1[~np.isnan(data1) & ~np.isnan(data2)],data2[~np.isnan(data1) & ~np.isnan(data2)])[1]
             # pval = pval * 6 #bonferroni correction
             if pval<0.05:
-                ax2.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-',linewidth=1)
+                ax2.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-')
                 ax2.text(np.mean([xlocs[ix],xlocs[iy]])-0.15,np.mean([ylocs[ix],ylocs[iy]]),get_sig_asterisks(pval),
-                                    weight='bold',fontsize=10) #
+                                    weight='bold') #
         
         # plt.suptitle('%s %s' % (areapair,corr_type),fontsize=12)
         plt.tight_layout()
@@ -626,13 +620,13 @@ for corr_type in ['noise_corr']:
 
         ax0.set_xlabel('Correlation')
         ax0.set_ylabel('Cumulative Fraction')
-        ax0.legend(handles=handles,labels=arealayerpairs,frameon=False,loc='upper left',fontsize=8)
+        ax0.legend(handles=handles,labels=arealayerpairs,frameon=False,loc='upper left')
         ax0.set_xlim([-0.25,0.35])
         if zscoreflag:
             ax0.set_xlim([-2,2])
-        ax0.axvline(0,linewidth=0.5,linestyle=':',color='k') #add line at zero for ref
+        ax0.axvline(0,linestyle=':',color='k') #add line at zero for ref
         ax0.set_ylim([0,1])
-        ax0.set_title('%s %s' % (areapair,corr_type),fontsize=12)
+        ax0.set_title('%s %s' % (areapair,corr_type))
 
         #  Now show a heatmap of the meancorr data averaged over sessions (first dimension). 
         #  Between each layerpair a paired t-test is done of the mean across sesssions and if significant a line is 
@@ -665,9 +659,9 @@ for corr_type in ['noise_corr']:
             pval = stats.ttest_rel(data1[~np.isnan(data1) & ~np.isnan(data2)],data2[~np.isnan(data1) & ~np.isnan(data2)])[1]
             # pval = pval * 3 #bonferroni correction
             if pval<0.05:
-                ax1.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-',linewidth=1)
+                ax1.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-')
                 ax1.text(np.mean([xlocs[ix],xlocs[iy]])-0.15,np.mean([ylocs[ix],ylocs[iy]]),get_sig_asterisks(pval),
-                                    weight='bold',fontsize=10) #
+                                    weight='bold') #
 
         # Now the same but for the std of the pairwise correlations:
         data        = np.squeeze(np.nanmean(varcorr[:,0,:,0],axis=0))
@@ -687,9 +681,9 @@ for corr_type in ['noise_corr']:
             pval = stats.ttest_rel(data1[~np.isnan(data1) & ~np.isnan(data2)],data2[~np.isnan(data1) & ~np.isnan(data2)])[1]
             # pval = pval * 6 #bonferroni correction
             if pval<0.05:
-                ax2.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-',linewidth=1)
+                ax2.plot([xlocs[ix],xlocs[iy]],[ylocs[ix],ylocs[iy]],'k-')
                 ax2.text(np.mean([xlocs[ix],xlocs[iy]])-0.15,np.mean([ylocs[ix],ylocs[iy]]),get_sig_asterisks(pval),
-                                    weight='bold',fontsize=10) #
+                                    weight='bold') #
         
         # plt.suptitle('%s %s' % (areapair,corr_type),fontsize=12)
         plt.tight_layout()
@@ -766,15 +760,15 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
     ax                  = axes
     if df.any(axis=None):
         sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
-        ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+        ax.set_xticklabels(labels=df.columns,rotation=90)
         annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
         annotator.configure(test='t-test_paired', text_format='star', loc='inside',line_height=0,line_offset_to_group=-5,text_offset=0, 
                             line_width=1,comparisons_correction='Benjamini-Hochberg',verbose=False,
                             correction_format='replace')
         annotator.apply_and_annotate()
         ax.set_ylabel('Abs. correlation')
-        ax.set_title('%s' % '_'.join(protocols),fontsize=12)
-    plt.suptitle('%s' % (corr_type),fontsize=12)
+        ax.set_title('%s' % '_'.join(protocols))
+    plt.suptitle('%s' % (corr_type))
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_sigOnly_dF_stationary_Labeling_Areas_%s_%s' % ('_'.join(protocols),corr_type) + '.png'), format = 'png')
@@ -804,20 +798,20 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
         if df.any(axis=None):
             sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
             if isign==1:
-                ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+                ax.set_xticklabels(labels=df.columns,rotation=90)
             else: ax.set_xticks([])
             if isign==1: 
                 ax.invert_yaxis()
             annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
             annotator.configure(test='t-test_paired', text_format='star', loc='inside',line_height=0,line_offset_to_group=0.05,text_offset=0, 
-                                line_width=0.5,comparisons_correction='Benjamini-Hochberg',verbose=False,fontsize=7,
+                                line_width=0.5,comparisons_correction='Benjamini-Hochberg',verbose=False,
                                 correction_format='replace')
             annotator.apply_and_annotate()
             if isign==1:
                 ax.invert_yaxis()
             ax.set_ylabel('%s correlation' % sign)
-            ax.set_title('%s' % '_'.join(protocols),fontsize=12)
-    plt.suptitle('%s' % (corr_type),fontsize=12)
+            ax.set_title('%s' % '_'.join(protocols))
+    plt.suptitle('%s' % (corr_type))
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
 
@@ -842,7 +836,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
         
         if df.any(axis=None):
             sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
-            ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+            ax.set_xticklabels(labels=df.columns,rotation=90)
             annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
             annotator.configure(test='t-test_paired', text_format='star', loc='inside',line_height=0,line_offset_to_group=-5,text_offset=0, 
                                 line_width=1,comparisons_correction='Benjamini-Hochberg',verbose=False,
@@ -850,8 +844,8 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
                                 correction_format='replace')
             annotator.apply_and_annotate()
             ax.set_ylabel('Correlation')
-            ax.set_title('%s' %(prot),fontsize=12)
-    plt.suptitle('%s' % (corr_type),fontsize=12)
+            ax.set_title('%s' %(prot))
+    plt.suptitle('%s' % (corr_type))
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','AbsCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
@@ -878,20 +872,20 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
             if df.any(axis=None):
                 sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
                 if isign==1:
-                    ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+                    ax.set_xticklabels(labels=df.columns,rotation=90)
                 else: ax.set_xticks([])
                 if isign==1: 
                     ax.invert_yaxis()
                 annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
                 annotator.configure(test='t-test_paired', text_format='star', loc='inside',line_height=0,line_offset_to_group=0.05,text_offset=0, 
-                                    line_width=0.5,comparisons_correction='Benjamini-Hochberg',verbose=False,fontsize=7,
+                                    line_width=0.5,comparisons_correction='Benjamini-Hochberg',verbose=False,
                                     correction_format='replace')
                 annotator.apply_and_annotate()
                 if isign==1:
                     ax.invert_yaxis()
                 ax.set_ylabel('%s correlation' % sign)
-                ax.set_title('%s' %(prot),fontsize=12)
-    plt.suptitle('%s' % (corr_type),fontsize=12)
+                ax.set_title('%s' %(prot))
+    plt.suptitle('%s' % (corr_type))
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
@@ -916,7 +910,7 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
             if df.any(axis=None):
                 sns.barplot(ax=ax,data=df,estimator="mean",errorbar='se',palette=clrs_area_labelpairs)#,labels=legendlabels_upper_tri)
                 if isign==1:
-                    ax.set_xticklabels(labels=df.columns,rotation=90,fontsize=8)
+                    ax.set_xticklabels(labels=df.columns,rotation=90)
                 else: ax.set_xticks([])
 
                 annotator = Annotator(ax, pairs, data=df,order=list(df.columns))
@@ -925,12 +919,11 @@ for corr_type in ['trace_corr','sig_corr','noise_corr']:
                                     correction_format='replace')
                 annotator.apply_and_annotate()
                 ax.set_ylabel('Fraction of %s correlated units' % sign)
-                ax.set_title('%s' %(prot),fontsize=12)
+                ax.set_title('%s' %(prot))
             # ax.set_ylim([0,1])
-    plt.suptitle('%s' % (corr_type),fontsize=12)
+    plt.suptitle('%s' % (corr_type))
     sns.despine(fig=fig,top=True,right=True,offset=3)
     plt.tight_layout()
     # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.png'), format = 'png')
     # fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_dF_Labeling_Areas_perProtocol_%s' % corr_type + '.pdf'), format = 'pdf')
-    my_savefig(fig,os.path.join(savedir,'MeanCorr'),'FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type)
     my_savefig(fig,os.path.join(savedir,'MeanCorr'),'FracCorr_dF_stationary_Labeling_Areas_perProtocol_%s' % corr_type)

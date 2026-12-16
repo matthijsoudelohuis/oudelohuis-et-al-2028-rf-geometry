@@ -1,30 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Compares receptive fields estimated from natural images (response-triggered average, digital-twin model) with those
+from sparse-noise mapping in the same neurons, and shows the resulting retinotopic maps and RF locations on the
+screen.
 """
 
 #%% Imports
 # Import general libs
-import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn import preprocessing
 
 # os.chdir('../')  # set working directory to the root of the git repo
 
 # Import personal lib funcs
 from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.plot_lib import *  # get all the fixed color schemes
-from rfgeometry.utils.imagelib import load_natural_images
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.rf_lib import *
 
 from rfgeometry.paths import pipeline_dir
-from rfgeometry.utils.params import params
 savedir = pipeline_dir('08g_rf_match_IM_RF','out')
 
 # %% Load IM session with receptive field mapping ################################################
@@ -92,9 +87,9 @@ for iarea,area in enumerate(areas):
         y           = sessions[0].celldata['rf_' + spat_dim + '_' + rf_type_twin][idx]
 
         sns.scatterplot(ax=axes[iarea,ispat_dim],x=x,y=y,s=7,c=clrs_areas[iarea],alpha=0.5)
-        axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim,fontsize=12)
-        axes[iarea,ispat_dim].set_xlabel('Sparse Noise (deg)',fontsize=9)
-        axes[iarea,ispat_dim].set_ylabel('Dig. Twin Model',fontsize=9)
+        axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim)
+        axes[iarea,ispat_dim].set_xlabel('Sparse Noise (deg)')
+        axes[iarea,ispat_dim].set_ylabel('Dig. Twin Model')
         if spat_dim == 'az':
             axes[iarea,ispat_dim].set_xlim([0,135])
             axes[iarea,ispat_dim].set_ylim([0,135])
@@ -145,10 +140,10 @@ for iarea,area in enumerate(areas):
         y = sessions[0].celldata['rf_' + spat_dim + '_F'][idx]
         sns.scatterplot(ax=axes[iarea,ispat_dim],x=x,y=y,s=5,c=clrs_areas[iarea],alpha=0.5)
         #plot diagonal line
-        axes[iarea,ispat_dim].plot([-180, 180], [-180, 180], color='black',linewidth=0.5)
-        axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim,fontsize=15)
-        axes[iarea,ispat_dim].set_xlabel('Sparse Noise (deg)',fontsize=9)
-        axes[iarea,ispat_dim].set_ylabel('Linear Model IM (deg)',fontsize=9)
+        axes[iarea,ispat_dim].plot([-180, 180], [-180, 180], color='black')
+        axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim)
+        axes[iarea,ispat_dim].set_xlabel('Sparse Noise (deg)')
+        axes[iarea,ispat_dim].set_ylabel('Linear Model IM (deg)')
         if spat_dim == 'az':
             axes[iarea,ispat_dim].set_xlim([-135,135])
             axes[iarea,ispat_dim].set_ylim([-135,135])

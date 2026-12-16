@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-This script runs the labeling pipeline of tdTomato expressing cells:
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Runs receptive field mapping (sparse noise, RF protocol) for the selected animals and sessions with
+rfgeometry.preprocessing.locate_rf. Set animal ids and dates at the top; an empty list processes all animals with
+RF sessions.
 """
 
 import os
 from rfgeometry.loaddata.get_data_folder import *
 
-from labeling.tdTom_labeling_cellpose import gen_red_images,proc_labeling_session
-from rfgeometry.loaddata.get_data_folder import get_rawdata_drive
-from rfgeometry.preprocessing.locate_rf import locate_rf_session, preprocess_smoothRF
+from rfgeometry.preprocessing.locate_rf import locate_rf_session
 
 # animal_ids          = ['LPE12223'] #If empty than all animals in folder will be processed
 # animal_ids          = ['LPE12013'] #If empty than all animals in folder will be processed

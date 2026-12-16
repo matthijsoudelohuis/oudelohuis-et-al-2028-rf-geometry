@@ -1,11 +1,7 @@
 """
-Main Figure 4: across-area (V1-PM) geometry: correlations depend on the RF offset relative to the preferred
-orientation; consistency across animals, per orientation and for running vs stationary (analysis_plan.md, key checks).
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Main Figure 4 (V1-PM geometry relative to the preferred orientation, with the key checks across animals,
+orientations and running vs stationary) from panel PDFs in 2_pipeline/<script>/out. Panel files marked TODO are
+placeholders.
 """
 
 #%%

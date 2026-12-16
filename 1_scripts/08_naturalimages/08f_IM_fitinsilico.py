@@ -1,29 +1,24 @@
 # %% # Imports
 # -*- coding: utf-8 -*-
 """
-This script analyzes neural and behavioral data in a multi-area calcium imaging
-dataset with labeled projection neurons. The visual stimuli are natural images.
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Loads one natural-image session with the stimuli as preparation for in-silico RF mapping: example trace excerpts,
+PCA of the population activity and response-triggered average images of example V1 and PM neurons.
 """
 
 # Import general libs
 from sklearn.preprocessing import normalize
 import os
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
-import scipy.stats as st
 from sklearn import preprocessing
 
 
 # Import personal lib funcs
-from rfgeometry.loaddata.session_info import filter_sessions, load_sessions
+from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.plot_lib import *  # get all the fixed color schemes
 from rfgeometry.utils.imagelib import load_natural_images
 from rfgeometry.utils.explorefigs import *
-from rfgeometry.utils.psth import compute_tensor, compute_respmat, construct_behav_matrix_ts_F
-from rfgeometry.loaddata.get_data_folder import get_local_drive
-from rfgeometry.utils.corr_lib import mean_resp_image, compute_pairwise_metrics
+from rfgeometry.utils.corr_lib import mean_resp_image
 
 from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('08f_IM_fitinsilico','out')
@@ -56,7 +51,6 @@ sesidx = 0
 # Plot random excerpt with traces:
 fig = plot_excerpt(sessions[sesidx], trialsel=None,
                    plot_neural=True, plot_behavioral=False)
-my_savefig(fig,savedir,'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0])
 my_savefig(fig,savedir,'TraceExcerpt_%s' % sessions[sesidx].sessiondata['session_id'][0])
 
 # plot specific trials with a lot behavior related modulation:
@@ -156,7 +150,7 @@ for area in areas:
         ax.set_yticks([])
         ax.set_aspect('auto')
         ax.set_title("%d" % n)
-    plt.suptitle(area, fontsize=18)
+    plt.suptitle(area)
     plt.tight_layout(rect=[0, 0, 1, 1])
     # fig.savefig(os.path.join(savedir,'ResponseTriggeredAverageImage_%s' % area + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
 

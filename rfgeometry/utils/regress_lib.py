@@ -523,11 +523,11 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
     ax = axes[0]
     handles = []
     for ial, arealabel in enumerate(arealabels[:2]):
-        handles.append(shaded_error(sbins,dec_perf[:,ial,:].T,color=clrs_arealabels[ial],alpha=0.5,linewidth=1.5,error='sem',ax=ax))
+        handles.append(shaded_error(sbins,dec_perf[:,ial,:].T,color=clrs_arealabels[ial],alpha=0.5,error='sem',ax=ax))
         for ises in range(nSessions):
-            ax.plot(sbins,dec_perf[:,ial,ises],color=clrs_arealabels[ial],linewidth=0.2)
+            ax.plot(sbins,dec_perf[:,ial,ises],color=clrs_arealabels[ial])
 
-    ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles,labels=arealabels[:2])
+    ax.legend(loc='upper left',frameon=False,handles=handles,labels=arealabels[:2])
     ax.set_ylabel('Decoding performance')
     ax.set_xlabel('Position relative to stim (cm)')
     add_stim_resp_win(ax)
@@ -537,10 +537,10 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
 
     for ibin, bincenter in enumerate(sbins):
         t,pval = ttest_rel(dec_perf[ibin,0,:],dec_perf[ibin,1,:],nan_policy='omit')
-        ax.text(bincenter, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center', fontsize=12)
+        ax.text(bincenter, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center')
 
     ax = axes[1]
-    ax.plot([0,1],statdata[:2,:],color='k',linewidth=0.25)
+    ax.plot([0,1],statdata[:2,:],color='k')
     ax.scatter(np.zeros(nSessions),statdata[0,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions),statdata[1,:],color='k',marker='.',s=markersize)
     ax.scatter([0,1],np.nanmean(statdata[:2,:],axis=1),color=clrs_arealabels[:2],marker='o',s=markersize*2,zorder=10)
@@ -548,31 +548,31 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
                 color='k',capsize=0,elinewidth=2,zorder=0)
 
     t,pval = ttest_rel(statdata[0,:],statdata[1,:],nan_policy='omit')
-    ax.text(0.5, 0.9, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', transform=ax.transAxes,fontsize=12)
+    ax.text(0.5, 0.9, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', transform=ax.transAxes)
     ax.set_xticks([0,1],arealabels[:2])
-    ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+    ax.axhline(ychance,color='k',linestyle='--')
+    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center')
     ax.set_xlim([-0.3,1.3])
 
     ax = axes[2]
     handles = []
     for ial, arealabel in enumerate(arealabels[2:]):
         idx = ial + 2
-        handles.append(shaded_error(sbins,dec_perf[:,idx,:].T,color=clrs_arealabels[idx],alpha=0.5,linewidth=1.5,error='sem',ax=ax))
+        handles.append(shaded_error(sbins,dec_perf[:,idx,:].T,color=clrs_arealabels[idx],alpha=0.5,error='sem',ax=ax))
         for ises in range(nSessions):
-            ax.plot(sbins,dec_perf[:,idx,ises],color=clrs_arealabels[idx],linewidth=0.2)
+            ax.plot(sbins,dec_perf[:,idx,ises],color=clrs_arealabels[idx])
 
     for ibin, bincenter in enumerate(sbins):
         t,pval = ttest_rel(dec_perf[ibin,2,:],dec_perf[ibin,3,:],nan_policy='omit')
-        ax.text(bincenter, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center', fontsize=12)
-    ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles,labels=arealabels[2:])
+        ax.text(bincenter, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center')
+    ax.legend(loc='upper left',frameon=False,handles=handles,labels=arealabels[2:])
     ax.set_xlabel('Position relative to stim (cm)')
     add_stim_resp_win(ax)
     ax.set_xticks([-50,-25,0,25,50,75])
     ax.set_xlim([-50,75])
 
     ax = axes[3]
-    ax.plot([0,1],statdata[2:,:],color='k',linewidth=0.25)
+    ax.plot([0,1],statdata[2:,:],color='k')
     ax.scatter(np.zeros(nSessions),statdata[2,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions),statdata[3,:],color='k',marker='.',s=markersize)
     ax.scatter([0,1],np.nanmean(statdata[2:,:],axis=1),color=clrs_arealabels[2:],marker='o',s=markersize*2,zorder=10)
@@ -580,10 +580,10 @@ def plot_dec_perf_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0
                 color='k',capsize=0,elinewidth=2,zorder=0)
 
     t,pval = ttest_rel(statdata[2,:],statdata[3,:],nan_policy='omit')
-    ax.text(0.5, 0.9, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', transform=ax.transAxes,fontsize=12)
+    ax.text(0.5, 0.9, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', transform=ax.transAxes)
     ax.set_xticks([0,1],arealabels[2:])
-    ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+    ax.axhline(ychance,color='k',linestyle='--')
+    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center')
     ax.set_xlim([-0.3,1.3])
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -611,11 +611,11 @@ def plot_dec_perf_area(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0,25])
     ax = axes[0]
     handles = []
     for ial, arealabel in enumerate(arealabels):
-        handles.append(shaded_error(sbins,dec_perf[:,ial,:].T,color=clrs_arealabels[ial],alpha=0.5,linewidth=1.5,error='sem',ax=ax))
+        handles.append(shaded_error(sbins,dec_perf[:,ial,:].T,color=clrs_arealabels[ial],alpha=0.5,error='sem',ax=ax))
         for ises in range(nSessions):
-            ax.plot(sbins,dec_perf[:,ial,ises],color=clrs_arealabels[ial],linewidth=0.2)
+            ax.plot(sbins,dec_perf[:,ial,ises],color=clrs_arealabels[ial])
 
-    ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles,labels=arealabels)
+    ax.legend(loc='upper left',frameon=False,handles=handles,labels=arealabels)
     ax.set_ylabel('Decoding performance')
     ax.set_xlabel('Position relative to stim (cm)')
     add_stim_resp_win(ax)
@@ -628,7 +628,7 @@ def plot_dec_perf_area(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0,25])
     #     ax.text(bincenter, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center', fontsize=12)
 
     ax = axes[1]
-    ax.plot(np.arange(narealabels),statdata,color='k',linewidth=0.25)
+    ax.plot(np.arange(narealabels),statdata,color='k')
     for ial, arealabel in enumerate(arealabels):
         ax.scatter(np.ones(nSessions)*ial,statdata[ial,:],color='k',marker='.',s=markersize)
         ax.scatter(ial,np.nanmean(statdata[ial,:]),color=clrs_arealabels[ial],marker='o',s=markersize*2,zorder=10)
@@ -648,8 +648,8 @@ def plot_dec_perf_area(dec_perf,sbins,arealabels,clrs_arealabels,testwin=[0,25])
     # t,pval = ttest_rel(statdata[0,:],statdata[1,:],nan_policy='omit')
     # ax.text(0.5, 0.9, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', transform=ax.transAxes,fontsize=12)
     ax.set_xticks(np.arange(narealabels),arealabels)
-    ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+    ax.axhline(ychance,color='k',linestyle='--')
+    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center')
     ax.set_xlim([-0.3,narealabels - 1 + 0.3])
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -676,12 +676,12 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
     for ial, arealabel in enumerate(arealabels[:2]):
         for ilr in range(2):
             handles.append(shaded_error(sbins,dec_perf[:,ial,ilr,:].T,color=clrs_arealabels[ial],
-                                    linestyle=['--','-'][ilr],alpha=0.25,linewidth=1.5,error='sem',ax=ax))
-    firstlegend = ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles[1::2],labels=arealabels[:2])
-    leg_lines = [Line2D([0], [0], color='black', linewidth=2, linestyle='-'),
-                Line2D([0], [0], color='black', linewidth=2, linestyle='--')]
+                                    linestyle=['--','-'][ilr],alpha=0.25,error='sem',ax=ax))
+    firstlegend = ax.legend(loc='upper left',frameon=False,handles=handles[1::2],labels=arealabels[:2])
+    leg_lines = [Line2D([0], [0], color='black', linestyle='-'),
+                Line2D([0], [0], color='black', linestyle='--')]
     leg_labels = ['Hits','Misses']
-    ax.legend(leg_lines, leg_labels, loc='center left', frameon=False, fontsize=9)
+    ax.legend(leg_lines, leg_labels, loc='center left', frameon=False)
     ax.add_artist(firstlegend)
 
     ax.set_ylabel('Decoding performance')
@@ -696,14 +696,14 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
     #     ax.text(bincenter, 0.9, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center', fontsize=12)
     
     ax = axes[1]
-    ax.plot([0,1],statdata[:2,0,:],color='k',linewidth=0.25)
+    ax.plot([0,1],statdata[:2,0,:],color='k')
     ax.scatter(np.zeros(nSessions),statdata[0,0,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions),statdata[1,0,:],color='k',marker='.',s=markersize)
     ax.scatter([0,1],np.nanmean(statdata[:2,0,:],axis=1),color=clrs_arealabels[:2],marker='o',s=markersize*2,zorder=10)
     ax.errorbar([0,1],np.nanmean(statdata[:2,0,:],axis=1),np.nanstd(statdata[:2,0,:],axis=1)/np.sqrt(nSessions),
                 color='k',capsize=0,elinewidth=2,zorder=0)
     
-    ax.plot([2,3],statdata[:2,1,:],color='k',linewidth=0.25)
+    ax.plot([2,3],statdata[:2,1,:],color='k')
     ax.scatter(np.zeros(nSessions)+2,statdata[0,1,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions)+2,statdata[1,1,:],color='k',marker='.',s=markersize)
     ax.scatter([2,3],np.nanmean(statdata[:2,1,:],axis=1),color=clrs_arealabels[:2],marker='o',s=markersize*2,zorder=10)
@@ -711,16 +711,16 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
                 color='k',capsize=0,elinewidth=2,zorder=0)
 
     t,pval = ttest_rel(statdata[0,0,:],statdata[1,0,:],nan_policy='omit')
-    ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', fontsize=12)
+    ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center')
 
     t,pval = ttest_rel(statdata[0,1,:],statdata[1,1,:],nan_policy='omit')
-    ax.text(2.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', fontsize=12)
+    ax.text(2.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center')
 
     # ax.set_xticks([0,1,2,3],np.tile(arealabels[:2],2),fontsize=7)
-    ax.set_xticks([0.5,2.5],['Misses','Hits'],fontsize=7)
+    ax.set_xticks([0.5,2.5],['Misses','Hits'])
 
-    ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-    ax.text(1.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+    ax.axhline(ychance,color='k',linestyle='--')
+    ax.text(1.5, ychance-0.05, 'Chance', color='gray', ha='center')
     ax.set_xlim([-0.3,3.3])
 
     ax = axes[2]
@@ -729,18 +729,18 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
         idx = ial + 2
         for ilr in range(2):
             handles.append(shaded_error(sbins,dec_perf[:,idx,ilr,:].T,color=clrs_arealabels[idx],
-                                    linestyle=['--','-'][ilr],alpha=0.25,linewidth=1.5,error='sem',ax=ax))
+                                    linestyle=['--','-'][ilr],alpha=0.25,error='sem',ax=ax))
         #   for ises in range(nSessions):
             # ax.plot(sbins,dec_perf[:,idx,ises],color=clrs_arealabels[idx],linewidth=0.2)
 
     # for ibin, bincenter in enumerate(sbins):
     #     t,pval = ttest_rel(dec_perf[ibin,2,:],dec_perf[ibin,3,:],nan_policy='omit')
     #     ax.text(bincenter, 0.9, '%s' % get_sig_asterisks(pval,return_ns=False), color='k', ha='center', fontsize=12)
-    firstlegend = ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles[1::2],labels=arealabels[2:])
-    leg_lines = [Line2D([0], [0], color='black', linewidth=2, linestyle='-'),
-                Line2D([0], [0], color='black', linewidth=2, linestyle='--')]
+    firstlegend = ax.legend(loc='upper left',frameon=False,handles=handles[1::2],labels=arealabels[2:])
+    leg_lines = [Line2D([0], [0], color='black', linestyle='-'),
+                Line2D([0], [0], color='black', linestyle='--')]
     leg_labels = ['Hits','Misses']
-    ax.legend(leg_lines, leg_labels, loc='center left', frameon=False, fontsize=9)
+    ax.legend(leg_lines, leg_labels, loc='center left', frameon=False)
     ax.add_artist(firstlegend)
     # ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles,labels=arealabels[2:])
     ax.set_xlabel('Position relative to stim (cm)')
@@ -749,14 +749,14 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
     ax.set_xlim([-50,75])
 
     ax = axes[3]
-    ax.plot([0,1],statdata[2:,0,:],color='k',linewidth=0.25)
+    ax.plot([0,1],statdata[2:,0,:],color='k')
     ax.scatter(np.zeros(nSessions),statdata[2,0,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions),statdata[3,0,:],color='k',marker='.',s=markersize)
     ax.scatter([0,1],np.nanmean(statdata[2:,0,:],axis=1),color=clrs_arealabels[2:],marker='o',s=markersize*2,zorder=10)
     ax.errorbar([0,1],np.nanmean(statdata[2:,0,:],axis=1),np.nanstd(statdata[2:,0,:],axis=1)/np.sqrt(nSessions),
                 color='k',capsize=0,elinewidth=2,zorder=0)
     
-    ax.plot([2,3],statdata[2:,1,:],color='k',linewidth=0.25)
+    ax.plot([2,3],statdata[2:,1,:],color='k')
     ax.scatter(np.zeros(nSessions)+2,statdata[2,1,:],color='k',marker='.',s=markersize)
     ax.scatter(np.ones(nSessions)+2,statdata[3,1,:],color='k',marker='.',s=markersize)
     ax.scatter([2,3],np.nanmean(statdata[2:,1,:],axis=1),color=clrs_arealabels[2:],marker='o',s=markersize*2,zorder=10)
@@ -764,16 +764,16 @@ def plot_dec_perf_hitmiss_arealabel(dec_perf,sbins,arealabels,clrs_arealabels,te
                 color='k',capsize=0,elinewidth=2,zorder=0)
 
     t,pval = ttest_rel(statdata[2,0,:],statdata[3,0,:],nan_policy='omit')
-    ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', fontsize=12)
+    ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center')
 
     t,pval = ttest_rel(statdata[2,1,:],statdata[3,1,:],nan_policy='omit')
-    ax.text(2.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', fontsize=12)
+    ax.text(2.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center')
 
     # ax.set_xticks([0,1,2,3],np.tile(arealabels[2:],2),fontsize=7)
-    ax.set_xticks([0.5,2.5],['Misses','Hits'],fontsize=7)
+    ax.set_xticks([0.5,2.5],['Misses','Hits'])
 
-    ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+    ax.axhline(ychance,color='k',linestyle='--')
+    ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center')
     ax.set_xlim([-0.3,3.3])
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -801,8 +801,8 @@ def plot_dec_perf_hitmiss_arealabel2(dec_perf,sbins,arealabels,clrs_arealabels,t
         handles = []
         for ilr in range(2):
             handles.append(shaded_error(sbins,dec_perf[:,ial,ilr,:].T,color=clrs_arealabels[ial],
-                                linestyle=['--','-'][ilr],alpha=0.25,linewidth=1.5,error='sem',ax=ax))
-        ax.legend(loc='upper left',fontsize=9,frameon=False,handles=handles,labels=['Hits','Misses'])
+                                linestyle=['--','-'][ilr],alpha=0.25,error='sem',ax=ax))
+        ax.legend(loc='upper left',frameon=False,handles=handles,labels=['Hits','Misses'])
         # ax.legend(leg_lines, leg_labels, loc='center left', frameon=False, fontsize=9)
         # ax.add_artist(firstlegend)
         ax.set_title(arealabel)
@@ -814,7 +814,7 @@ def plot_dec_perf_hitmiss_arealabel2(dec_perf,sbins,arealabels,clrs_arealabels,t
         ax.set_xlim([-50,75])
 
         ax = axes[ial*2+1]
-        ax.plot([0,1],statdata[ial,:,:],color='k',linewidth=0.25)
+        ax.plot([0,1],statdata[ial,:,:],color='k')
         ax.scatter(np.zeros(nSessions),statdata[ial,0,:],color='k',marker='.',s=markersize)
         ax.scatter(np.ones(nSessions),statdata[ial,1,:],color='k',marker='.',s=markersize)
         ax.scatter([0,1],np.nanmean(statdata[ial,:,:],axis=1),color=clrs_arealabels[ial],marker='o',s=markersize*2,zorder=10)
@@ -822,13 +822,13 @@ def plot_dec_perf_hitmiss_arealabel2(dec_perf,sbins,arealabels,clrs_arealabels,t
                     color='k',capsize=0,elinewidth=2,zorder=0)
 
         t,pval = ttest_rel(statdata[ial,0,:],statdata[ial,1,:],nan_policy='omit')
-        ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center', fontsize=12)
+        ax.text(0.5, ymax-0.1, '%s' % get_sig_asterisks(pval,return_ns=True), color='k', ha='center')
 
         # ax.set_xticks([0,1,2,3],np.tile(arealabels[:2],2),fontsize=7)
-        ax.set_xticks([0,1],['Misses','Hits'],fontsize=7)
+        ax.set_xticks([0,1],['Misses','Hits'])
 
-        ax.axhline(ychance,color='k',linestyle='--',linewidth=1)
-        ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center', fontsize=8)
+        ax.axhline(ychance,color='k',linestyle='--')
+        ax.text(0.5, ychance-0.05, 'Chance', color='gray', ha='center')
         ax.set_xlim([-0.3,1.3])
 
     sns.despine(fig=fig,top=True,right=True,offset=3)

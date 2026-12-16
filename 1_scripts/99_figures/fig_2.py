@@ -1,11 +1,7 @@
 """
-Main Figure 2: noise correlations within and across areas decay with retinotopic distance, are carried by
-activity unrelated to behavior, and are increased between labeled neurons (tuning-independent structure).
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Main Figure 2 (noise correlations within and across areas versus retinotopic distance, behavior-related vs
+unrelated activity, labeled neurons) from panel PDFs in 2_pipeline/<script>/out. Panel files marked TODO are
+placeholders.
 """
 
 #%%

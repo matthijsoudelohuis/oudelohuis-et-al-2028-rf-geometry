@@ -1,42 +1,33 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2022-2026, Champalimaud Center, Lisbon
+Radial (center-surround) profiles of correlations and covariances versus delta RF and anatomical distance for GR,
+GN and SP. Regresses pairwise metrics onto the dominant dimensions of the covariance matrix, recomputes
+correlations after removing those modes, fits exponential decays, and separates behavior-related from behavior-
+unrelated variability.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from tqdm import tqdm
-from scipy.signal import detrend
-from statannotations.Annotator import Annotator
 from sklearn.decomposition import FactorAnalysis as FA
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.layer_lib import assign_layer
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper
-from rfgeometry.utils.explorefigs import plot_excerpt
-from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
-from rfgeometry.utils.arrayop_lib import nanweightedaverage
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('05b_spatial_cov_radial','out')
 
-
 #%% 
-
 # Perhaps follow this approach: 
-
 # Huang et al. 2019:
 # computing the covariance matrix, subtract the first mode perhaps, 
 # then bin the covariance as a function of the pairwise distance between neurons.
@@ -374,10 +365,10 @@ for ises,ses in enumerate(sessions):
     for iap,areapair in enumerate(areapairs):
         ax = axes[ises,iap]
         # bin_dist_error = np.full(bin_dist_count.shape,0.08) / bin_dist_count**0.5
-        ax.set_title(ses.session_id,fontsize=10)
+        ax.set_title(ses.session_id)
 
         ax.plot(binsdRF,bin_dist_data_ses[ises,:,iap,ilp,ipp],color=clrs_areapairs[iap],
-                alpha=0.5,linewidth=2)
+                alpha=0.5)
      
     ax.set_xlim([0,65])
     ax.set_ylim([0,0.04])
@@ -484,7 +475,7 @@ for iap in range(nareapairs):
     if iap == 0:
         ax.set_ylabel('Covariance')
     if iap==nareapairs-1:
-        ax.legend(bindimlabels,frameon=False,title='Components',fontsize=7,bbox_to_anchor=(1,0.9))
+        ax.legend(bindimlabels,frameon=False,title='Components',bbox_to_anchor=(1,0.9))
 ax.set_xlim([0,45])
 ax.set_ylim([-0.1,0.15])
 sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -513,7 +504,7 @@ for iap in range(nareapairs):
     if iap == 0:
         ax.set_ylabel('Covariance')
     if iap==nareapairs-1:
-        ax.legend(np.arange(n_components)+1,frameon=False,title='Components',fontsize=7,bbox_to_anchor=(1,0.9))
+        ax.legend(np.arange(n_components)+1,frameon=False,title='Components',bbox_to_anchor=(1,0.9))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 # my_savefig(fig,savedir,'CrossArea_Spatial_Cov_RF_%dsessions_abs' % (nSessions))
@@ -541,7 +532,7 @@ for iap in range(nareapairs):
         if iap == 0 and ises==0:
             ax.set_ylabel('Covariance')
         if iap==nareapairs-1 and ises==nSessions//2:
-            ax.legend(np.arange(n_components)+1,frameon=False,title='Components',fontsize=7,bbox_to_anchor=(1,0.9))
+            ax.legend(np.arange(n_components)+1,frameon=False,title='Components',bbox_to_anchor=(1,0.9))
         ax.axhline(0,ls=':',color='k',alpha=0.5)
 ax.set_xlim([0,45])
 ax.set_ylim([-0.1,0.15])
@@ -574,7 +565,7 @@ for iap in range(nareapairs):
     if iap == 0:
         ax.set_ylabel('Covariance')
     if iap==nareapairs-1:
-        ax.legend(bindimlabels,frameon=False,title='Components',fontsize=7,bbox_to_anchor=(1,0.9))
+        ax.legend(bindimlabels,frameon=False,title='Components',bbox_to_anchor=(1,0.9))
 ax.set_xlim([0,750])
 ax.set_ylim([-0.1,0.15])
 sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -601,8 +592,7 @@ for iap in range(nareapairs):
     if iap == 0:
         ax.set_ylabel('Covariance')
     if iap==nareapairs-1:
-        ax.legend(np.arange(n_components)+1,frameon=False,title='Components',
-                  fontsize=7,bbox_to_anchor=(1,0.9),ncol=2)
+        ax.legend(np.arange(n_components)+1,frameon=False,title='Components',bbox_to_anchor=(1,0.9),ncol=2)
     ax.axhline(0,ls=':',color='k',alpha=0.5)
     ax_nticks(ax,5)
 ax.set_xlim([0,750])
@@ -652,7 +642,7 @@ for iap in range(nareapairs):
         if iap == 0:
             ax.set_ylabel('Cov (%s)' % (bindimlabels[ibdim]))
         if iap==nareapairs-1:
-            ax.legend(projpairs,frameon=False,fontsize=7,bbox_to_anchor=(1,0.9))
+            ax.legend(projpairs,frameon=False,bbox_to_anchor=(1,0.9))
 ax.set_xlim([0,45])
 ax.set_ylim([-0.05,0.15])
 sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -683,7 +673,7 @@ for iap in range(nareapairs):
         if iap == 0:
             ax.set_ylabel('Cov (%s)' % (bindimlabels[ibdim]))
         if iap==nareapairs-1:
-            ax.legend(projpairs,frameon=False,fontsize=7,bbox_to_anchor=(1,0.9))
+            ax.legend(projpairs,frameon=False,bbox_to_anchor=(1,0.9))
 ax.set_xlim([0,750])
 ax.set_ylim([-0.05,0.1])
 sns.despine(fig=fig,top=True,right=True,offset=3)
@@ -896,19 +886,19 @@ handles = []
 ax = axes
 for ict,corr_type in enumerate(corrtypes):
     for ises in range(len(sessions)):
-        ax.plot(binedges[:-1],binmean[ises,ict,:].squeeze(),linewidth=0.15,color=clrs[ict])
+        ax.plot(binedges[:-1],binmean[ises,ict,:].squeeze(),color=clrs[ict])
     handles.append(shaded_error(ax=ax,x=binedges[:-1],y=binmean[:,ict,:].squeeze(),
-                                error='sem',color=clrs[ict],linewidth=3))
+                                error='sem',color=clrs[ict]))
     # plt.savefig(os.path.join(savedir,'NoiseCorr_distRF_RegressOut_' + areapair + '_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
 
-ax.legend(handles,corrtypelabelss,loc='upper right',frameon=False,fontsize=9)	
+ax.legend(handles,corrtypelabelss,loc='upper right',frameon=False)	
 ax.set_xlabel('Anatomical distance ($\mu$m)')
 ax.set_ylabel('Correlation')
 ax.set_xlim([20,600])
 ax_nticks(ax,3)
 ax.set_ylim([0,0.03])
 ax.set_aspect('auto')
-ax.tick_params(axis='both', which='major', labelsize=8)
+ax.tick_params(axis='both', which='major')
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 my_savefig(fig,savedir,'RadialTuning_BehaviorRelated_SP_%dsessions' % nSessions,formats = ['png'])
@@ -968,19 +958,19 @@ handles = []
 ax = axes
 for ict,corr_type in enumerate(corrtypes):
     for ises in range(len(sessions)):
-        ax.plot(binsdRF,binmean[ises,ict,:].squeeze(),linewidth=0.15,color=clrs[ict])
+        ax.plot(binsdRF,binmean[ises,ict,:].squeeze(),color=clrs[ict])
     handles.append(shaded_error(ax=ax,x=binsdRF,y=binmean[:,ict,:].squeeze(),
-                                error='sem',color=clrs[ict],linewidth=3))
+                                error='sem',color=clrs[ict]))
     # plt.savefig(os.path.join(savedir,'NoiseCorr_distRF_RegressOut_' + areapair + '_' + sessions[sesidx].sessiondata['session_id'][0] + '.png'), format = 'png')
 
-ax.legend(handles,corrtypelabelss,loc='upper right',frameon=False,fontsize=9)	
+ax.legend(handles,corrtypelabelss,loc='upper right',frameon=False)	
 ax.set_xlabel('Delta RF (deg)')
 ax.set_ylabel('Correlation')
 # ax.set_xticks([20,600])
 ax_nticks(ax,5)
 ax.set_ylim([0,0.017])
 ax.set_aspect('auto')
-ax.tick_params(axis='both', which='major', labelsize=8)
+ax.tick_params(axis='both', which='major')
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 my_savefig(fig,savedir,'DeltaRF_RadialTuning_BehaviorRelated_SP_%dsessions' % nSessions,formats = ['png'])

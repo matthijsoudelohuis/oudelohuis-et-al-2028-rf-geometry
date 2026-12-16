@@ -1,31 +1,24 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2022-2026, Champalimaud Center, Lisbon
+Tuning-independent spatial structure of pairwise correlations in GR and GN sessions: correlation as a function of
+anatomical distance and of delta RF within and across V1 and PM, per projection and layer pair, with shuffle
+controls. Plots radial (center vs surround) profiles per session and averaged, and 2D distributions of correlation
+values per delta RF and delta XY bin.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 from tqdm import tqdm
-from scipy.signal import detrend
-from statannotations.Annotator import Annotator
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.layer_lib import assign_layer
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
-from rfgeometry.utils.plot_lib import shaded_error,my_ceil,my_floor
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper
-from rfgeometry.utils.explorefigs import plot_excerpt
-from rfgeometry.utils.shuffle_lib import my_shuffle, corr_shuffle
 from rfgeometry.utils.gain_lib import * 
 from rfgeometry.utils.arrayop_lib import nanweightedaverage
 from rfgeometry.paths import pipeline_dir
@@ -348,27 +341,21 @@ filestring = 'RadialTuning_areas_%s_%s_' % (corr_type,layerpairs[0].replace('/',
 
 fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,areapairs,layerpairs,projpairs)
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'mean_sessions')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'mean_sessions')
 
 fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_posf_ses,areapairs,layerpairs,projpairs,datatype='Fraction Pos.')
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'posf_sessions')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'posf_sessions')
 
 fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_negf_ses,areapairs,layerpairs,projpairs,datatype='Fraction Neg.')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'negf_sessions')
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'negf_sessions')
 
 fig = plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,areapairs,layerpairs,projpairs)
 # fig = plot_corr_radial_tuning_areas(binsdRF,bin_dist_count,bin_dist_mean,areapairs,layerpairs,projpairs)
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'mean')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'mean')
 
 fig = plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_posf_ses,areapairs,layerpairs,projpairs,datatype='Fraction Pos.')
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'posf')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'posf')
 
 fig = plot_corr_radial_tuning_areas(binsdRF,bin_dist_count_ses,bin_dist_negf_ses,areapairs,layerpairs,projpairs,datatype='Fraction Neg.')
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'negf')
 my_savefig(fig,os.path.join(savedir,'RadialTuning'),filestring + 'negf')
 
 
@@ -461,7 +448,6 @@ fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_mean_ses
 # axes[0].set_ylim([-0.05,0.05])
 
 my_savefig(fig,savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % corr_type)
-my_savefig(fig,savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % corr_type)
 # fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (corr_type) + '.png'), format = 'png')
 # fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (corr_type) + '.pdf'), format = 'pdf')
 # fig2.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_stats' % (corr_type) + '.png'), format = 'png')
@@ -469,14 +455,10 @@ my_savefig(fig,savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % corr_type)
 
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_posf_ses,areapairs,layerpairs,projpairs,datatype='Fraction')
 my_savefig(fig,savedir,'RadialTuning_projs_%s_posf_GRGN' % corr_type)
-my_savefig(fig,savedir,'RadialTuning_projs_%s_posf_GRGN' % corr_type)
-my_savefig(fig2,savedir,'RadialTuning_projs_%s_posf_GRGN_stats' % corr_type)
 my_savefig(fig2,savedir,'RadialTuning_projs_%s_posf_GRGN_stats' % corr_type)
 
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_negf_ses,areapairs,layerpairs,projpairs,datatype='Fraction')
 my_savefig(fig,savedir,'RadialTuning_projs_%s_negf_GRGN' % corr_type)
-my_savefig(fig,savedir,'RadialTuning_projs_%s_negf_GRGN' % corr_type)
-my_savefig(fig2,savedir,'RadialTuning_projs_%s_negf_GRGN_stats' % corr_type)
 my_savefig(fig2,savedir,'RadialTuning_projs_%s_negf_GRGN_stats' % corr_type)
 
 
@@ -630,7 +612,6 @@ for prot in [['GN','GR']]:
                                 areapairs=areapairs,layerpairs=' ',projpairs=projpairs)
         fig.suptitle(filestring)
         my_savefig(fig,os.path.join(savedir,'deltaRF'),'DeltaRF_2D_rangecorr_norm0_%s' % filestring)
-        my_savefig(fig,os.path.join(savedir,'deltaRF'),'DeltaRF_2D_rangecorr_norm0_%s' % filestring)
         # fig.savefig(os.path.join(savedir,'deltaRF','DeltaXY_2D_%s' % filestring + '.png'), format = 'png')
 
 # %% 
@@ -666,7 +647,6 @@ for prot in [['GN','GR']]:
                            projpairs=projpairs,mincounts=100)
     # fig = plot_1D_fraccorr(bincounts,binpos,binneg,bincenters_rf,areapairs=areapairs,
                         #    layerpairs=' ',projpairs=projpairs,mincounts=100,normalize_rf=False)
-    my_savefig(fig,os.path.join(savedir,'deltaRF','1DRF'),'Frac_PosNeg_DeltaRF_GNGR_%s' % filestring)
     my_savefig(fig,os.path.join(savedir,'deltaRF','1DRF'),'Frac_PosNeg_DeltaRF_GNGR_%s' % filestring)
 
 #%% Make a 2D histogram with the distribution of correlation values for each delta XY bin

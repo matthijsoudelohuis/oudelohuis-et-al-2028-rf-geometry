@@ -1,10 +1,13 @@
+"""
+Optimizes the response window for sparse-noise RF mapping: for a grid of window start and stop times it maps RFs
+for one example session and plane and shows the fraction of neurons with a significant RF and the summed RF
+significance.
+"""
 #%%
-import os
 from rfgeometry.loaddata.get_data_folder import *
 
-from labeling.tdTom_labeling_cellpose import gen_red_images,proc_labeling_session
 from rfgeometry.loaddata.get_data_folder import get_rawdata_drive
-from rfgeometry.preprocessing.locate_rf import locate_rf_session, optim_resp_win
+from rfgeometry.preprocessing.locate_rf import optim_resp_win
 from rfgeometry.utils.plot_lib import *
 
 #%% 

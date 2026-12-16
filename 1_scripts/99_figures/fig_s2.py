@@ -1,11 +1,6 @@
 """
-Supplementary Figure 2: noise-correlation controls: stability across halves of the session, dependence on
-single-cell properties (skew, depth, noise level), dF vs deconvolved (meanF-normalized) datasets.
-
-Composes the panel PDFs made by the numbered scripts (2_pipeline/<script>/out) at their native print size.
-To update a panel, re-run that script (or its promoted rfgeometry.plots function), then this one.
-Panel file names marked TODO are placeholders: replace them once the panel is final. The layout follows
-analysis_plan.md section 9 and will change with the manuscript.
+Composes Supplementary Figure 2 (noise-correlation controls: stability, single-cell properties, dF vs deconv) from
+panel PDFs in 2_pipeline/<script>/out. Panel files marked TODO are placeholders.
 """
 
 #%%

@@ -1,18 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-This script fits receptive fields to the average response triggered image 
-and saves the results for each session
-Matthijs Oude Lohuis, 2023-2025, Champalimaud Center
+Run script: estimates receptive fields from the response-triggered average natural image of each neuron and saves
+them per session (IMrfdata.csv in the data folder).
 """
 # %% # Imports
 # Import general libs
-import os
-import numpy as np
-import pandas as pd
 
 # Import personal lib funcs
 from rfgeometry.loaddata.session_info import filter_sessions
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 from rfgeometry.utils.rf_lib import estimate_rf_IM
 
 # %% Load IM session with receptive field mapping ################################################

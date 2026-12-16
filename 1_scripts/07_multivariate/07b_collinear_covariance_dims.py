@@ -1,54 +1,9 @@
 # -*- coding: utf-8 -*-
 """
-IDEA / SKETCH: which dimensions of the V1-PM covariance carry the collinear spatial structure?
-
-Motivation
-    The pairwise maps (06_rf_geometry) show that V1-PM noise correlations depend on the RF offset relative to
-    the preferred orientation (collinear vs perpendicular surround) and on delta ori. Pairwise correlations
-    mix many sources of shared variability: a dominant, global mode (arousal, running, gain; see
-    05_deltaRF_correlations behavior vs residual, and Rosenbaum et al. 2016 where center-surround structure
-    only appeared after removing the dominant mode) and finer, feature-specific structure. A pairwise map
-    cannot tell whether the collinear structure is
-        (a) part of the dominant low-dimensional shared fluctuations (e.g. a gain mode whose loadings happen to
-            be geometrically organized), or
-        (b) carried by a small number of separate dimensions (a geometry-specific "communication subspace"), or
-        (c) spread over many weak dimensions (fine-scale, connectivity-like structure).
-    The goal is to find the dimension(s) of the cross-area covariance that depend on collinearly oriented
-    spatial alignment, and how much of the covariance they account for.
-
-Definitions (per session, GR noise covariance, V1 = source x, PM = target y; and the reverse PM-V1)
-    C       N_V1 x N_PM cross-area noise covariance (residuals after subtracting the mean per orientation)
-    G       N_V1 x N_PM geometry template for each pair, using the source neuron's preferred orientation to
-            rotate delta RF (as in 06_rf_geometry):
-                +1  co-tuned pair (delta ori < 22.5) with the target RF in the collinear surround
-                -1  co-tuned pair with the target RF in the perpendicular surround
-                 0  otherwise (center pairs, ortho-tuned pairs, untuned neurons, no RF)
-            Variants: graded template from the measured collinear map of the other sessions
-            (leave-one-session-out, to avoid circularity); separate templates per delta ori.
-    CSI(C)  collinear contrast of a matrix: mean over G=+1 pairs minus mean over G=-1 pairs (the pairwise
-            effect in 06 is CSI(C) != 0)
-
-Analyses
-    1. Mode-wise contrast. SVD of C = sum_k s_k u_k v_k^T. For each mode, the collinear contrast of its
-       rank-1 part, CSI(s_k u_k v_k^T), and the cumulative CSI of the rank-k approximation. Is the
-       contrast captured by the first mode(s), or does it build up over many modes?
-    2. Removal. Remove the top-k shared dimensions (joint PCA / factor analysis of V1+PM residuals, or the
-       behavior-predicted subspace from RRR on running, pupil and video PCs) and recompute CSI(C) as a
-       function of k. If the effect survives removal of the dominant modes it is not a gain artifact.
-    3. Geometry-aligned subspace. Find the rank-r subspace of C that is most aligned with G: the top
-       singular vectors of C restricted to the template (C o |G|), or the u, v that maximize u^T (C o G) v.
-       Measure the fraction of cross-area covariance in that subspace and its dimensionality
-       (participation ratio), cross-validated over trials (fit on half the trials, test CSI and variance on
-       the other half).
-    4. Nulls. Shuffle preferred orientations within area (breaks the collinear rotation but keeps RF and
-       tuning distributions), or rotate all delta RF vectors by a random angle; compare CSI per mode and
-       the aligned-subspace variance with the null.
-    5. Comparisons: V1-V1 and PM-PM vs V1-PM; feedforward (V1lab sources) vs feedback (PMlab sources);
-       running vs stationary trials; GR vs SP (SP: covariance of the full traces).
-
-Status: sketch. Cells below run on dataset_GR_dF_2_all but nothing has been checked yet. Verify the
-delta RF rotation against 06a_validation_collinear.py before interpreting anything.
-Matthijs Oude Lohuis, 2026, Champalimaud Center
+Sketch: which dimensions of the V1-PM noise covariance carry the collinear spatial structure? Projects the
+covariance onto a geometry template (co-tuned collinear vs perpendicular surround) and computes the collinear
+contrast of each SVD mode and of the cumulative modes; removal of dominant modes, a geometry-aligned subspace and
+null models are still to do.
 """
 
 #%% ###################################################
@@ -158,9 +113,9 @@ fig, axes = plt.subplots(1, 2, figsize=panel_figsize(2, 1))
 for iap, (source, target) in enumerate(areapairs):
     ax      = axes[iap]
     frac    = csi_cum[:, iap] / csi_full[:, iap][:, None]
-    ax.plot(np.arange(1, nmodes + 1), frac.T, color='grey', alpha=0.4, linewidth=0.5)
-    ax.plot(np.arange(1, nmodes + 1), np.nanmean(frac, axis=0), color='k', linewidth=1.5)
-    ax.axhline(1, linestyle=':', color='k', linewidth=0.5)
+    ax.plot(np.arange(1, nmodes + 1), frac.T, color='grey', alpha=0.4)
+    ax.plot(np.arange(1, nmodes + 1), np.nanmean(frac, axis=0), color='k')
+    ax.axhline(1, linestyle=':', color='k')
     ax.set_xlabel('Number of modes')
     ax.set_ylabel('Collinear contrast\n(fraction of full)')
     ax.set_title('%s-%s' % (source, target))

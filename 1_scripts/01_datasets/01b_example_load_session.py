@@ -1,13 +1,9 @@
 """
-This script shows you how to load one session (shallow load)
-It creates an instance of a session which by default loads information about
-the session, trials and the cells, but does not load behavioral data traces, 
-video data and calcium activity
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Example of loading a single session: a shallow load (session, trial and cell info) and a full load with calcium,
+behavior and video data, showing what each attribute of the Session object contains.
 """
 
 #%% 
-import os
 import numpy as np
 from rfgeometry.loaddata.session_info import load_sessions,filter_sessions
 import matplotlib.pyplot as plt

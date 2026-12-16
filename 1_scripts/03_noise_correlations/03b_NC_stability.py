@@ -1,10 +1,13 @@
+"""
+Stability of correlations within an example GR session: signal and noise correlations computed in the first and
+second half of the session and compared. Also compares several types of correlation matrices (full trace, stimulus
+periods only, trial tensor, trial responses, noise correlations with behavior or dominant modes removed).
+"""
 #%% ###################################################
-import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from rfgeometry.loaddata.get_data_folder import get_local_drive
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.psth import compute_tensor
 

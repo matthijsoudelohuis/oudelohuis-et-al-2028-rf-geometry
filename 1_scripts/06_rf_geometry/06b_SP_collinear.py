@@ -1,15 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Tuning-dependent RF geometry of correlations during spontaneous activity (SP), using the orientation tuning of the
+same-day GR session. Computes 2D delta RF maps rotated to the preferred orientation per delta ori, radial and
+angular profiles and the collinear selectivity index (CSI), within and across areas and per projection pair, also
+after removing dominant covariance modes.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
-import copy
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -20,10 +19,9 @@ from statsmodels.formula.api import ols
 from rfgeometry.loaddata.session_info import *
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import *
 from rfgeometry.utils.gain_lib import * 
-from rfgeometry.utils.layer_lib import assign_layer,assign_layer2
+from rfgeometry.utils.layer_lib import assign_layer2
 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
@@ -178,7 +176,7 @@ for iap,areapair in enumerate(areapairs):
     ax.set_xlabel(r'$\Delta$ Pref. Ori')
     ax.set_ylabel('NoiseCorrelation')
     ax.set_title('')
-    ax.legend(handles,perc_labels,frameon=False,loc='upper right',fontsize=8)
+    ax.legend(handles,perc_labels,frameon=False,loc='upper right')
 sns.despine(fig=fig,top=True,right=True,offset=3)
 ax.set_xticks(bincenters[::2],bincenters[::2].astype(int),rotation=45)
 ax.set_ylim([0,0.05])
@@ -269,7 +267,7 @@ for iap,areapair in enumerate(areapairs):
     if iap==0:
         ax.set_ylabel('Correlation')
     ax.set_title(areapair)
-    ax.legend(handles,dprefs,frameon=False,loc='upper right',fontsize=8,title='delta PO')
+    ax.legend(handles,dprefs,frameon=False,loc='upper right',title='delta PO')
 
     datatotest = data[:,iap,:,:,2].squeeze()
     datatotest = datatotest[~np.isnan(datatotest[:,0,0])]
@@ -286,7 +284,7 @@ for iap,areapair in enumerate(areapairs):
         pval = result.loc[test,'PR(>F)']
         print('%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval))
         ax.text(0.4,0.7-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
-                transform=ax.transAxes,fontsize=5)
+                transform=ax.transAxes)
 sns.despine(fig=fig,top=True,right=True,offset=3)
 ax.set_xticks(np.arange(0,1000,100),np.arange(0,1000,100),rotation=45)
 ax.set_ylim([0,0.05])
@@ -490,7 +488,7 @@ for iap,areapair in enumerate(areapairs):
         pval = result.loc[test,'PR(>F)']
         print('%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval))
         ax.text(0.4,0.2-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
-                transform=ax.transAxes,fontsize=5)
+                transform=ax.transAxes)
 
 my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (corr_type), formats = ['png'])
 

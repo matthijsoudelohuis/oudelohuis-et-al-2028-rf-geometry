@@ -194,12 +194,12 @@ def add_stat_annotation(ax, x1, x2, y, p, h=None,**kwargs):
     """
     if h is None:
         h = y / 10
-    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], lw=1.5, c='k')
+    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], c='k')
     ax.text((x1 + x2) * .5, y + h, get_sig_asterisks(p, return_ns=True),
             ha='center', va='bottom', **kwargs)
 
 
-def add_stim_resp_win(ax,colors=['k','b'],linestyles=['--','--'],linewidth=1):
+def add_stim_resp_win(ax,colors=['k','b'],linestyles=['--','--'],linewidth=None):
     ax.axvline(x=0, color=colors[0], linestyle=linestyles[0], linewidth=linewidth)
     ax.axvline(x=20, color=colors[0], linestyle=linestyles[0], linewidth=linewidth)
     ax.axvline(x=25, color=colors[1], linestyle=linestyles[1], linewidth=linewidth)
@@ -316,7 +316,7 @@ def colored_line_between_pts(x, y, c, ax, **lc_kwargs):
 
     return ax.add_collection(lc)
 
-def add_corr_results(ax, x,y,pos=[0.2,0.1],fontsize=8):
+def add_corr_results(ax, x,y,pos=[0.2,0.1],fontsize=None):
     nas = np.logical_or(np.isnan(x), np.isnan(y))
     r,p = pearsonr(x[~nas], y[~nas])
 
@@ -327,14 +327,14 @@ def add_corr_results(ax, x,y,pos=[0.2,0.1],fontsize=8):
         ax.text(pos[0],pos[1],'p=n.s.',transform=ax.transAxes,ha='center',va='center',fontsize=fontsize,color='k')
 
 
-def add_ind_ttest_results(ax, x,y,pos=[0.2,0.1],fontsize=8):
+def add_ind_ttest_results(ax, x,y,pos=[0.2,0.1],fontsize=None):
     # nas = np.logical_or(np.isnan(x), np.isnan(y))
     t,p = ttest_ind(x, y,nan_policy='omit')
 
     print('Independent t-test: p=%.3f' % (p))
     ax.text(pos[0],pos[1],'p<%s' % round_pval(p,return_ns=True),transform=ax.transAxes,ha='center',va='center',fontsize=fontsize,color='k') #ax.text(0.2,0.1,'p<0.05',transform=ax.transAxes,ha='center',va='center',fontsize=10,color='red')
 
-def add_paired_ttest_results(ax, x,y,pos=[0.2,0.1],fontsize=8):
+def add_paired_ttest_results(ax, x,y,pos=[0.2,0.1],fontsize=None):
     nas = np.logical_or(np.isnan(x), np.isnan(y))
     t,p = ttest_rel(x[~nas], y[~nas])
 
@@ -382,9 +382,9 @@ def ax_3d_makeup(ax,Xp,lab='PC'):
     ax.yaxis.pane.fill = False
     ax.zaxis.pane.fill = False
 
-    ax.set_xlabel('%s1' % lab, fontsize=6)  # give labels to axes
-    ax.set_ylabel('%s2' % lab, fontsize=6)
-    ax.set_zlabel('%s3' % lab, fontsize=6)
+    ax.set_xlabel('%s1' % lab)  # give labels to axes
+    ax.set_ylabel('%s2' % lab)
+    ax.set_zlabel('%s3' % lab)
 
 
 #function to add colorbar for imshow data and axis
@@ -434,13 +434,13 @@ def plot_mean_stim_spatial(ses, sbins, labeled= ['unl','lab'], areas= ['V1','PM'
                 plotcolors.append('orange')  # Add orange at the end
 
             for iC in range(C):
-                ax.plot(sbins, plotdata[iC,:], color=plotcolors[iC], label=plotlabels[iC],linewidth=2)
+                ax.plot(sbins, plotdata[iC,:], color=plotcolors[iC], label=plotlabels[iC])
 
             add_stim_resp_win(ax)
 
             ax.set_ylim([-0.1,0.75])
             if ilab == 0 and iarea == 0:
-                ax.legend(frameon=False,fontsize=6)
+                ax.legend(frameon=False)
             ax.set_xlim([-60,60])
             if ilab == 0:
                 ax.set_title(area)
@@ -535,7 +535,7 @@ def plot_stim_dec_spatial_proj(X, celldata, trialdata, W, sbins, labeled= ['unl'
                 for iC in range(C-1):
                     for iD in range(D):
                         plotdata   = np.nanmean(proj_tensor(X,W,idx_N,idx_T_all[:,iC,iD]),axis=0)
-                        ax.plot(sbins, plotdata, color=plotcolors[iC], label=plotlabels[iC],linewidth=2,linestyle=linestyles[iD],)
+                        ax.plot(sbins, plotdata, color=plotcolors[iC], label=plotlabels[iC],linestyle=linestyles[iD],)
 
                         # ax.plot(sbins, plotdata[iC,iD,:], color=plotcolors[iC], label=plotlabels[iC],linewidth=2)
                         # ax.plot(sbins, plotdata[iC,:], color=plotcolors[iC], label=plotlabels[iC],linewidth=2)
@@ -543,12 +543,12 @@ def plot_stim_dec_spatial_proj(X, celldata, trialdata, W, sbins, labeled= ['unl'
                 add_stim_resp_win(ax)
 
                 if iarea == 0 and ilab == 0: 
-                    leg1 = ax.legend([plt.Line2D([0], [0], color=c, lw=1.5) for c in plotcolors], plotlabels, 
-                                ncols=2,frameon=False,fontsize=7,loc='upper left',title='Saliency')
+                    leg1 = ax.legend([plt.Line2D([0], [0], color=c) for c in plotcolors], plotlabels, 
+                                ncols=2,frameon=False,loc='upper left',title='Saliency')
                     ax.add_artist(leg1)
                 if iarea == 0 and ilab == 1: 
-                    leg2 = ax.legend([plt.Line2D([0], [0], color='k', lw=1.5,ls=l) for l in linestyles],
-                                        ['Miss','Hit'], frameon=False,fontsize=7,loc='upper left',title='Response')
+                    leg2 = ax.legend([plt.Line2D([0], [0], color='k',ls=l) for l in linestyles],
+                                        ['Miss','Hit'], frameon=False,loc='upper left',title='Response')
                 # ax.add_artist(leg1)
 
                 # ax.set_ylim([-0.1,0.75])
@@ -608,7 +608,7 @@ def plot_RRR_R2_arealabels(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_arealab
         handles.append(shaded_error(np.arange(nranks),datatoplot[iapl,:,:],color=clrs_arealabelpairs[iapl],
                                     alpha=0.25,error='sem',ax=ax))
 
-    ax.legend(handles,arealabelpairs,frameon=False,fontsize=8,loc='lower right')
+    ax.legend(handles,arealabelpairs,frameon=False,loc='lower right')
     ax.set_xlabel('Rank')
     ax.set_ylabel('R2 (cv)')
     # ax.set_yticks([0,0.05,0.1])
@@ -664,8 +664,8 @@ def plot_RRR_R2_arealabels(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_arealab
     ax.set_xticks(range(narealabelpairs))
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
-    axes[1].set_xticklabels(arealabelpairs2,fontsize=7)
-    axes[2].set_xticklabels(arealabelpairs2,fontsize=7)
+    axes[1].set_xticklabels(arealabelpairs2)
+    axes[2].set_xticklabels(arealabelpairs2)
     fig.tight_layout()
     return fig
 
@@ -700,7 +700,7 @@ def plot_RRR_R2_arealabels_paired(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_
         handles.append(shaded_error(np.arange(nranks),meanrankdata[iapl,:,:],color=clrs_arealabelpairs[iapl],
                                     alpha=0.25,error='sem',ax=ax))
 
-    ax.legend(handles,arealabelpairs,frameon=False,fontsize=8,loc='lower right')
+    ax.legend(handles,arealabelpairs,frameon=False,loc='lower right')
     ax.set_xlabel('Rank')
     ax.set_ylabel('R2 (cv)')
     # ax.set_yticks(np.arange(0,0.3,0.05))
@@ -725,11 +725,11 @@ def plot_RRR_R2_arealabels_paired(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_
                 marker='o',elinewidth=0.5,capsize=0,capthick=0,
                 fmt='none',markersize=5)
 
-    ax.plot([0,1],[0,1],color='k',linestyle='--',linewidth=0.5)
+    ax.plot([0,1],[0,1],color='k',linestyle='--')
     ax.set_xlabel(arealabelpairs[0])
     ax.set_ylabel(arealabelpairs[1])
-    add_paired_ttest_results(ax,R2_cv[0,:],R2_cv[1,:],pos=[0.7,0.1],fontsize=10)
-    ax.set_title('R2 (cv)',fontsize=10)
+    add_paired_ttest_results(ax,R2_cv[0,:],R2_cv[1,:],pos=[0.7,0.1])
+    ax.set_title('R2 (cv)')
     ax.set_xticks(np.arange(0,0.3,0.1))
     ax.set_yticks(np.arange(0,0.3,0.1))
     ax.set_xlim([0,my_ceil(np.nanmax(R2_cv),2)])
@@ -737,15 +737,15 @@ def plot_RRR_R2_arealabels_paired(R2_cv,optim_rank,R2_ranks,arealabelpairs,clrs_
 
     ax=axes[2]
     ax.scatter(optim_rank[0,:],optim_rank[1,:],color=clrs_arealabelpairs[0],marker='o',s=10)
-    ax.plot([0,20],[0,20],color='k',linestyle='--',linewidth=0.5)
+    ax.plot([0,20],[0,20],color='k',linestyle='--')
     ax.set_xlabel(arealabelpairs[0])
     ax.set_ylabel(arealabelpairs[1])
-    add_paired_ttest_results(ax,optim_rank[0,:],optim_rank[1,:],pos=[0.7,0.1],fontsize=10)
+    add_paired_ttest_results(ax,optim_rank[0,:],optim_rank[1,:],pos=[0.7,0.1])
     ax.set_xticks(np.arange(0,20,5))
     ax.set_yticks(np.arange(0,20,5))
     ax.set_xlim([0,my_ceil(np.nanmax(optim_rank),0)+1])
     ax.set_ylim([0,my_ceil(np.nanmax(optim_rank),0)+1])
-    ax.set_title('Rank',fontsize=10)
+    ax.set_title('Rank')
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
     fig.tight_layout()

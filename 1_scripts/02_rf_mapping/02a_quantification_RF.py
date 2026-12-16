@@ -1,6 +1,7 @@
 """
-This script analyzes receptive field position across V1 and PM in 2P Mesoscope recordings
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+Quantifies the sparse-noise receptive fields in V1 and PM: fraction of neurons with an RF per session, retinotopic
+maps and RF locations on the screen, delta RF distributions per area and projection pair, RF jitter relative to the
+neuropil estimate, and RF size in V1 vs PM.
 """
 
 #%% ###################################################
@@ -13,7 +14,6 @@ import seaborn as sns
 from statannotations.Annotator import Annotator
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
 from rfgeometry.utils.rf_lib import *
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 from rfgeometry.utils.corr_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 
@@ -161,10 +161,10 @@ for iarea,area in enumerate(areas):
         elif spat_dim == 'rf':
             axes[iarea,ispat_dim].scatter(r2data[idx],dev_rf[idx],s=3,alpha=alphaval,c=clrs_areas[iarea])
             axes[iarea,ispat_dim].set_ylim([0,100])
-            axes[iarea,ispat_dim].axhline(y=thrs[iarea],xmin=0,xmax=1,color='black',linewidth=1,linestyle='--')
-            axes[iarea,ispat_dim].text(y=thrs[iarea]+5,x=7,s='Scatter thr',fontsize=9)
+            axes[iarea,ispat_dim].axhline(y=thrs[iarea],xmin=0,xmax=1,color='black',linestyle='--')
+            axes[iarea,ispat_dim].text(y=thrs[iarea]+5,x=7,s='Scatter thr')
 
-        axes[iarea,ispat_dim].set_xticks(-np.log10(xticks),labels=xticks,fontsize=6)
+        axes[iarea,ispat_dim].set_xticks(-np.log10(xticks),labels=xticks)
         axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim)
         axes[iarea,ispat_dim].set_xlim([2,10])
         axes[iarea,ispat_dim].set_ylabel('RF Scatter')
@@ -214,18 +214,18 @@ for ip,p in enumerate(pvals):
     # jitterdata[1,1,ip] = np.std(dev_el[idx])
     jitterdata[1,1,ip] = np.nanmedian(dev_el[idx])
 
-axes[0].plot(-np.log10(pvals),jitterdata[0,0,:],linewidth=2,linestyle='-',color='green')
-axes[0].plot(-np.log10(pvals),jitterdata[0,1,:],linewidth=2,linestyle='-',color='purple')
-axes[1].plot(-np.log10(pvals),jitterdata[1,0,:],linewidth=2,linestyle='-',color='green')
-axes[1].plot(-np.log10(pvals),jitterdata[1,1,:],linewidth=2,linestyle='-',color='purple')
+axes[0].plot(-np.log10(pvals),jitterdata[0,0,:],linestyle='-',color='green')
+axes[0].plot(-np.log10(pvals),jitterdata[0,1,:],linestyle='-',color='purple')
+axes[1].plot(-np.log10(pvals),jitterdata[1,0,:],linestyle='-',color='green')
+axes[1].plot(-np.log10(pvals),jitterdata[1,1,:],linestyle='-',color='purple')
 for ax in axes: 
-    ax.set_xticks(-np.log10(pvals),labels=np.log10(pvals),fontsize=6)
+    ax.set_xticks(-np.log10(pvals),labels=np.log10(pvals))
     ax.set_xlabel("P-value threshold")
     ax.set_ylabel('RF jitter')
     ax.set_xlim([0,9])
     ax.set_ylim([0,50])
     ax.axvline(-np.log10(sig_thr),color='k',linestyle='--')
-    ax.text(-np.log10(sig_thr)+0.05,40,'p = ' + str(sig_thr),fontsize=10)
+    ax.text(-np.log10(sig_thr)+0.05,40,'p = ' + str(sig_thr))
 axes[0].set_title('Azimuth')
 axes[1].set_title('Elevation')
 
@@ -290,8 +290,8 @@ for ises in range(nSessions):
         fracincl[ises,radius] = np.sum(idx) / len(sessions[ises].celldata)
 
 fig = plt.figure(figsize=panel_figsize())
-plt.plot(rads,fracincl.T,linewidth=2,alpha=0.5)
-plt.plot(rads,np.median(fracincl,axis=0),linewidth=3,color='black')
+plt.plot(rads,fracincl.T,alpha=0.5)
+plt.plot(rads,np.median(fracincl,axis=0),color='black')
 plt.xlabel(u"Dist. from labeled neuron \u03bcm")
 plt.ylabel('Included data')
 sns.despine(fig=fig,top=True,right=True,offset=3)

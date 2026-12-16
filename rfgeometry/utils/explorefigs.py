@@ -77,7 +77,7 @@ def plot_norm_trace(x, y, offset=0, clr='k'):
     min_max_scaler = preprocessing.MinMaxScaler()
     y = np.array(y)
     y = min_max_scaler.fit_transform(y[:, np.newaxis])
-    handle = plt.plot(x, y + offset, linewidth=0.5, color=clr)[0]
+    handle = plt.plot(x, y + offset, color=clr)[0]
     return handle
 
 
@@ -159,8 +159,7 @@ def plot_behavioral_traces(ses, ax, tstart,tstop, nvideoPCs=8, counter=0):
         # labels.append('videoPC%d' %iPC)
         counter -= 1
 
-    ax.text(tstart, counter+nvideoPCs/2, 'video PCs',
-            fontsize=9, color='black', horizontalalignment='right')
+    ax.text(tstart, counter+nvideoPCs/2, 'video PCs', color='black', horizontalalignment='right')
 
     # motionenergy = ses.videodata['motionenergy'][idx_V]
     # handles.append(plot_norm_trace(
@@ -174,7 +173,7 @@ def plot_behavioral_traces(ses, ax, tstart,tstop, nvideoPCs=8, counter=0):
     handles.append(plot_norm_trace(
         ts_V[idx_V], pupil_area, counter, clr='purple'))
     # labels.append('Pupil Size')
-    ax.text(tstart, counter, 'Pupil Size', fontsize=9,
+    ax.text(tstart, counter, 'Pupil Size',
             color='black', horizontalalignment='right')
     counter -= 1
 
@@ -182,7 +181,7 @@ def plot_behavioral_traces(ses, ax, tstart,tstop, nvideoPCs=8, counter=0):
     handles.append(plot_norm_trace(
         ts_V[idx_V], pupil_area, counter, clr='indigo'))
     # labels.append('Pupil X-pos')
-    ax.text(tstart, counter, 'Pupil X-pos', fontsize=9,
+    ax.text(tstart, counter, 'Pupil X-pos',
             color='black', horizontalalignment='right')
     counter -= 1
 
@@ -190,7 +189,7 @@ def plot_behavioral_traces(ses, ax, tstart,tstop, nvideoPCs=8, counter=0):
     handles.append(plot_norm_trace(
         ts_V[idx_V], pupil_area, counter, clr='plum'))
     # labels.append('Pupil Y-pos')
-    ax.text(tstart, counter, 'Pupil Y-pos', fontsize=9,
+    ax.text(tstart, counter, 'Pupil Y-pos',
             color='black', horizontalalignment='right')
     counter -= 1
 
@@ -202,7 +201,7 @@ def plot_behavioral_traces(ses, ax, tstart,tstop, nvideoPCs=8, counter=0):
     handles.append(plot_norm_trace(
         ts_B[idx_B], runspeed, counter, clr='saddlebrown'))
     # labels.append('Running Speed')
-    ax.text(tstart, counter, 'Running Speed', fontsize=9,
+    ax.text(tstart, counter, 'Running Speed',
             color='black', horizontalalignment='right')
     counter -= 1
 
@@ -248,10 +247,10 @@ def plot_neural_traces(ses, ax, tstart, tstop , neuronsel=None, counter=0, nexce
             for i in range(ncells):
                 counter -= 1
                 ax.plot(ses.ts_F[np.logical_and(ses.ts_F > tstart, ses.ts_F < tstop)],
-                        excerpt[:, i]+counter, linewidth=0.5, color=clrs[ilabel])
+                        excerpt[:, i]+counter, color=clrs[ilabel])
 
             ax.text(tstart, counter+ncells/2, area + ' - ' +
-                    labeltext[ilabel], fontsize=9, color='black', horizontalalignment='right')
+                    labeltext[ilabel], color='black', horizontalalignment='right')
 
     return counter
 
@@ -298,8 +297,7 @@ def plot_neural_raster(ses, ax, tstart, tstop, neuronsel=None, counter=0):
 
                 counter -= np.ceil(ncells/shrinkfactor)
 
-                ax.text(tstart, counter+ncells/shrinkfactor/2, area + ' - ' + labeltext[ilabel],
-                        fontsize=9, color='black', horizontalalignment='right')
+                ax.text(tstart, counter+ncells/shrinkfactor/2, area + ' - ' + labeltext[ilabel], color='black', horizontalalignment='right')
 
     return counter
 
@@ -352,14 +350,14 @@ def plot_tuned_response(calciumdata, trialdata, t_axis, example_cells,plot_n_tri
                 # for trial in range(plot_n_trials):
                 trialsel = np.random.choice(np.where(trialdata['Orientation'] == ori)[0],plot_n_trials)
                 tracedata = calciumdata[np.ix_([cell], trialsel,range(T))].squeeze().T
-                axs[i * len(oris) + j].plot(t_axis, tracedata, color='k', linewidth=0.1)
+                axs[i * len(oris) + j].plot(t_axis, tracedata, color='k')
                 row_max = max(row_max, np.max(tracedata))
 
         for j in range(len(oris)):
             axs[i * len(oris) + j].set_ylim(top=row_max * 1.1)  # add 10% padding
             # Add vertical dotted line at t=0
             # axs[i * len(oris) + j].axvline(x=0, color='k', linestyle=':', linewidth=1, ymin=axs[i * len(oris) + j].get_ylim()[0], ymax=row_max*0.7)
-            axs[i * len(oris) + j].axvline(x=0, color='k', linestyle=':', linewidth=1)
+            axs[i * len(oris) + j].axvline(x=0, color='k', linestyle=':')
 
     sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
@@ -425,7 +423,7 @@ def plot_PCA_gratings(ses,size='runspeed',cellfilter=None,apply_zscore=True,plot
         # ax.legend(oris,title='Ori')
 
     # Put a legend to the right of the current axis
-    ax.legend(oris, title='Orientation', frameon=False, fontsize=6, title_fontsize=8,
+    ax.legend(oris, title='Orientation', frameon=False, title_fontsize=8,
               loc='center left', bbox_to_anchor=(1, 0.5))
 
     plt.tight_layout()
@@ -509,7 +507,7 @@ def plot_PCA_gratings_3D(ses, size='runspeed', export_animation=False, savedir=N
             ax.scatter(x, y, z, color=pal[t], s=sizes[ori_ind[t]]*6, alpha=0.4)
             # ax.scatter(x, y, z,marker='o')     #each trial is one dot
         if plotgainaxis:
-            ax.plot(Xg[0,:],Xg[1,:],Xg[2,:],color='k',linewidth=1)
+            ax.plot(Xg[0,:],Xg[1,:],Xg[2,:],color='k')
         ax.set_xlabel('PC 1')  # give labels to axes
         ax.set_ylabel('PC 2')
         ax.set_zlabel('PC 3')
@@ -707,7 +705,7 @@ def plot_PCA_gratings_3D_traces(ses, t_axis,size='runspeed', export_animation=Fa
             # ax.scatter(x, y, z, color='k', s=2, alpha=0.5)
             # ax.scatter(x, y, z,marker='o')     #each trial is one dot
         if plotgainaxis:
-            ax.plot(Xg[0,:],Xg[1,:],Xg[2,:],color='k',linewidth=1)
+            ax.plot(Xg[0,:],Xg[1,:],Xg[2,:],color='k')
 
         
         # nActbins  = 2
@@ -725,7 +723,7 @@ def plot_PCA_gratings_3D_traces(ses, t_axis,size='runspeed', export_animation=Fa
             x = np.nanmean(Xt[0,idx_T,:],axis=0) #Xt[0, ori_ind[t]]
             y = np.nanmean(Xt[1,idx_T,:],axis=0) #Xp[1, ori_ind[t]]  # and the second
             z = np.nanmean(Xt[2,idx_T,:],axis=0) #Xp[2, ori_ind[t]]  # and the second
-            ax.plot(x,y,z,color=pal[t],linewidth=1.5)
+            ax.plot(x,y,z,color=pal[t])
 
                 # ax.plot(x,y,z,color=pal[t],linewidth=0.5)
 

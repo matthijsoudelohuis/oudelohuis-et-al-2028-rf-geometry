@@ -1,34 +1,25 @@
 # -*- coding: utf-8 -*-
 """
-2D CCA (or RRR) weight maps across areas: for small populations of target neurons at one retinotopic
-location, fit CCA with the full source population in the other area and bin the source weights by the
-source-target delta RF. A multivariate counterpart of the pairwise delta RF maps of 06_rf_geometry.
-Split from the former 07a_CCA_maps_interarea (the RRR match/mismatch part is now 07a).
-Matthijs Oude Lohuis, 2023-2026, Champalimaud Center
+CCA weight maps across areas: for small target populations at one retinotopic location, fits CCA with the full
+source population in the other area and bins the source weights by the source-target delta RF. A multivariate
+counterpart of the pairwise delta RF maps of 06.
 """
 
 #%% ###################################################
-import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
 import copy
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import seaborn as sns
 from tqdm import tqdm
-from statannotations.Annotator import Annotator
 
 from sklearn.cross_decomposition import CCA
-from sklearn.model_selection import KFold
-from scipy.stats import zscore
-from scipy.stats import binned_statistic,binned_statistic_2d
+from scipy.stats import binned_statistic_2d
 
-from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled
-from rfgeometry.utils.tuning import compute_tuning, compute_prefori
+from rfgeometry.utils.rf_lib import smooth_rf, exclude_outlier_rf
 from rfgeometry.utils.RRRlib import *
 
 #%% 
@@ -237,6 +228,6 @@ for iap,areapair in enumerate(areapairs):
             ax.set_ylim([-deglim,deglim])
             ax.set_xlabel(u'Δ deg Collinear')
             ax.set_ylabel(u'Δ deg Orthogonal')
-            circle=plt.Circle((0,0),centerthr[iap], color='g', fill=False,linestyle='--',linewidth=1)
+            circle=plt.Circle((0,0),centerthr[iap], color='g', fill=False,linestyle='--')
             ax.add_patch(circle)
 

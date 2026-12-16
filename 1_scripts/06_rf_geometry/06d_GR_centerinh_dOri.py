@@ -1,30 +1,19 @@
 # -*- coding: utf-8 -*-
 """
-This script analyzes correlations in a multi-area calcium imaging
-dataset with labeled projection neurons. 
-Matthijs Oude Lohuis, 2023, Champalimaud Center
+V1-PM noise correlations in GR sessions per projection pair (unlabeled/labeled) as a function of delta preferred
+orientation: rotated 2D delta RF maps and radial profiles for mean, positive and negative correlations, to test
+center inhibition for differently tuned pairs.
 """
 
 #%% ###################################################
 import os
-from rfgeometry.loaddata.get_data_folder import get_local_drive
 
-import copy
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-from tqdm import tqdm
-from scipy.stats import binned_statistic,binned_statistic_2d
-from scipy.signal import detrend
-from statannotations.Annotator import Annotator
-from scipy.ndimage import gaussian_filter
 
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
-from rfgeometry.utils.plot_lib import shaded_error
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.rf_lib import smooth_rf,exclude_outlier_rf,filter_nearlabeled,replace_smooth_with_Fsig
 from rfgeometry.utils.tuning import compute_tuning_wrapper
 
 from rfgeometry.paths import pipeline_dir
