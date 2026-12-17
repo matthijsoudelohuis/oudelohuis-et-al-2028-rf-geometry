@@ -188,4 +188,65 @@ sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
 my_savefig(fig, savedir, 'DeltaRF_az_el_hist_areapairs_%s' % rf_type)
 
-# %%
+#%% 2D density of delta RF (delta azimuth x delta elevation) per directed area pair, averaged over sessions:
+# delta = target RF - source RF, not rotated. PM-V1 is the point mirror of V1-PM (V1 minus PM), shown for comparison
+# with the directed maps. Each session's map is normalized to a probability density before averaging, so every
+# session counts equally. Circles: params['centerthr'] (center for RAI/CSI) and the matched/distant RF ranges.
+areapairs_2d = ['V1-V1', 'PM-PM', 'V1-PM', 'PM-V1']
+binres_d     = 5     # deg, bin size of the delta RF maps
+daz_edges    = np.arange(-150, 150 + binres_d, binres_d)
+del_edges    = np.arange(-60, 60 + binres_d, binres_d)
+extent_d     = [daz_edges[0], daz_edges[-1], del_edges[0], del_edges[-1]]
+
+dens_d      = np.full((nSessions, len(areapairs_2d), len(daz_edges) - 1, len(del_edges) - 1), np.nan)
+frac_center = np.full((nSessions, len(areapairs_2d)), np.nan)   # fraction of pairs with delta RF < centerthr
+npairs      = np.zeros((nSessions, len(areapairs_2d)))
+for ises, ses in enumerate(sessions):
+    cd   = ses.celldata.drop_duplicates(subset='cell_id', keep='first')   # GR/GN same-day duplicates
+    good = cd[cd['rf_r2_' + rf_type] > r2_thr]
+    for ipair, areapair in enumerate(areapairs_2d):
+        source, target = areapair.split('-')
+        src = good[good['roi_name'] == source]
+        tgt = good[good['roi_name'] == target]
+        if len(src) < 2 or len(tgt) < 2:
+            continue
+        daz  = tgt['rf_az_' + rf_type].to_numpy()[None, :] - src['rf_az_' + rf_type].to_numpy()[:, None]
+        delv = tgt['rf_el_' + rf_type].to_numpy()[None, :] - src['rf_el_' + rf_type].to_numpy()[:, None]
+        if source == target:    # no self-pairs; both orders kept, so within-area maps are point-symmetric
+            offdiag   = ~np.eye(len(src), dtype=bool)
+            daz, delv = daz[offdiag], delv[offdiag]
+        daz, delv = daz.ravel(), delv.ravel()
+        H, _, _ = np.histogram2d(daz, delv, bins=[daz_edges, del_edges])
+        dens_d[ises, ipair]      = H / (len(daz) * binres_d**2)   # density per deg^2 (pairs outside range included)
+        frac_center[ises, ipair] = np.mean(np.sqrt(daz**2 + delv**2) < params['centerthr'])
+        npairs[ises, ipair]      = len(daz) if source != target else len(daz) / 2
+
+dens_mean = np.nanmean(dens_d, axis=0)
+
+clrs_pairs_2d = get_clr_area_pairs(areapairs_2d)
+fig, axes = plt.subplots(2, 2, figsize=panel_figsize(4, 2))
+for ipair, areapair in enumerate(areapairs_2d):
+    ax   = axes.flat[ipair]
+    D    = gaussian_filter(dens_mean[ipair], sigma=params['gaussian_sigma'])   # display smoothing
+    im   = ax.imshow(D.T, origin='lower', extent=extent_d, aspect='equal',
+                     cmap=sns.light_palette(clrs_pairs_2d[ipair], as_cmap=True), vmin=0)
+    fig.colorbar(im, ax=ax, label='Density (deg$^{-2}$)', shrink=0.7)
+    for r, ls in [(params['centerthr'], '-'), (params['deltarf_near'][1], ':'), (params['deltarf_far'][0], '--'),
+                  (params['deltarf_far'][1], '--')]:
+        ax.add_patch(plt.Circle((0, 0), r, fill=False, color='k', linestyle=ls, linewidth=0.5))
+    ax.axhline(0, color='grey', linewidth=0.3)
+    ax.axvline(0, color='grey', linewidth=0.3)
+    nses = np.sum(npairs[:, ipair] > 0)
+    ax.set_title('%s: %.0f%% < %d deg\n(%d ses, median %d pairs/ses)'
+                 % (areapair, 100 * np.nanmean(frac_center[:, ipair]), params['centerthr'], nses,
+                    np.median(npairs[npairs[:, ipair] > 0, ipair])))
+    ax.set_xlabel('$\\Delta$ azimuth (deg)')
+    ax.set_ylabel('$\\Delta$ elevation (deg)')
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'DeltaRF_2D_density_areapairs_%s' % rf_type)
+
+print('Fraction of pairs with delta RF < %d deg (mean +- SEM over sessions):' % params['centerthr'])
+for ipair, areapair in enumerate(areapairs_2d):
+    f = frac_center[:, ipair]
+    print('  %s: %.1f +- %.1f %%' % (areapair, 100 * np.nanmean(f), 100 * np.nanstd(f) / np.sqrt(np.sum(~np.isnan(f)))))
