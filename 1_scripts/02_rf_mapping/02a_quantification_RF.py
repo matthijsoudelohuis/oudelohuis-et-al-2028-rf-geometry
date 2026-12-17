@@ -1,18 +1,19 @@
 """
-Quantifies the sparse-noise receptive fields in V1 and PM: fraction of neurons with an RF per session, retinotopic
-maps and RF locations on the screen, delta RF distributions per area and projection pair, RF jitter relative to the
-neuropil estimate. (RF size in V1 vs PM: 02c_rf_size.)
+Quantifies the sparse-noise receptive fields in V1 and PM: retinotopic maps in the imaging plane, fraction of
+neurons with an RF per session, delta RF distributions per area and projection pair.
+(RF size in V1 vs PM: 02c_rf_size; RF locations on the screen and V1-PM overlap: 02d_rf_screen_coverage;
+RF jitter relative to the neuropil estimate: 02e_RF_jitter.)
 """
 
 #%% ###################################################
 import os
-
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from statannotations.Annotator import Annotator
 from rfgeometry.loaddata.session_info import filter_sessions,load_sessions
+from rfgeometry.loaddata.datasets import exclude_sessions
 from rfgeometry.utils.rf_lib import *
 from rfgeometry.utils.corr_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
@@ -21,223 +22,29 @@ from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('02a_quantification_RF','out')
 
-#%% ################### Loading the data ##############################
+#%% Example session: many good RFs (F, r2 > params['r2_thr']) in both V1 and PM (734 V1, 481 PM neurons) with a clear
+# retinotopic gradient in PM too (same example as 02d). LPE10919_2023_11_06 has more RFs (1504 V1, 768 PM), but its
+# PM RFs show no retinotopy: many r2 > 0.1 PM fits there are spurious.
+session_list        = np.array([['LPE10885','2023_10_19']])
+ex_sessions,_       = load_sessions(protocol='GR',session_list=session_list,filter_areas=params['areas'])
 
-session_list        = np.array([['LPE11086','2024_01_10']])
-# session_list        = np.array([['LPE12013','2024_05_02']])
-# session_list        = np.array([['LPE09830','2023_04_12']])
+fig = plot_rf_plane(ex_sessions[0].celldata,r2_thr=params['r2_thr'],rf_type=params['rf_type'])
+my_savefig(fig,savedir,'V1_PM_plane_example_%s_%s' % (ex_sessions[0].session_id,params['rf_type']))
 
-# #Sessions with good receptive field mapping in both V1 and PM:
-# session_list        = np.array([['LPE09665','2023_03_21'], #GR
-#                                 ['LPE10884','2023_10_20'], #GR
-#                                 # ['LPE11998','2024_05_02'], #GN
-#                                 # ['LPE12013','2024_05_02'], #GN
-#                                 # ['LPE12013','2024_05_07'], #GN
-#                                 # ['LPE11086','2023_12_15'], #GR
-#                                 ['LPE10919','2023_11_06']]) #GR
+#%% Load celldata of all GR and GN sessions with RF mapping (same selection as the datasets, 01a; as in 02c):
+sessions = []
+for protocol in ['GR','GN']:
+    ses_p,_     = filter_sessions(protocols=protocol,filter_areas=params['areas'],session_rf=True)
+    ses_p,_     = exclude_sessions(ses_p,params['exclude_sessions_drift'])
+    sessions   += [s for s in ses_p if s.session_id not in [t.session_id for t in sessions]]  # GR first if both
+nSessions = len(sessions)
 
-# session_list        = np.array([['LPE12223','2024_06_08'],
-#                                 ['LPE12223','2024_06_10']])
-
-# sessions,nSessions = load_sessions(protocol = 'GR',session_list=session_list)
-# sessions,nSessions = load_sessions(protocol = 'RF',session_list=session_list)
-
-#%% 
-sessions,nSessions = filter_sessions(protocols = ['GR','GN'],session_rf=True,filter_areas=['V1','PM'])
-
-#%% 
-r2_thr = params['r2_thr'] #R2 of the 2D gaussian fit
-# r2_thr = 0.1  # local override of params['r2_thr'] (0.1)
-
-#%% Interpolation of receptive fields:
-sessions = compute_pairwise_anatomical_distance(sessions)
-
-# sessions = smooth_rf(sessions,r2_thr=r2_thr,radius=50,rf_type='Fneu',mincellsFneu=5)
-# sessions = exclude_outlier_rf(sessions) 
-# sessions = replace_smooth_with_Fsig(sessions) 
-
-#%% Show fraction of receptive fields per session before any corrections:
-for rf_type in ['F','Fneu','Fsmooth']:
-    [fig,rf_frac_F] = plot_RF_frac(sessions,rf_type=rf_type,r2_thr=r2_thr)
-    my_savefig(fig,savedir,'RF_fraction_%s' % rf_type)
-# fig.savefig(os.path.join(savedir,'RF_quantification','RF_fraction_F_IMincluded' + '.png'), format = 'png')
-
-#%% 
-ises = 0
-
-session_list        = np.array([['LPE09665','2023_03_21']])
-
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='F') 
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='Fneu') 
-fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type='Fsmooth') 
+#%% Fraction of neurons with an RF (F fit, r2 > params['r2_thr']) per session:
+fig,rf_frac = plot_RF_frac(sessions,rf_type=params['rf_type'],r2_thr=params['r2_thr'],figsize=panel_figsize(0.5,1))
+my_savefig(fig,savedir,'RF_fraction_%s' % params['rf_type'])
 
 #%% ##################### Retinotopic mapping within V1 and PM #####################
-rf_type = params['rf_type']
 for ises in range(nSessions):
-# for ises in [1,5,12]:
-    fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 
-    my_savefig(fig,os.path.join(savedir,'RF_planes'),'V1_PM_plane_' + sessions[ises].sessiondata['session_id'][0] + rf_type)
-    # fig.savefig(os.path.join(savedir,'RF_planes','V1_PM_plane_allcells_' + sessions[ises].sessiondata['session_id'][0] +  rf_type + '.png'), format = 'png')
-
-#%% ########### Plot locations of receptive fields as on the screen ##############################
-rf_type = params['rf_type']
-rf_type = 'F'  # local override of params['rf_type']
-for ises in range(nSessions):
-# for ises in [5]:
-    fig = plot_rf_screen(sessions[ises].celldata,r2_thr=r2_thr,rf_type=rf_type) 
-    my_savefig(fig,os.path.join(savedir,'RF_planes'),'RF_gauss_screen_' + rf_type + '_' + sessions[ises].sessiondata['session_id'][0] + rf_type)
-
-#%% Show distribution of delta receptive fields across areas: 
-sessions = compute_pairwise_delta_rf(sessions,rf_type='Fsmooth')
-sessions = compute_pairwise_delta_rf(sessions,rf_type='F')
-
-#%% Make a figure with each session is one line for each of the areapairs a histogram of distmat_rf:
-areapairs = ['V1-V1','PM-PM','V1-PM']
-savedir = pipeline_dir('02a_quantification_RF','out')
-# r2_thr = 0.2
-fig = plot_delta_rf_across_sessions(sessions,areapairs,r2_thr=r2_thr,rf_type='F')
-my_savefig(fig,savedir,'DeltaRF_Areapairs_%dsessions_' % nSessions)
-
-#%% Make a histogram of delta receptive fields across V1 and PM based on labeling
-areapairs = ['V1-V1','PM-PM','V1-PM']
-projpairs = ['unl-unl','lab-lab']
-
-fig = plot_delta_rf_projections(sessions,areapairs,projpairs,filter_near=False)
-my_savefig(fig,savedir,'DeltaRF_Projpairs_nearfilter_%dsessions_' % nSessions)
-my_savefig(fig,savedir,'DeltaRF_Projpairs_%dsessions_' % nSessions)
-
-
-#%% 
-celldata    = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
-
-fig,axes   = plt.subplots(1,1,figsize=panel_figsize())
-plt.hist(celldata['rf_r2_Fneu'],color='gray',bins=np.arange(0,1,step=0.025))
-sns.despine(fig=fig,top=True,right=True,offset=3)
-
-#%% ## remove any double cells (for example recorded in both GR and RF)
-celldata    = celldata.drop_duplicates(subset='cell_id', keep="first")
-celldata    = celldata[~np.isnan(celldata['rf_az_Fneu'])]
-
-r2data      = celldata['rf_r2_F']
-dev_az      = np.abs(celldata['rf_az_F'] - celldata['rf_az_Fneu'])
-dev_el      = np.abs(celldata['rf_el_F'] - celldata['rf_el_Fneu'])
-dev_rf      = np.sqrt(dev_az**2 + dev_el**2)
-
-xticks      = np.arange(0,1,step=0.1)
-
-alphaval    = 0.2
-areas   = ['V1','PM']
-spat_dims = ['az','el','rf']
-clrs_areas = get_clr_areas(areas)
-fig,axes   = plt.subplots(2,3,figsize=panel_figsize(3,2))
-thrs = [25,50]
-for iarea,area in enumerate(areas):
-    
-    for ispat_dim,spat_dim in enumerate(spat_dims):
-        idx = celldata['roi_name'] == area
-
-        if spat_dim == 'az':
-            axes[iarea,ispat_dim].scatter(r2data[idx],dev_az[idx],s=3,alpha=alphaval,c=clrs_areas[iarea])
-            axes[iarea,ispat_dim].set_ylim([0,100])
-
-        elif spat_dim == 'el':
-            axes[iarea,ispat_dim].scatter(r2data[idx],dev_el[idx],s=3,alpha=alphaval,c=clrs_areas[iarea])
-            axes[iarea,ispat_dim].set_ylim([0,100])
-        
-        elif spat_dim == 'rf':
-            axes[iarea,ispat_dim].scatter(r2data[idx],dev_rf[idx],s=3,alpha=alphaval,c=clrs_areas[iarea])
-            axes[iarea,ispat_dim].set_ylim([0,100])
-            axes[iarea,ispat_dim].axhline(y=thrs[iarea],xmin=0,xmax=1,color='black',linestyle='--')
-            axes[iarea,ispat_dim].text(y=thrs[iarea]+5,x=7,s='Scatter thr')
-
-        axes[iarea,ispat_dim].set_xticks(-np.log10(xticks),labels=xticks)
-        axes[iarea,ispat_dim].set_title(area + ' ' + spat_dim)
-        axes[iarea,ispat_dim].set_xlim([2,10])
-        axes[iarea,ispat_dim].set_ylabel('RF Scatter')
-
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-
-my_savefig(fig,os.path.join(savedir,'RF_quantification'),'RF_scatter_vs_pval')
-
-#%% ##################### How far are individual cells from neuropil #####################
-fig,axes = plt.subplots(1,4,figsize=panel_figsize(4,1))
-
-axes[0].hist(celldata['rf_az_F'][celldata['roi_name']=='V1'] - celldata['rf_az_Fneu'][celldata['roi_name']=='V1'],
-             bins=np.arange(-200,200,step=5),density=True,color='green')
-axes[0].set_title('V1 - Azimuth')
-axes[1].hist(celldata['rf_el_F'][celldata['roi_name']=='V1'] - celldata['rf_el_Fneu'][celldata['roi_name']=='V1'],
-             bins=np.arange(-200,200,step=5),density=True,color='green')
-axes[1].set_title('V1 - Elevation')
-
-axes[2].hist(celldata['rf_az_F'][celldata['roi_name']=='PM'] - celldata['rf_az_Fneu'][celldata['roi_name']=='PM'],
-             bins=np.arange(-200,200,step=5),density=True,color='purple')
-axes[2].set_title('PM - Azimuth')
-axes[3].hist(celldata['rf_el_F'][celldata['roi_name']=='PM'] - celldata['rf_el_Fneu'][celldata['roi_name']=='PM'],
-             bins=np.arange(-200,200,step=5),density=True,color='purple')
-axes[3].set_title('PM - Elevation')
-plt.suptitle('RF Scatter vs Neuropil')
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-my_savefig(plt.gcf(),savedir,'RF_jitter_hist')
-
-#%% 
-fig,axes = plt.subplots(1,2,figsize=panel_figsize(2,1))
-pvals = [0.05,0.01,0.005,0.001,0.0005,0.0001,0.00005,0.00001]
-pvals = 0.1**np.arange(10)    
-jitterdata = np.empty((2,2,len(pvals)))
-for ip,p in enumerate(pvals):
-    idx = np.logical_and(celldata['roi_name']=='V1',celldata['rf_p_F']<p)
-    # jitterdata[0,0,ip] = np.std(dev_az[idx])
-    jitterdata[0,0,ip] = np.nanmedian(dev_az[idx])
-    idx = np.logical_and(celldata['roi_name']=='PM',celldata['rf_p_F']<p)
-    # jitterdata[0,1,ip] = np.std(dev_az[idx])
-    jitterdata[0,1,ip] = np.nanmedian(dev_az[idx])
-    idx = np.logical_and(celldata['roi_name']=='V1',celldata['rf_p_F']<p)
-    # jitterdata[1,0,ip] = np.std(dev_el[idx])
-    jitterdata[1,0,ip] = np.nanmedian(dev_el[idx])
-    idx = np.logical_and(celldata['roi_name']=='PM',celldata['rf_p_F']<p)
-    # jitterdata[1,1,ip] = np.std(dev_el[idx])
-    jitterdata[1,1,ip] = np.nanmedian(dev_el[idx])
-
-axes[0].plot(-np.log10(pvals),jitterdata[0,0,:],linestyle='-',color='green')
-axes[0].plot(-np.log10(pvals),jitterdata[0,1,:],linestyle='-',color='purple')
-axes[1].plot(-np.log10(pvals),jitterdata[1,0,:],linestyle='-',color='green')
-axes[1].plot(-np.log10(pvals),jitterdata[1,1,:],linestyle='-',color='purple')
-for ax in axes: 
-    ax.set_xticks(-np.log10(pvals),labels=np.log10(pvals))
-    ax.set_xlabel("P-value threshold")
-    ax.set_ylabel('RF jitter')
-    ax.set_xlim([0,9])
-    ax.set_ylim([0,50])
-    ax.axvline(-np.log10(sig_thr),color='k',linestyle='--')
-    ax.text(-np.log10(sig_thr)+0.05,40,'p = ' + str(sig_thr))
-axes[0].set_title('Azimuth')
-axes[1].set_title('Elevation')
-
-sns.despine(fig=fig,top=True,right=True,offset=3)
-plt.tight_layout()
-
-my_savefig(plt.gcf(),savedir,'RF_jitter_vs_pval')
-
-#%% 
-sessions = compute_pairwise_metrics(sessions)
-
-# ###### Fit gradient of RF as a function of spatial location of somata:
-
-# # r2 = interp_rf(sessions,sig_thr=0.01,show_fit=True)
-
-# ###### Smooth RF with local good fits (spatial location of somata): ######
-# for ises in range(nSessions):
-#     fig = plot_rf_plane(sessions[ises].celldata,r2_thr=r2_thr) 
-#     fig.savefig(os.path.join(savedir,'V1_PM_azimuth_elevation_inplane_' + sessions[ises].sessiondata['session_id'][0] + '.png'), format = 'png')
-
-# smooth_rf(sessions,sig_thr=0.001,radius=100)
-
-# for ises in range(nSessions):
-#     fig = plot_rf_plane(sessions[ises].celldata,sig_thr=1) 
-#     fig.savefig(os.path.join(savedir,'V1_PM_azimuth_elevation_inplane_smooth_' + sessions[ises].sessiondata['session_id'][0] + '.png'), format = 'png')
-
-# ###
-
-# RF size in V1 vs PM: see 02c_rf_size.py
+    fig = plot_rf_plane(sessions[ises].celldata,r2_thr=params['r2_thr'],rf_type=params['rf_type']) 
+    my_savefig(fig,os.path.join(savedir,'RF_planes'),'V1_PM_plane_' + sessions[ises].sessiondata['session_id'][0] + params['rf_type'])
+    plt.close(fig)

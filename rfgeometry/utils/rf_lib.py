@@ -79,53 +79,46 @@ def plot_rf_plane(celldata,r2_thr=0,rf_type='Fneu'):
     sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
-def plot_rf_screen(celldata,r2_thr=0,rf_type='Fneu'):
-    
-    areas           = np.sort(celldata['roi_name'].unique())[::-1]
-    clr_areas       = get_clr_areas(areas)
-    fig,ax          = plt.subplots(1,1,figsize=panel_figsize())
-    x, y            = np.mgrid[-135:135:.1, -16.7:50.2:.1]
-    data            = np.dstack((x, y))
-    nNeurons        = len(celldata)
+def plot_rf_screen(celldata,r2_thr=0,rf_type='Fneu',ax=None,areas=None,lw=0.25,alpha=0.5):
+    """Plot each neuron's RF as its 1-sigma ellipse on the screen (azimuth x elevation, deg), colored by area.
+    The 1-sigma contour of the (axis-aligned) 2D Gaussian fit is the ellipse with semi-axes rf_sx, rf_sy.
+    Only neurons with rf_r2_<rf_type> > r2_thr. Dashed lines at +-45 deg azimuth mark the screen borders.
+    Pass ax to draw into an existing axis; returns the figure."""
+    from matplotlib.patches import Ellipse
+    from matplotlib.lines import Line2D
 
-    # # Compute z for all neurons at once
-    # means = np.array([celldata['rf_az_' + rf_type], celldata['rf_el_' + rf_type]]).T
-    # covs = np.array([[celldata['rf_sx_' + rf_type]**2, np.zeros(nNeurons)], [np.zeros(nNeurons), celldata['rf_sy_' + rf_type]**2]]).T
-    # idx = np.logical_and(~np.isnan(celldata['rf_sx_' + rf_type]),
-    #                      celldata['rf_r2_' + rf_type]> r2_thr)
+    if areas is None:
+        areas       = np.sort(celldata['roi_name'].unique())[::-1]
+    if ax is None:
+        fig,ax      = plt.subplots(1,1,figsize=panel_figsize())
+    else:
+        fig         = ax.figure
 
-    nNeurons = len(celldata)
-    for i in range(nNeurons):
-    # for i in range(50):
-        if not np.isnan(celldata['rf_sx_' + rf_type][i]) and celldata['rf_r2_' + rf_type][i] > r2_thr:
-            mean        = [celldata['rf_az_' + rf_type][i], celldata['rf_el_' + rf_type][i]]
-            cov         = [[celldata['rf_sx_' + rf_type][i]**2, 0], [0, celldata['rf_sy_' + rf_type][i]**2]]
-            rv          = multivariate_normal(mean, cov)
-            z           = rv.pdf(data)
-            peak_pdf    = rv.pdf(mean) # Compute peak PDF value
-            # Set level to 0.606 * peak value for one standard deviation
-            contour_level = 0.606 * peak_pdf
+    for area in areas:
+        clr     = get_clr_areas([area])
+        idx     = ((celldata['roi_name']==area) & (celldata['rf_r2_' + rf_type] > r2_thr)
+                   & ~np.isnan(celldata['rf_sx_' + rf_type])).to_numpy()
+        az,el   = celldata['rf_az_' + rf_type].to_numpy()[idx], celldata['rf_el_' + rf_type].to_numpy()[idx]
+        sx,sy   = celldata['rf_sx_' + rf_type].to_numpy()[idx], celldata['rf_sy_' + rf_type].to_numpy()[idx]
+        for i in range(len(az)):
+            ax.add_patch(Ellipse((az[i],el[i]),width=2*sx[i],height=2*sy[i],facecolor='none',
+                                 edgecolor=clr,linewidth=lw,alpha=alpha))
 
-            plt.contour(x, y, z, levels=[contour_level], colors=get_clr_areas([celldata['roi_name'][i]]), 
-                        linestyles='solid',linewidths=0.25,alpha=0.5)
-
-    box = ax.get_position()
-    ax.set_position([box.x0, box.y0, box.width * 0.9, box.height * 0.9])  # Shrink current axis's height by 10% on the bottom
-    ax.set_xlabel('')
-    ax.set_ylabel('')
-    ax.set_xticks([])
-    ax.set_yticks([])
     ax.axvline(x=45,color = 'black', linestyle = '--')
     ax.axvline(x=-45,color = 'black', linestyle = '--')
     ax.set_xlim([-135,135])
     ax.set_ylim([-16.7,50.2])
-    ax.legend(labels=areas,loc='center left', bbox_to_anchor=(1, 0.5))        # Put a legend next to current axis
-    ax.set_title(celldata['session_id'][0])
-    plt.tight_layout()
+    ax.set_aspect('equal')
+    ax.set_xlabel('Azimuth (deg)')
+    ax.set_ylabel('Elevation (deg)')
+    handles = [Line2D([0],[0],color=get_clr_areas([area])) for area in areas]
+    ax.legend(handles,areas,loc='upper left',frameon=False)
+    if 'session_id' in celldata:
+        ax.set_title(celldata['session_id'].iloc[0])
 
     return fig
 
-def plot_RF_frac(sessions,rf_type,r2_thr):
+def plot_RF_frac(sessions,rf_type,r2_thr,figsize=None):
     areas   = ['V1','PM']
 
     rf_frac = np.empty((len(sessions),len(areas)))
@@ -135,7 +128,7 @@ def plot_RF_frac(sessions,rf_type,r2_thr):
             if 'rf_r2_' + rf_type  in sessions[ises].celldata:
                 rf_frac[ises,iarea] = np.sum(sessions[ises].celldata['rf_r2_' + rf_type][idx]>r2_thr) / np.sum(idx)
         print('%2.1f +- %2.1f %% neurons with RF in area %s\n'  % (np.mean(rf_frac[:,iarea])*100,np.std(rf_frac[:,iarea])*100,areas[iarea]))
-    fig,ax = plt.subplots(figsize=panel_figsize())
+    fig,ax = plt.subplots(figsize=panel_figsize() if figsize is None else figsize)
     # sns.scatterplot(rf_frac.T,color='black',s=50)
     sns.stripplot(rf_frac,s=3,jitter=0.1,palette=get_clr_areas(areas),ax=ax)
     plt.xlim([-0.5,1.5])

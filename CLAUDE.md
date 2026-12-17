@@ -148,8 +148,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `00_preprocessing/` — raw → Procdata: `00a_preprocess_main` (behavior, trials, video, suite2p), labeling +
   RF-mapping wrapper, RF response-window optimization, drive backup. Needs extra packages (see env file).
 - `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_run_pairwise` (the pairwise matrices below).
-- `02_rf_mapping/` — RF quantification from sparse noise (fit quality, size V1 vs PM, ΔRF distributions per
-  area pair), cortical magnification.
+- `02_rf_mapping/` — RF quantification from sparse noise: retinotopic planes, fraction with RF, ΔRF distributions
+  per area pair (`02a`), cortical magnification (`02b`), RF size V1 vs PM (`02c`), RF locations on the screen and
+  V1–PM sampling overlap (`02d`), RF jitter relative to the neuropil RF vs fit r² (`02e`).
 - `03_tuning/` — `03a_tuning_overview`: orientation tuning of V1 and PM neurons from the datasets (preferred
   orientation, OSI/gOSI/DSI/tuning variance per area, layer and label, fraction tuned, GN preferred speed).
 - `04_noise_correlations/` — validation of the pairwise correlations (computed by `01b`): stability across the
