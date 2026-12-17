@@ -244,7 +244,7 @@ for ia, a in enumerate(areas):
     shaded_error(directions, W.to_numpy(), error='sem', ax=ax, color=clr)
     ax.axhline(0, color='k', lw=0.5, ls=':')
     rw  = anova_df[anova_df['area'] == a].iloc[0]
-    ax.set_title('%s (n=%d)\nF(%d,%d) = %.2f, %s' % (a, len(W), rw.df_num, rw.df_den, rw.F, format_pval(rw.p)),
+    ax.set_title('%s (n=%d)\nF(%d,%d) = %.2f, %s' % (a, rw.n_ses, rw.df_num, rw.df_den, rw.F, format_pval(rw.p)),
                  color=clr)
     ax.set_xticks(directions[::4])
     ax.set_xlabel('Grating direction (deg)')

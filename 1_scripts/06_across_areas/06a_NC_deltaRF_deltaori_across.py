@@ -327,4 +327,91 @@ for _, rw in isostats.iterrows():
           % (rw.stimset, rw.group, rw.iso, rw.ortho, rw.iso_minus_ortho, rw['sem'], rw.n_paired,
              format_pval(rw.p_iso_vs_ortho)))
 
+#%% ##############################################################################################################
+# Delta RF effect per grating direction for V1-PM pairs: is the matched - distant RF difference the same for every
+# direction? As in 05c: noise correlations per direction (the 01b noise_corr is the average over these 16), GR sessions,
+# neurons with RF fit r2 > params['r2_thr'] and tuned, all delta ori pooled. Repeated-measures ANOVA over sessions,
+# per pair group.
+# ##############################################################################################################
+#%% Per session, pair group and direction: mean noise correlation of matched- and distant-RF pairs
+from statsmodels.stats.anova import AnovaRM
+
+sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])
+directions  = np.sort(sessions[0].trialdata['Orientation'].unique())
+in_range    = lambda x, lohi: (x >= lohi[0]) & (x <= lohi[1])         # bounds inclusive (params)
+dir_rows    = []
+for ses in tqdm(sessions, desc='Noise correlations per direction'):
+    load_pairwise([ses], protocol='GR', corr_fields=[], pair_fields=['distmat_rf_' + params['rf_type']])
+    cd      = ses.celldata
+    gosi    = cd['gOSI'].to_numpy(dtype=float)
+    keep    = (cd['rf_r2_' + params['rf_type']] > params['r2_thr']).to_numpy().copy()
+    if params['tuned_thr'] > 1:
+        keep &= gosi > np.nanpercentile(gosi, 100 - params['tuned_thr'])
+    area    = cd['roi_name'].to_numpy()
+    depth   = np.where(cd['depth'].to_numpy(dtype=float) < params['layer_splitdepth'], 'sup', 'deep')
+    iv_all  = np.where(keep & (area == 'V1'))[0]
+    ip_all  = np.where(keep & (area == 'PM'))[0]
+    drf     = ses.distmat_rf[np.ix_(iv_all, ip_all)]
+    trial_dir = ses.trialdata['Orientation'].to_numpy()
+    for d in directions:
+        tr  = trial_dir == d
+        if tr.sum() < params['noise_min_trials']:
+            continue
+        X   = ses.respmat[np.concatenate([iv_all, ip_all])][:, tr]
+        with np.errstate(invalid='ignore', divide='ignore'):
+            corr = np.corrcoef(X)[:len(iv_all), len(iv_all):]       # V1 x PM noise correlation within one direction
+        for g, (dv1, dpm) in GROUPS.items():
+            rv  = (depth[iv_all] == dv1) if dv1 else np.ones(len(iv_all), bool)
+            rp  = (depth[ip_all] == dpm) if dpm else np.ones(len(ip_all), bool)
+            c, r = corr[np.ix_(rv, rp)].ravel(), drf[np.ix_(rv, rp)].ravel()
+            ok  = np.isfinite(c)
+            nm, fm = ok & in_range(r, params['deltarf_near']), ok & in_range(r, params['deltarf_far'])
+            enough = (nm.sum() >= params['min_counts']) & (fm.sum() >= params['min_counts'])
+            dir_rows.append(dict(session_id=ses.session_id, group=g, direction=d,
+                                 matched=c[nm].mean() if enough else np.nan, distant=c[fm].mean() if enough else np.nan,
+                                 n_matched=nm.sum(), n_distant=fm.sum()))
+    for f in ['distmat_rf_' + params['rf_type'], 'distmat_rf']:
+        delattr(ses, f)
+del sessions
+dirdf = pd.DataFrame(dir_rows)
+dirdf['matched_minus_distant'] = dirdf['matched'] - dirdf['distant']
+
+#%% Repeated-measures ANOVA per pair group: matched - distant RF ~ direction (sessions as subjects, complete sessions only)
+anova_rows = []
+for g in GROUPS:
+    W       = dirdf[dirdf['group'] == g].pivot(index='session_id', columns='direction',
+                                                values='matched_minus_distant').dropna()
+    long    = W.reset_index().melt(id_vars='session_id', var_name='direction', value_name='y')
+    res     = AnovaRM(long, depvar='y', subject='session_id', within=['direction']).fit().anova_table
+    anova_rows.append(dict(group=g, n_ses=len(W), F=res['F Value'].iloc[0], df_num=res['Num DF'].iloc[0],
+                           df_den=res['Den DF'].iloc[0], p=res['Pr > F'].iloc[0]))
+anova_df = pd.DataFrame(anova_rows)
+print('V1-PM matched (%g-%g deg) - distant (%g-%g deg) RF noise correlation per grating direction, RM-ANOVA:'
+      % (params['deltarf_near'] + params['deltarf_far']))
+for _, rw in anova_df.iterrows():
+    print('  %-16s: F(%d, %d) = %.2f, %s (n=%d sessions)' % (rw.group, rw.df_num, rw.df_den, rw.F, format_pval(rw.p),
+                                                            rw.n_ses))
+
+#%% Figure: matched - distant RF per direction (mean +- SEM over sessions), per pair group
+fig, axes = plt.subplots(1, len(GROUPS), figsize=panel_figsize(len(GROUPS), 1), sharey=True)
+for ig, g in enumerate(GROUPS):
+    ax  = axes[ig]
+    W   = dirdf[dirdf['group'] == g].pivot(index='session_id', columns='direction', values='matched_minus_distant')
+    ax.plot(directions, W.to_numpy().T, color=clrs_groups[g], alpha=0.2, lw=0.4)
+    shaded_error(directions, W.to_numpy(), error='sem', ax=ax, color=clrs_groups[g])
+    ax.axhline(0, color='k', lw=0.5, ls=':')
+    rw  = anova_df[anova_df['group'] == g].iloc[0]
+    ax.set_title('%s (n=%d)\nF(%d,%d) = %.2f, %s' % (g, rw.n_ses, rw.df_num, rw.df_den, rw.F, format_pval(rw.p)),
+                 color=clrs_groups[g])
+    ax.set_xticks(directions[::4])
+    ax.set_xlabel('Grating direction (deg)')
+axes[0].set_ylabel('Matched - distant RF noise corr.\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far']))
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'NC_matched_distant_per_direction_V1PM_layers_%s_%s' % (params['rf_type'], params['calciumversion']))
+dirdf.to_csv(os.path.join(savedir, 'NC_matched_distant_per_direction_V1PM_layers_%s_%s.csv'
+                          % (params['rf_type'], params['calciumversion'])), index=False)
+anova_df.to_csv(os.path.join(savedir, 'NC_matched_distant_per_direction_anova_V1PM_layers_%s_%s.csv'
+                             % (params['rf_type'], params['calciumversion'])), index=False)
+
 # %%
