@@ -37,8 +37,7 @@ celldata = celldata.drop_duplicates(subset='cell_id', keep='first').reset_index(
 
 #%% RF size measures:
 r2_thr      = 0.2   # local override of params['r2_thr'] (0.1): only well-fitted RFs for size estimates
-areas       = params['areas']
-clrs_areas  = get_clr_areas(areas)
+clrs_areas  = get_clr_areas(params['areas'])
 
 celldata['rf_sigma_F'] = np.sqrt(celldata['rf_sx_F'] * celldata['rf_sy_F'])   # geometric mean sigma (deg)
 celldata['rf_area_F']  = celldata['rf_sx_F'] * celldata['rf_sy_F']            # sigma_x * sigma_y (deg^2)
@@ -46,7 +45,7 @@ celldata['rf_aspect_F'] = celldata['rf_sx_F'] / celldata['rf_sy_F']           # 
 good = celldata[celldata['rf_r2_F'] > r2_thr]
 
 print('Neurons with RF fit R2 > %.1f:' % r2_thr)
-for area in areas:
+for area in params['areas']:
     n_all, n_good = np.sum(celldata['roi_name'] == area), np.sum(good['roi_name'] == area)
     print('  %s: %d of %d (%.0f%%)' % (area, n_good, n_all, 100 * n_good / n_all))
 
@@ -55,7 +54,7 @@ measures = [('rf_sx_F', 'RF $\\sigma$ azimuth (deg)'), ('rf_sy_F', 'RF $\\sigma$
             ('rf_sigma_F', 'RF $\\sigma$ (deg)\n(geometric mean)')]
 fig, axes = plt.subplots(1, len(measures), figsize=panel_figsize(len(measures), 1))
 for ax, (col, label) in zip(axes, measures):
-    sns.boxplot(data=good, x='roi_name', y=col, hue='roi_name', palette=clrs_areas, order=areas, hue_order=areas,
+    sns.boxplot(data=good, x='roi_name', y=col, hue='roi_name', palette=clrs_areas, order=params['areas'], hue_order=params['areas'],
                 ax=ax, showfliers=False, legend=False)
     ax.set_xlabel('')
     ax.set_ylabel(label)
@@ -65,7 +64,7 @@ plt.tight_layout()
 my_savefig(fig, savedir, 'V1_PM_rf_size_neurons')
 
 print('\nMedian over neurons (R2 > %.1f), deg:' % r2_thr)
-for area in areas:
+for area in params['areas']:
     g = good[good['roi_name'] == area]
     print('  %s: sigma az %.1f, sigma el %.1f, geometric mean %.1f, aspect az/el %.2f (n = %d)'
           % (area, g['rf_sx_F'].median(), g['rf_sy_F'].median(), g['rf_sigma_F'].median(),
@@ -88,8 +87,8 @@ for ax, (col, label) in zip(axes, [('sx', 'RF $\\sigma$ azimuth (deg)'), ('sy', 
     wide = ses_med.pivot(index=['session_id', 'RF_blockdeg'], columns='roi_name', values=col).reset_index('RF_blockdeg')
     pair = wide.dropna()
     for sid, row in pair.iterrows():
-        ax.plot([0, 1], row[areas].to_numpy(dtype=float), color='grey', linewidth=0.5, zorder=1)
-    for iarea, area in enumerate(areas):
+        ax.plot([0, 1], row[params['areas']].to_numpy(dtype=float), color='grey', linewidth=0.5, zorder=1)
+    for iarea, area in enumerate(params['areas']):
         for bd, marker in blockdeg_markers.items():
             v = wide.loc[wide['RF_blockdeg'] == bd, area].dropna()
             ax.scatter(np.full(len(v), iarea), v, s=10, marker=marker, color=clrs_areas[iarea], zorder=2,
@@ -97,7 +96,7 @@ for ax, (col, label) in zip(axes, [('sx', 'RF $\\sigma$ azimuth (deg)'), ('sy', 
         v = wide[area].dropna()
         ax.errorbar(iarea + 0.2, v.mean(), yerr=v.sem(), fmt='o', color='k', markersize=3)
     _, p = wilcoxon(pair['V1'], pair['PM'])
-    ax.set_xticks([0, 1], labels=['%s\n(n=%d)' % (a, wide[a].notna().sum()) for a in areas])
+    ax.set_xticks([0, 1], labels=['%s\n(n=%d)' % (a, wide[a].notna().sum()) for a in params['areas']])
     ax.set_xlim([-0.5, 1.5])
     ax.set_ylim(bottom=0)
     ax.set_ylabel(label)
@@ -127,7 +126,7 @@ for thr in [0.1, 0.2, 0.3, 0.5]:
 #%% RF size vs fit quality (is size confounded with R2?):
 fig, ax = plt.subplots(figsize=panel_figsize(1, 1))
 bins = np.arange(0, 1.01, 0.1)
-for iarea, area in enumerate(areas):
+for iarea, area in enumerate(params['areas']):
     g   = celldata[(celldata['roi_name'] == area) & celldata['rf_r2_F'].notna()]
     idx = np.digitize(g['rf_r2_F'], bins) - 1
     med = [g['rf_sigma_F'][idx == b].median() if np.sum(idx == b) >= 20 else np.nan for b in range(len(bins) - 1)]

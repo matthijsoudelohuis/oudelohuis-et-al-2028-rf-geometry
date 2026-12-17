@@ -26,7 +26,6 @@ from rfgeometry.utils.layer_lib import assign_layer2
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('06f_SP_geometry_across','out')
-calciumversion = params['calciumversion']
 
 colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
 cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
@@ -50,12 +49,12 @@ for ises in tqdm(range(nSessions),total=nSessions,desc='Transfer GR tuning info 
     if nGRsessions:
         idx_ses[ises]   = True # SP session has corresponding GR session
         #load per trial response and compute tuning metrics
-        GRsessions[0].load_respmat(load_calciumdata=True,calciumversion=calciumversion) 
+        GRsessions[0].load_respmat(load_calciumdata=True,calciumversion=params['calciumversion']) 
         GRsessions      = ori_remapping(GRsessions)
 
         GRsessions      = compute_tuning_wrapper(GRsessions)
         #Load SP data:
-        sessions[ises].load_data(load_calciumdata=True,calciumversion=calciumversion,filter_hp=params['filter_hp_SP'])
+        sessions[ises].load_data(load_calciumdata=True,calciumversion=params['calciumversion'],filter_hp=params['filter_hp_SP'])
 
         for metric in tuning_metrics:
             sessions[ises].celldata[metric] = GRsessions[0].celldata[metric]
@@ -97,8 +96,7 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Computing noise c
     # Compute noise correlations from spontaneous activity:
     data                            = zscore(sessions[ises].calciumdata,axis=0)
     data                            = np.clip(data,-zthr,zthr)
-    # sessions[ises].trace_corr       = np.corrcoef(data.T)
-    sessions[ises].noise_corr       = np.corrcoef(data.T)
+    sessions[ises].trace_corr       = np.corrcoef(data.T)
 
     fa.fit(data)
     data_T                          = fa.transform(data)
@@ -119,7 +117,6 @@ areapairs       = ['V1-PM']
 # tuning_metric = 'OSI'
 tuning_metric   = 'gOSI'
 # tuning_metric   = 'tuning_var'
-corr_type       = 'trace_corr'  # local override of params['corr_type']
 # corr_type       = 'noise_cov'
 extremefrac     = 25
 
@@ -137,7 +134,7 @@ for ises in range(nSessions):
     # sessions[ises].delta_pref[dpref == 180] = 180
     sessions[ises].delta_pref = np.min(np.array([np.abs(dpref+360),np.abs(dpref+180),np.abs(dpref-0),np.abs(dpref-180),np.abs(dpref-360)]),axis=0)
     
-    corrdata = getattr(sessions[ises],corr_type).copy()
+    corrdata = getattr(sessions[ises],params['corr_type_SP']).copy()
 
     for iap,areapair in enumerate(areapairs):
         areafilter      = filter_2d_areapair(sessions[ises],areapair)
@@ -205,12 +202,8 @@ areapairs           = ['V1-PM']
 layerpairs          = ' '
 projpairs           = ' '
 
-rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
-corr_type           = 'trace_corr'  # local override of params['corr_type']
-corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
-binresolution       = params['binresolution']
 normalize           = False
 # normalize = True
 absolute            = False
@@ -219,17 +212,17 @@ shufflefield        = None
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_type,
+bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=corr_type,noise_thr=20,
-                        binresolution=binresolution,normalize=normalize,absolute=absolute,
+                        method='mean',filtersign=None,corr_type=params['corr_type_SP'],noise_thr=20,
+                        binresolution=params['binresolution'],normalize=normalize,absolute=absolute,
                         shufflefield=shufflefield,r2_thr=0)
 
 #%% Plot radial tuning:
 fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,
                                              areapairs,layerpairs,projpairs,min_counts=500)
 
-# my_savefig(fig,savedir,'RadialTuning_Areas_SP_%s' % (corr_type),formats = ['png'])
+# my_savefig(fig,savedir,'RadialTuning_Areas_SP_%s' % (params['corr_type_SP']),formats = ['png'])
 
 
 
@@ -265,66 +258,44 @@ deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].del
 ndeltaoris          = len(deltaoris)
 
 rotate_prefori      = params['rotate_prefori']
-tuned_thr           = params['tuned_thr'] #top percentile of neurons with gOSI values above this value that are included
-rf_type             = params['rf_type']
 # rf_type             = 'Fneu'
 # rf_type             = 'F'
-corr_type           = params['corr_type']
-noise_thr           = params['noise_thr']
-r2_thr              = params['r2_thr']
-binresolution       = params['binresolution']
 
 [bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
 bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,method='mean',areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                            corr_type=corr_type,binresolution=binresolution,rotate_prefori=rotate_prefori,
-                            r2_thr=1,deltaori=None,rf_type=rf_type,noise_thr=noise_thr,tuned_thr=tuned_thr)
+                            corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
+                            r2_thr=1,deltaori=None,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
 
 #Init output arrays:
-bin_2d_mean_oris_ses        = np.full((ndeltaoris,*np.shape(bin_2d_mean_ses)),np.nan)
-bin_2d_posf_oris_ses        = np.full((ndeltaoris,*np.shape(bin_2d_mean_ses)),np.nan)
-bin_2d_negf_oris_ses        = np.full((ndeltaoris,*np.shape(bin_2d_mean_ses)),np.nan)
-bin_2d_count_oris_ses       = np.full((ndeltaoris,*np.shape(bin_2d_count_ses)),np.nan)
 
-bin_dist_mean_oris_ses      = np.full((ndeltaoris,*np.shape(bin_dist_mean_ses)),np.nan)
-bin_dist_posf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_dist_mean_ses)),np.nan)
-bin_dist_negf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_dist_mean_ses)),np.nan)
-bin_dist_count_oris_ses     = np.full((ndeltaoris,*np.shape(bin_dist_count_ses)),np.nan)
 
-bin_angle_cent_mean_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_cent_mean_ses)),np.nan)
-bin_angle_cent_posf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_cent_mean_ses)),np.nan)
-bin_angle_cent_negf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_cent_mean_ses)),np.nan)
-bin_angle_cent_count_oris_ses     = np.full((ndeltaoris,*np.shape(bin_angle_cent_count_ses)),np.nan)
 
-bin_angle_surr_mean_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_surr_mean_ses)),np.nan)
-bin_angle_surr_posf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_surr_mean_ses)),np.nan)
-bin_angle_surr_negf_oris_ses      = np.full((ndeltaoris,*np.shape(bin_angle_surr_mean_ses)),np.nan)
-bin_angle_surr_count_oris_ses     = np.full((ndeltaoris,*np.shape(bin_angle_surr_count_ses)),np.nan)
 
-for idOri,deltaori in enumerate(deltaoris):
-    [_,bin_2d_mean_oris_ses[idOri,:,:,:,:,:],bin_2d_count_oris_ses[idOri,:,:,:,:,:],
-     bin_dist_mean_oris_ses[idOri,:,:,:,:],bin_dist_count_oris_ses[idOri,:,:,:],_,
-     bin_angle_cent_mean_oris_ses[idOri,:,:,:,:],bin_angle_cent_count_oris_ses[idOri,:,:,:,:],
-     bin_angle_surr_mean_oris_ses[idOri,:,:,:,:],bin_angle_surr_count_oris_ses[idOri,:,:,:,:],_] = bin_corr_deltarf_ses(sessions,
+# all delta oris in one call per statistic (bin_corr_deltarf_ses deltaoris=): arrays (deltaoris, sessions, ...)
+[_,bin_2d_mean_oris_ses,bin_2d_count_oris_ses,
+ bin_dist_mean_oris_ses,bin_dist_count_oris_ses,_,
+ bin_angle_cent_mean_oris_ses,bin_angle_cent_count_oris_ses,bin_angle_surr_mean_oris_ses,
+ bin_angle_surr_count_oris_ses,_] = bin_corr_deltarf_ses(sessions,
                                                     method='mean',filtersign=None,areapairs=areapairs,layerpairs=layerpairs,
-                                                    projpairs=projpairs,corr_type=corr_type,binresolution=binresolution,rotate_prefori=rotate_prefori,
-                                                    r2_thr=r2_thr,deltaori=deltaori,rf_type=rf_type,noise_thr=noise_thr,tuned_thr=tuned_thr)
+                                                    projpairs=projpairs,corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
 
-    [_,bin_2d_posf_oris_ses[idOri,:,:,:,:,:],_,
-     bin_dist_posf_oris_ses[idOri,:,:,:,:],_,_,
-     bin_angle_cent_posf_oris_ses[idOri,:,:,:,:],_,
-     bin_angle_surr_posf_oris_ses[idOri,:,:,:,:],_,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='pos',
+[_,bin_2d_posf_oris_ses,_,
+ bin_dist_posf_oris_ses,_,_,
+ bin_angle_cent_posf_oris_ses,_,bin_angle_surr_posf_oris_ses,
+ _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='pos',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                                                    corr_type=corr_type,binresolution=binresolution,rotate_prefori=rotate_prefori,
-                                                    r2_thr=r2_thr,deltaori=deltaori,rf_type=rf_type,noise_thr=noise_thr,tuned_thr=tuned_thr)
+                                                    corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
 
-    [_,bin_2d_negf_oris_ses[idOri,:,:,:,:,:],_,
-     bin_dist_negf_oris_ses[idOri,:,:,:,:],_,_,
-     bin_angle_cent_negf_oris_ses[idOri,:,:,:,:],_,
-     bin_angle_surr_negf_oris_ses[idOri,:,:,:,:],_,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='neg',
+[_,bin_2d_negf_oris_ses,_,
+ bin_dist_negf_oris_ses,_,_,
+ bin_angle_cent_negf_oris_ses,_,bin_angle_surr_negf_oris_ses,
+ _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='neg',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                                                    corr_type=corr_type,binresolution=binresolution,rotate_prefori=rotate_prefori,
-                                                    r2_thr=r2_thr,deltaori=deltaori,rf_type=rf_type,noise_thr=noise_thr,tuned_thr=tuned_thr)
+                                                    corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
 
 #%%
 deltaoris           = np.array([0,90])
@@ -400,7 +371,7 @@ for iap,areapair in enumerate(areapairs):
         ax.text(0.4,0.2-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
                 transform=ax.transAxes)
 
-my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (corr_type), formats = ['png'])
+my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_posf_oris,deltaoris,	
@@ -410,25 +381,24 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 
 #%% 
-gaussian_sigma      = params['gaussian_sigma']
 min_counts          = 250  # local override of params['min_counts']
 centerthr           = [params['centerthr']]*4
 
 #%% Show spatial maps per delta ori for the mean correlation
 ilp = 0
 fig = plot_2D_mean_corr_dori(bin_2d_mean_oris[:,:,:,:,[ilp],:],bin_2d_count_oris[:,:,:,:,[ilp],:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap='magma')
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_mean_SP' % (corr_type), formats = ['png'])
+                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap='magma')
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_mean_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_red)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_posf_SP' % (corr_type), formats = ['png'])
+                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap=cm_red)
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_posf_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%% Show spatial maps per delta ori for the mean correlation
 fig = plot_2D_mean_corr_dori(bin_2d_negf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_negf_SP' % (corr_type), formats = ['png'])
+                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap=cm_blue)
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_negf_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%% Compute collinear selectivity index:
 # csi_cent_mean_oris =  collinear_selectivity_index(bin_angle_cent_mean_oris_ses,bincenters_angle)
@@ -444,7 +414,7 @@ csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,b
 
 # Plot the CSI values as function of delta ori for the three different areapairs
 fig = plot_csi_deltaori_areas_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_%s_SP' % (corr_type), formats = ['png'])
+my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_%s_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%%
 ilp = 0
@@ -452,7 +422,7 @@ rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses[:,:,:,:,
 rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses[:,:,:,:,[ilp],:],bincenters_dist,centerthr=20)
 rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses[:,:,:,:,[ilp],:],bincenters_dist,centerthr=20)
 fig = plot_csi_deltaori_areas_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,areapairs)
-my_savefig(fig,savedir,'RAI_areapairs_%s_SP' % (corr_type), formats = ['png'])
+my_savefig(fig,savedir,'RAI_areapairs_%s_SP' % (params['corr_type_SP']), formats = ['png'])
 
 #%%
 rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses,bincenters_dist,centerthr=20)
@@ -465,7 +435,7 @@ rai_mean_oris  = retinotopic_alignment_index(bin_dist_mean_oris,bincenters_dist,
 rai_posf_oris  = retinotopic_alignment_index(bin_dist_posf_oris,bincenters_dist,centerthr=20)
 rai_negf_oris  = retinotopic_alignment_index(bin_dist_negf_oris,bincenters_dist,centerthr=20)
 fig = plot_csi_deltaori_areas(rai_mean_oris,rai_posf_oris,rai_negf_oris,deltaoris,areapairs)
-# fig.savefig(os.path.join(savedir,'Radial_RAI_areas_%s_SP' % (corr_type) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'Radial_RAI_areas_%s_SP' % (params['corr_type_SP']) + '.png'), format = 'png')
 
 #%%
 idx_areapair = 3

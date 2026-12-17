@@ -29,7 +29,7 @@ from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize
 savedir     = pipeline_dir('05c_NC_deltaRF_deltaori', 'out')
 
 # stimulus set -> (protocol, correlation)
-STIMSETS    = {'Grating Stimuli': ('GR', 'noise_corr'), 'Spontaneous': ('SP', 'trace_corr')}
+STIMSETS    = {'Grating Stimuli': ('GR', params['corr_type']), 'Spontaneous': ('SP', params['corr_type_SP'])}
 CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlation'}
 areas       = ['V1', 'PM']
 deltaoris   = np.arange(0, 90 + 1e-9, 22.5)     # deg

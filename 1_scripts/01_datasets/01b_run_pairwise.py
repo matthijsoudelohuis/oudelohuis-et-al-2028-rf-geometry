@@ -20,7 +20,6 @@ from rfgeometry.utils.params import params
 
 protocols       = ['GR', 'GN', 'SP']
 calciumversions = ['dF', 'deconv']
-binwidth        = params['trace_corr_binwidth']
 seed            = 0     # signal correlations use a random split of trials into halves
 
 #%% Helper functions
@@ -65,7 +64,7 @@ def compute_correlations(ses, protocol, calciumversion):
         np.random.seed(seed)
         ses = compute_signal_noise_correlation([ses], uppertriangular=False, compute_cov=True)[0]
         ses.calciumdata = load_traces(ses, calciumversion)
-    ses = compute_trace_correlation([ses], binwidth=binwidth, uppertriangular=False, compute_cov=True)[0]
+    ses = compute_trace_correlation([ses], binwidth=params['trace_corr_binwidth'], uppertriangular=False, compute_cov=True)[0]
     if protocol in ['GR', 'GN']:
         ses.calciumdata = None      # drop the re-read traces again
     return ses

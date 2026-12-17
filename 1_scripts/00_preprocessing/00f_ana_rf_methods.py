@@ -27,7 +27,7 @@ resultdir   = pipeline_dir('00e_run_rf_methods', 'store', create=False)
 savedir     = pipeline_dir('00f_ana_rf_methods', 'out')
 
 alpha       = 0.01          # false-positive rate for the null-matched threshold
-r2_thr      = params['r2_thr']
+r2_thr      = params['r2_thr']    # r2 criterion under test; set other values here to compare
 areas       = ['V1', 'PM']
 
 #%% Load the results

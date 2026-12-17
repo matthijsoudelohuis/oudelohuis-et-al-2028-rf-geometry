@@ -48,21 +48,19 @@ sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:        
-calciumversion = params['calciumversion']
 # calciumversion = 'deconv'
 for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion=calciumversion,keepraw=False)
-                                # calciumversion=calciumversion,keepraw=True,filter_hp=0.01)
+                                calciumversion=params['calciumversion'],keepraw=False)
+                                # calciumversion=params['calciumversion'],keepraw=True,filter_hp=0.01)
 
 #%%  Load data properly:        
 # calciumversion = 'dF'
-calciumversion = params['calciumversion']
 
 for ises in range(nSessions):
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion=calciumversion,keepraw=True)
-                                # calciumversion=calciumversion,keepraw=True,filter_hp=0.01)
+                                calciumversion=params['calciumversion'],keepraw=True)
+                                # calciumversion=params['calciumversion'],keepraw=True,filter_hp=0.01)
     
     # detrend(sessions[ises].calciumdata,type='linear',axis=0,overwrite_data=True)
     # sessions[ises] = compute_trace_correlation([sessions[ises]],binwidth=0.2,uppertriangular=False)[0]
@@ -185,7 +183,7 @@ projpairs           = ['unl-unl', 'unl-lab', 'lab-lab']
 
 [bincenters_2d,bin_2d,bin_2d_count,bin_dist,bin_dist_count,binsdRF,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count,bincenters_angle] = \
     bin_corr_deltaxy(sessions,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                 corr_type='noise_cov',  # local override of params['corr_type']
+                 corr_type=params['corr_type'],
                  noise_thr=20,onlysameplane=False,binresolution=20,
                  normalize=False,filtersign=None,corr_thr=0.05,shufflefield=None)
 
@@ -206,13 +204,8 @@ layerpairs          = ' '
 # layerpairs          = ['L2/3-L2/3']
 # layerpairs          = ['L2/3-L5']
 
-corr_thr            = params['corr_thr'] #thr in percentile of total corr for significant pos or neg
-rf_type             = 'F'  # local override of params['rf_type']
-corr_type           = params['corr_type']
-corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
-binresolution       = params['binresolution']
 shufflefield        = None
 # shufflefield        = 'corrdata'
 # shufflefield      = 'labeled'
@@ -220,38 +213,38 @@ shufflefield      = 'RF'
 
 # [bins2d,bin_2d_mean,bin_2d_count,bin_dist_mean,bin_dist_count,binsdRF,
 # bin_angle_cent_mean,bin_angle_cent_count,bin_angle_surr_mean,
-# bin_angle_surr_count,binsangle] = bin_corr_deltarf(sessions,rf_type=rf_type,
+# bin_angle_surr_count,binsangle] = bin_corr_deltarf(sessions,rf_type=params['rf_type'],
 #                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-#                         method='mean',filtersign=None,corr_type=corr_type,noise_thr=20,
+#                         method='mean',filtersign=None,corr_type=params['corr_type'],noise_thr=20,
 #                         binresolution=7.5,normalize=False)
 
 # [_,bin_2d_posf,_,bin_dist_posf,_,_,bin_angle_cent_posf,_,bin_angle_surr_posf,_,_] = bin_corr_deltarf(sessions,
-#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=rf_type,
-#                         method='frac',filtersign='pos',corr_type=corr_type,noise_thr=20,corr_thr=corr_thr,
+#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=params['rf_type'],
+#                         method='frac',filtersign='pos',corr_type=params['corr_type'],noise_thr=20,corr_thr=params['corr_thr'],
 #                         binresolution=7.5)
 
 # [_,bin_2d_negf,_,bin_dist_negf,_,_,bin_angle_cent_negf,_,bin_angle_surr_negf,_,_] = bin_corr_deltarf(sessions,
-#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=rf_type,
-#                         method='frac',filtersign='neg',corr_type=corr_type,noise_thr=20,corr_thr=corr_thr,
+#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=params['rf_type'],
+#                         method='frac',filtersign='neg',corr_type=params['corr_type'],noise_thr=20,corr_thr=params['corr_thr'],
 #                         binresolution=7.5)
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_type,
+bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=corr_type,noise_thr=20,
-                        binresolution=binresolution,normalize=False,shufflefield=shufflefield)
+                        method='mean',filtersign=None,corr_type=params['corr_type'],noise_thr=20,
+                        binresolution=params['binresolution'],normalize=False,shufflefield=shufflefield)
 
 # [_,bin_2d_posf_ses,_,bin_dist_posf_ses,_,_,
 #  bin_angle_cent_posf_ses,_,bin_angle_surr_posf_ses,_,_] = bin_corr_deltarf_ses(sessions,
-#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=rf_type,
-#                         method='frac',filtersign='pos',corr_type=corr_type,noise_thr=20,corr_thr=corr_thr,
-#                         binresolution=binresolution,shufflefield=shufflefield)
+#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=params['rf_type'],
+#                         method='frac',filtersign='pos',corr_type=params['corr_type'],noise_thr=20,corr_thr=params['corr_thr'],
+#                         binresolution=params['binresolution'],shufflefield=shufflefield)
 
 # [_,bin_2d_negf_ses,_,bin_dist_negf_ses,_,_,bin_angle_cent_negf_ses,_,bin_angle_surr_negf_ses,_,_] = bin_corr_deltarf_ses(sessions,
-#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=rf_type,
-#                         method='frac',filtersign='neg',corr_type=corr_type,noise_thr=20,corr_thr=corr_thr,
-#                         binresolution=binresolution,shufflefield=shufflefield)
+#                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,rf_type=params['rf_type'],
+#                         method='frac',filtersign='neg',corr_type=params['corr_type'],noise_thr=20,corr_thr=params['corr_thr'],
+#                         binresolution=params['binresolution'],shufflefield=shufflefield)
 
 # bin_2d_mean = nanweightedaverage(bin_2d_mean_ses,weights=bin_2d_count_ses,axis=0)
 # bin_2d_posf = nanweightedaverage(bin_2d_posf_ses,weights=bin_2d_count_ses,axis=0)
@@ -270,31 +263,31 @@ fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_mean_ses
 # axes = fig.get_axes()
 # axes[0].set_ylim([-0.05,0.05])
 
-my_savefig(fig,savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % corr_type)
-# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (corr_type) + '.png'), format = 'png')
-# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (corr_type) + '.pdf'), format = 'pdf')
-# fig2.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_stats' % (corr_type) + '.png'), format = 'png')
-# fig2.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_stats' % (corr_type) + '.pdf'), format = 'pdf')
+my_savefig(fig,savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % params['corr_type'])
+# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (params['corr_type']) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN' % (params['corr_type']) + '.pdf'), format = 'pdf')
+# fig2.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_stats' % (params['corr_type']) + '.png'), format = 'png')
+# fig2.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_stats' % (params['corr_type']) + '.pdf'), format = 'pdf')
 
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_posf_ses,areapairs,layerpairs,projpairs,datatype='Fraction')
-my_savefig(fig,savedir,'RadialTuning_projs_%s_posf_GRGN' % corr_type)
-my_savefig(fig2,savedir,'RadialTuning_projs_%s_posf_GRGN_stats' % corr_type)
+my_savefig(fig,savedir,'RadialTuning_projs_%s_posf_GRGN' % params['corr_type'])
+my_savefig(fig2,savedir,'RadialTuning_projs_%s_posf_GRGN_stats' % params['corr_type'])
 
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_negf_ses,areapairs,layerpairs,projpairs,datatype='Fraction')
-my_savefig(fig,savedir,'RadialTuning_projs_%s_negf_GRGN' % corr_type)
-my_savefig(fig2,savedir,'RadialTuning_projs_%s_negf_GRGN_stats' % corr_type)
+my_savefig(fig,savedir,'RadialTuning_projs_%s_negf_GRGN' % params['corr_type'])
+my_savefig(fig2,savedir,'RadialTuning_projs_%s_negf_GRGN_stats' % params['corr_type'])
 
 
 #%% 
 # fig = plot_mean_corr_projs(binsdRF,bin_dist_count,bin_dist_mean,areapairs,layerpairs,projpairs)
-# # fig.savefig(os.path.join(savedir,'deltaRF','Corr_deltaRF_V1PM_%s_%s_%s_GMsub_projs_GRGN' % (rf_type,corr_type,calciumversion) + '.pdf'), format = 'pdf')
-# # fig.savefig(os.path.join(savedir,'deltaRF','Corr_deltaRF_V1PM_%s_%s_%s_GMsub_projs_GRGN' % (rf_type,corr_type,calciumversion) + '.png'), format = 'png')
-# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','Corr_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (rf_type,corr_type,calciumversion) + '.pdf'), format = 'pdf')
-# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','Corr_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (rf_type,corr_type,calciumversion) + '.png'), format = 'png')
+# # fig.savefig(os.path.join(savedir,'deltaRF','Corr_deltaRF_V1PM_%s_%s_%s_GMsub_projs_GRGN' % (params['rf_type'],params['corr_type'],params['calciumversion']) + '.pdf'), format = 'pdf')
+# # fig.savefig(os.path.join(savedir,'deltaRF','Corr_deltaRF_V1PM_%s_%s_%s_GMsub_projs_GRGN' % (params['rf_type'],params['corr_type'],params['calciumversion']) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','Corr_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (params['rf_type'],params['corr_type'],params['calciumversion']) + '.pdf'), format = 'pdf')
+# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','Corr_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (params['rf_type'],params['corr_type'],params['calciumversion']) + '.png'), format = 'png')
 
 # fig = plot_mean_frac_corr_projs(bins2d,bin_2d_count,bin_2d_mean,bin_2d_posf,bin_2d_negf,
 #                         binsdRF,bin_dist_count,bin_dist_mean,bin_dist_posf,bin_dist_negf,areapairs,layerpairs,projpairs)
-# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','CorrFrac_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (rf_type,corr_type,calciumversion) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'deltaRF','1DRF','CorrFrac_deltaRF_V1PM_%s_%s_%s_projs_GRGN' % (params['rf_type'],params['corr_type'],params['calciumversion']) + '.png'), format = 'png')
 
 
 
@@ -312,13 +305,10 @@ layerpairs          = ' '
 # layerpairs          = ['L2/3-L2/3']
 # layerpairs          = ['L2/3-L5']
 
-rf_type             = 'F'  # local override of params['rf_type']
 # rf_type             = 'Fsmooth'
-corr_type           = 'noise_cov'  # local override of params['corr_type']
 # corr_type           = 'noise_corr'
 # corr_type           = 'trace_corr'
 
-binresolution       = params['binresolution']
 # normalize           = True
 normalize           = False
 # absolute            = True
@@ -331,25 +321,24 @@ shufflefield        = None
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_type,
+bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=corr_type,noise_thr=100,
-                        binresolution=binresolution,normalize=normalize,absolute=absolute,
+                        method='mean',filtersign=None,corr_type=params['corr_type'],noise_thr=100,
+                        binresolution=params['binresolution'],normalize=normalize,absolute=absolute,
                         shufflefield=shufflefield,r2_thr=0.1)
 
 #%% Plot radial tuning:
-min_counts          = params['min_counts']
 # fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses[idx_ses],bin_dist_mean_ses[idx_ses],areapairs,layerpairs,projpairs,datatype='Correlation')
 
 # fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses[idx_ses],bin_dist_mean_ses[idx_ses],areapairs,layerpairs,projpairs)
 
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,areapairs,
-                                    layerpairs,projpairs,datatype='Correlation',min_counts=min_counts)
+                                    layerpairs,projpairs,datatype='Correlation',min_counts=params['min_counts'])
 # fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count,bin_dist_mean,areapairs,layerpairs,projpairs,datatype='Correlation')
 
-my_savefig(fig,os.path.join(savedir,'RadialTuning'),'RadialTuning_projs_%s_mean' % corr_type)
-# fig.savefig(os.path.join(savedir,'RadialTuning','RadialTuning_projs_%s_mean_shuf' % (corr_type) + '.png'), format = 'png')
-# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % (corr_type) + '.pdf'), format = 'pdf')
+my_savefig(fig,os.path.join(savedir,'RadialTuning'),'RadialTuning_projs_%s_mean' % params['corr_type'])
+# fig.savefig(os.path.join(savedir,'RadialTuning','RadialTuning_projs_%s_mean_shuf' % (params['corr_type']) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'RadialTuning_projs_%s_mean_GRGN_shuf' % (params['corr_type']) + '.pdf'), format = 'pdf')
 
 
 
@@ -365,7 +354,7 @@ layerpairs          = ' '
 n_components        = 20
 
 bins_RF,spatial_cov_rf,bins_XYZ,spatial_cov_xyz = regress_cov_dim(sessions,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                    corr_type='noise_cov',rf_type='F',minpairs=50,
+                    corr_type=params['corr_type'],rf_type=params['rf_type'],minpairs=50,
                     # corr_type='noise_corr',rf_type='F',min_pairs=50,
                     r2_thr=0.1,noise_thr=100,n_components=n_components)
 
@@ -475,11 +464,11 @@ my_savefig(fig,savedir,'CrossArea_Spatial_Cov_XYZ_%dsessions_projpairs' % (nSess
 #     sessions_subset     = [sessions[i] for i in sessions_in_list]
 
 #     [binmean,bincounts,bincenters] = bin_2d_corr_deltarf(sessions_subset,areapairs=areapairs,layerpairs=' ',projpairs=projpairs,
-#                                 corr_type=corr_type,binresolution=binres,rf_type=rf_type,normalize=False,
+#                                 corr_type=params['corr_type'],binresolution=binres,rf_type=params['rf_type'],normalize=False,
 #                                 sig_thr = 0.001,filternear=filternear)
     
-#     # filestring = '%s_%s_%s_PCA1_proj' % (corr_type,rf_type,prot[0]+prot[1])
-#     filestring = '%s_%s_%s_proj' % (corr_type,rf_type,prot)
+#     # filestring = '%s_%s_%s_PCA1_proj' % (params['corr_type'],params['rf_type'],prot[0]+prot[1])
+#     filestring = '%s_%s_%s_proj' % (params['corr_type'],params['rf_type'],prot)
 
 #     if np.any(bincounts):
 #         fig = plot_2D_corr_map(binmean,bincounts,bincenters,min_counts = 1,gaussian_sigma=1,
@@ -505,10 +494,8 @@ my_savefig(fig,savedir,'CrossArea_Spatial_Cov_XYZ_%dsessions_projpairs' % (nSess
 #%% Make a 2D histogram with the distribution of correlation values for each delta RF bin
 binres_rf           = 5
 binres_corr         = 0.1
-rf_type             = params['rf_type']
 filternear          = False
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'  # local override of params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_type           = 'sig_corr'
 
@@ -526,16 +513,16 @@ for prot in [['GN','GR']]:
     sessions_subset     = [sessions[i] for i in sessions_in_list]
 
     # [bincounts,bincenters_rf,bincenters_corr] = bin_2d_rangecorr_deltarf(sessions_subset,areapairs=areapairs,layerpairs=['L2/3-L2/3'],projpairs=projpairs,
-    #                             corr_type=corr_type,binres_rf=binres_rf,binres_corr=binres_corr,rf_type=rf_type,
+    #                             corr_type=params['corr_type'],binres_rf=binres_rf,binres_corr=binres_corr,rf_type=params['rf_type'],
     #                             r2_thr=0.2,filternear=filternear,noise_thr=20)
 
     [bincounts,bincenters_rf,bincenters_corr] = bin_2d_rangecorr_deltarf(sessions_subset,
-                    areapairs=areapairs,layerpairs=' ',projpairs=projpairs,corr_type=corr_type,
-                    binres_rf=binres_rf,binres_corr=binres_corr,rf_type=rf_type,r2_thr=0.2,filternear=filternear,noise_thr=20)
+                    areapairs=areapairs,layerpairs=' ',projpairs=projpairs,corr_type=params['corr_type'],
+                    binres_rf=binres_rf,binres_corr=binres_corr,rf_type=params['rf_type'],r2_thr=0.2,filternear=filternear,noise_thr=20)
     
-    # filestring = '%s_%s_%s_PCA1_proj' % (corr_type,rf_type,prot[0]+prot[1])
-    filestring = '%s_%s_%s_proj' % (corr_type,rf_type,calciumversion)
-    # filestring = '%s_%s_%s_GMsub_proj' % (corr_type,rf_type,calciumversion)
+    # filestring = '%s_%s_%s_PCA1_proj' % (params['corr_type'],params['rf_type'],prot[0]+prot[1])
+    filestring = '%s_%s_%s_proj' % (params['corr_type'],params['rf_type'],params['calciumversion'])
+    # filestring = '%s_%s_%s_GMsub_proj' % (params['corr_type'],params['rf_type'],params['calciumversion'])
 
     if np.any(bincounts):
         fig = plot_2D_rangecorr_map(bincounts,bincenters_rf,bincenters_corr,gaussian_sigma=1.5,
@@ -551,10 +538,8 @@ sessions = compute_signal_noise_correlation(sessions,uppertriangular=False)
 
 #%% Make a 2D histogram with the distribution of correlation values for each delta RF bin
 binres_rf           = 5
-rf_type             = params['rf_type']
 filternear          = False
 # corr_type           = 'noise_corr'
-corr_type           = 'trace_corr'  # local override of params['corr_type']
 # corr_type           = 'sig_corr'
 
 # RF based on interpolation of Fneu of good cells, so Fsmooth
@@ -565,12 +550,12 @@ corr_type           = 'trace_corr'  # local override of params['corr_type']
 # r2_thr = 0.2
 # Filter near is false
 # min_counts = 100
-# filestring = '%s_%s_%s_GMsub_proj' % (corr_type,rf_type,calciumversion)
-filestring = '%s_%s_%s_proj' % (corr_type,rf_type,calciumversion)
+# filestring = '%s_%s_%s_GMsub_proj' % (params['corr_type'],params['rf_type'],params['calciumversion'])
+filestring = '%s_%s_%s_proj' % (params['corr_type'],params['rf_type'],params['calciumversion'])
 
 for prot in [['GN','GR']]:
-    filestring          = '%s_%s_%s_proj' % (corr_type,rf_type,calciumversion)
-    [bincounts,binpos,binneg,bincenters_rf] = bin_1d_fraccorr_deltarf(sessions,areapairs=areapairs,layerpairs=' ',projpairs=projpairs,corr_type=corr_type,binres_rf=binres_rf,rf_type=rf_type,
+    filestring          = '%s_%s_%s_proj' % (params['corr_type'],params['rf_type'],params['calciumversion'])
+    [bincounts,binpos,binneg,bincenters_rf] = bin_1d_fraccorr_deltarf(sessions,areapairs=areapairs,layerpairs=' ',projpairs=projpairs,corr_type=params['corr_type'],binres_rf=binres_rf,rf_type=params['rf_type'],
                                 r2_thr = 0.2,filternear=filternear,noise_thr=20,corr_thr=0.025)
 
     fig = plot_1D_fraccorr(bincounts,binpos,binneg,bincenters_rf,areapairs=areapairs,layerpairs=' ',
@@ -582,9 +567,7 @@ for prot in [['GN','GR']]:
 #%% Make a 2D histogram with the distribution of correlation values for each delta XY bin
 binres_rf           = 5
 binres_corr         = 0.1
-rf_type             = params['rf_type']
 filternear          = False
-corr_type           = params['corr_type']
 # corr_type           = 'sig_corr'
 # corr_type           = 'trace_corr'
 
@@ -596,15 +579,15 @@ for prot in [['GN','GR']]:
     sessions_subset     = [sessions[i] for i in sessions_in_list]
 
     [bincounts,bincenters_rf,bincenters_corr] = bin_2d_rangecorr_deltarf(sessions_subset,areapairs=areapairs,layerpairs=' ',projpairs=projpairs,
-                                corr_type=corr_type,binres_rf=binres_rf,binres_corr=binres_corr,rf_type=rf_type,
+                                corr_type=params['corr_type'],binres_rf=binres_rf,binres_corr=binres_corr,rf_type=params['rf_type'],
                                 r2_thr=0.2,filternear=filternear,noise_thr=20)
     
     # [binmean,bincounts,bincenters] = bin_2d_corr_deltarf(sessions_subset,areapairs=areapairs,layerpairs=' ',projpairs=projpairs,
-    #                             corr_type=corr_type,binresolution=binres,rf_type=rf_type,normalize=False,
+    #                             corr_type=params['corr_type'],binresolution=binres,rf_type=params['rf_type'],normalize=False,
     #                             sig_thr = 0.001,filternear=filternear,filtersign=filtersign)
     
-    filestring = '%s_%s_%s_PCA1_proj' % (corr_type,rf_type,prot[0]+prot[1])
-    # filestring = '%s_%s_%s_proj' % (corr_type,rf_type,prot)
+    filestring = '%s_%s_%s_PCA1_proj' % (params['corr_type'],params['rf_type'],prot[0]+prot[1])
+    # filestring = '%s_%s_%s_proj' % (params['corr_type'],params['rf_type'],prot)
 
     if np.any(bincounts):
         fig = plot_2D_rangecorr_map(bincounts,bincenters_rf,bincenters_corr,gaussian_sigma=1.5,

@@ -88,11 +88,7 @@ areapairs           = ['V1-V1','PM-PM','V1-PM']
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 layerpairs          = ' '
 
-rf_type             = 'F'  # local override of params['rf_type']
-corr_type           = 'noise_cov'  # local override of params['corr_type']
-corr_type           = 'trace_corr'  # local override of params['corr_type']
 
-binresolution       = params['binresolution']
 normalize           = False
 # absolute            = True
 absolute            = False
@@ -100,13 +96,13 @@ shufflefield        = None
 
 [bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=rf_type,
+bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=corr_type,noise_thr=100,
-                        binresolution=binresolution,normalize=normalize,absolute=absolute,
+                        method='mean',filtersign=None,corr_type=params['corr_type_SP'],noise_thr=100,
+                        binresolution=params['binresolution'],normalize=normalize,absolute=absolute,
                         shufflefield=shufflefield,r2_thr=0.1)
 
 #%% Plot radial tuning:
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,
                                              areapairs,layerpairs,projpairs,min_counts=100)
-my_savefig(fig,savedir,'RadialTuning_Areas_Projs_SP_%s' % (corr_type),formats = ['png'])
+my_savefig(fig,savedir,'RadialTuning_Areas_Projs_SP_%s' % (params['corr_type_SP']),formats = ['png'])

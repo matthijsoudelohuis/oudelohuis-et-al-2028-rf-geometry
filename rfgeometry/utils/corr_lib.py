@@ -35,6 +35,7 @@ import scipy.stats as ss
 from scipy.optimize import curve_fit
 from scipy.stats import linregress
 from rfgeometry.utils.arrayop_lib import nanweightedaverage
+from rfgeometry.utils.params import params
 from rfgeometry.utils.shuffle_lib import * 
 
  #####  ####### #     # ######  #     # ####### #######     #####  ####### ######  ######  
@@ -1195,14 +1196,47 @@ def plot_bin_corr_distance_projs(binsdRF,bin_dist,areapairs,layerpairs,projpairs
 #     return bincenters_2d,bin_2d,bin_2d_count,bin_dist,bin_dist_count,binsdRF,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count,bincenters_angle
 
 
+def _deltaori_range(deltaori):
+    """Delta ori filter as a [min, max] range (inclusive): a value d gives [d, d]; None means no filter."""
+    if deltaori is None:
+        return None
+    deltaori = np.atleast_1d(np.asarray(deltaori, dtype=float))
+    if deltaori.shape == (1,):
+        deltaori = np.tile(deltaori, 2)
+    assert deltaori.shape == (2,), 'deltaori must be a value or a [min, max] range'
+    return deltaori
+
+
 def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='Fsmooth',
                     r2_thr=0.2,noise_thr=100,filternear=False,binresolution=5,binlim=75,tuned_thr=0,absolute=False,
-                    normalize=False,dsi_thr=0,min_dist=15,filtersign=None,corr_thr=0.05,
-                    rotate_prefori=False,deltaori=None,centerori=None,surroundori=None,shufflefield=None):
+                    normalize=False,dsi_thr=0,min_dist=None,filtersign=None,corr_thr=0.05,
+                    rotate_prefori=False,deltaori=None,deltaoris=None,centerori=None,centeroris=None,surroundori=None,
+                    shufflefield=None,center=None,surround=None):
     """
     Binning pairwise correlations as a function of pairwise delta azimuth and elevation.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
-    - Returns binmean,bincount,binedges
+    - Returns bincenters_2d, bin_2d, bin_2d_count, bin_dist, bin_dist_count, bincenters_dist, bin_angle_cent,
+      bin_angle_cent_count, bin_angle_surr, bin_angle_surr_count, bincenters_angle.
+      Arrays are (sessions, bins..., areapairs, layerpairs, projpairs).
+
+    Delta preferred orientation: deltaori (None = no filter, a value, or a [min, max] range) gives one result as above.
+    deltaoris (a list of such values/ranges) bins all of them in one pass (the rotation and all other filters are
+    computed once per session) and the arrays get a leading delta ori dimension: (deltaoris, sessions, ...).
+    Give either deltaori or deltaoris.
+    Preferred orientation of the source neuron (row): centerori (None = no filter, or a value) gives one result;
+    centeroris (a list of values) bins all of them in one pass, with a leading dimension (centeroris, sessions, ...),
+    like deltaoris. centeroris can be combined with a single deltaori, not with deltaoris.
+
+    !! Sign convention (open check, see CLAUDE.md): delta_az/delta_el are SOURCE minus TARGET (row minus column),
+    i.e. the vector from the target RF to the source RF, the opposite of the documented convention (source -> target).
+    Collinear vs orthogonal, RAI, CSI and maps of symmetric pair categories are unaffected; the direction within an
+    axis (e.g. target ahead of vs behind the source along its preferred direction, V1-PM vs PM-V1) is reversed.
+
+    Counts are numbers of unordered pairs: a pair that enters a category in both orders ((i,j) and (j,i), e.g. V1-V1)
+    contributes weight 1/2 per order; directed categories (V1-PM vs PM-V1) count each pair once.
+    min_dist (um), center and surround (deg ranges of delta RF for the angular center and surround bins) default to
+    params['min_dist'], params['geom_center'] and params['geom_surround'].
+    With rotate_prefori, neurons without a preferred orientation (NaN) are left out (their rotated delta RF is NaN).
 
     Parameters
     ----------
@@ -1222,22 +1256,38 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
         type of receptive field to use, by default 'F'
     """
     nSessions = len(sessions)
+    min_dist  = params['min_dist'] if min_dist is None else min_dist
+    center    = params['geom_center'] if center is None else center
+    surround  = params['geom_surround'] if surround is None else surround
+
+    if deltaoris is not None:
+        assert deltaori is None, 'give either deltaori or deltaoris, not both'
+        dori_ranges = [_deltaori_range(d) for d in deltaoris]
+    else:
+        dori_ranges = [_deltaori_range(deltaori)]
+    if centeroris is not None:
+        assert centerori is None and deltaoris is None, 'centeroris cannot be combined with centerori or deltaoris'
+        selections  = [(dori_ranges[0], cori) for cori in centeroris]
+    else:
+        selections  = [(dori, centerori) for dori in dori_ranges]
+    nOris       = len(selections)
+    catshape    = (len(areapairs),len(layerpairs),len(projpairs))
 
     #Binning parameters 2D:
-    binedges_2d     = np.arange(-binlim,binlim,binresolution)+binresolution/2 
-    bincenters_2d   = binedges_2d[:-1]+binresolution/2 
+    binedges_2d     = np.arange(-binlim,binlim,binresolution)+binresolution/2
+    bincenters_2d   = binedges_2d[:-1]+binresolution/2
     nBins           = len(bincenters_2d)
 
-    bin_2d          = np.zeros((nSessions,nBins,nBins,len(areapairs),len(layerpairs),len(projpairs)))
-    bin_2d_count    = np.zeros((nSessions,nBins,nBins,len(areapairs),len(layerpairs),len(projpairs)))
+    bin_2d          = np.zeros((nOris,nSessions,nBins,nBins,*catshape))
+    bin_2d_count    = np.zeros((nOris,nSessions,nBins,nBins,*catshape))
 
     #Binning parameters 1D distance
     binedges_dist   = np.arange(-binresolution/2,binlim,binresolution)+binresolution/2 
     binsdRF = binedges_dist[:-1]+binresolution/2 
     nBins           = len(binsdRF)
 
-    bin_dist        = np.zeros((nSessions,nBins,len(areapairs),len(layerpairs),len(projpairs)))
-    bin_dist_count  = np.zeros((nSessions,nBins,len(areapairs),len(layerpairs),len(projpairs)))
+    bin_dist        = np.zeros((nOris,nSessions,nBins,*catshape))
+    bin_dist_count  = np.zeros((nOris,nSessions,nBins,*catshape))
 
     #Binning parameters 1D angle
     polarbinres         = 90
@@ -1245,13 +1295,11 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
     bincenters_angle    = binedges_angle[:-1]+np.deg2rad(polarbinres/2)
     npolarbins          = len(bincenters_angle)
 
-    # centerthr           = [15,15,15,15]
-    centerthr           = [20,20,20,20]
-    bin_angle_cent      = np.zeros((nSessions,npolarbins,len(areapairs),len(layerpairs),len(projpairs)))
-    bin_angle_cent_count = np.zeros((nSessions,npolarbins,len(areapairs),len(layerpairs),len(projpairs)))
+    bin_angle_cent      = np.zeros((nOris,nSessions,npolarbins,*catshape))
+    bin_angle_cent_count = np.zeros((nOris,nSessions,npolarbins,*catshape))
 
-    bin_angle_surr      = np.zeros((nSessions,npolarbins,len(areapairs),len(layerpairs),len(projpairs)))
-    bin_angle_surr_count = np.zeros((nSessions,npolarbins,len(areapairs),len(layerpairs),len(projpairs)))
+    bin_angle_surr      = np.zeros((nOris,nSessions,npolarbins,*catshape))
+    bin_angle_surr_count = np.zeros((nOris,nSessions,npolarbins,*catshape))
 
     for ises in tqdm(range(len(sessions)),total=len(sessions),desc= 'Computing 2D corr histograms maps: '):
         celldata = copy.deepcopy(sessions[ises].celldata)
@@ -1273,35 +1321,28 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
 
                 el              = celldata['rf_el_' + rf_type].to_numpy()
                 az              = celldata['rf_az_' + rf_type].to_numpy()
-                
+
+                # delta_az[i,j] = az_i - az_j: row i is the source, column j the target (SOURCE minus TARGET, see
+                # the sign convention note in the docstring)
                 delta_el        = el[:,None] - el[None,:]
                 delta_az        = az[:,None] - az[None,:]
+
+                # Rotate delta azimuth and delta elevation by the pref ori of the source neuron (row): rotation by
+                # 360 - pref_ori of the vector (delta el, delta az), so that the source's preferred orientation (bar
+                # axis) lies along delta azimuth (collinear axis) and its motion direction along delta elevation
+                if rotate_prefori:
+                    theta           = np.deg2rad(360 - celldata['pref_ori'].to_numpy(dtype=float))[:,None]
+                    c, s            = np.cos(theta), np.sin(theta)
+                    delta_el, delta_az = c*delta_el - s*delta_az, s*delta_el + c*delta_az
 
                 delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
                 angle_rf        = np.mod(np.arctan2(delta_az,delta_el)+np.pi/2,np.pi*2)
                 angle_rf        = np.mod(angle_rf+np.deg2rad(polarbinres/2),np.pi*2) - np.deg2rad(polarbinres/2)
 
-                # x = delta_az.flatten() #control plot that azimuth and elevation are jointly mapped onto correct angles:
-                # y = delta_el.flatten()
-                # c = angle_rf.flatten() / np.pi
-                # c = delta_rf.flatten() / np.pi
-                # plt.scatter(x[:1000],y[:1000],c=c[:1000])
-
-                # Careful definitions:
-                # delta_az is source neurons azimuth minus target neurons azimuth position:
-                # plt.imshow(delta_az[:10,:10],vmin=-20,vmax=20,cmap='bwr')
-                # entry delta_az[0,1] being positive means target neuron RF is to the right of source neuron
-                # entry delta_el[0,1] being positive means target neuron RF is above source neuron
-                # To rotate azimuth and elevation to relative to the preferred orientation of the source neuron
-                # means that for a neuron with preferred orientation 45 deg all delta az and delta el of paired neruons
-                # will rotate 45 deg, such that now delta azimuth and delta elevation is relative to the angle 
-                # of pref ori of the source neuron
-
                 if absolute:
                     corrdata = np.abs(corrdata)
 
                 if normalize:
-                    # corrdata = corrdata/np.nanstd(corrdata,axis=None) - np.nanmean(corrdata,axis=None)
                     corrdata = corrdata - np.nanmean(corrdata,axis=None)
 
                 if sessions[ises].sessiondata['protocol'][0] == 'SP':
@@ -1314,24 +1355,16 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
 
                 if method=='mean':
                     if filtersign == 'neg':
-                        # corrsignfilter              = corrdata < -0.1
-                        # corrsignfilter              = corrdata < np.nanpercentile(corrdata,(corr_thr*100))
                         corrsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) < 0
                     elif filtersign =='pos':
-                        # corrsignfilter              = corrdata > 0.3
-                        # corrsignfilter              = corrdata > np.nanpercentile(corrdata,(100-corr_thr*100))
                         corrsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) > 0
                     else:
                         corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
                 elif method=='frac':
                     corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
                     if filtersign == 'neg':
-                        # fracsignfilter              = corrdata < np.nanpercentile(corrdata,(corr_thr*100))
-                        # fracsignfilter              = corrdata < -0.15
                         fracsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) < 0
                     elif filtersign =='pos':
-                        # fracsignfilter              = corrdata > np.nanpercentile(corrdata,(100-corr_thr*100))
-                        # fracsignfilter              = corrdata > 0.3
                         fracsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) > 0
                     else:
                         raise ValueError('filtersign must be either pos or neg if metohd==frac is chosen')
@@ -1345,24 +1378,6 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 else: 
                     nearfilter      = np.ones((len(celldata),len(celldata))).astype(bool)
 
-                # Rotate delta azimuth and delta elevation to the pref ori of the source neuron
-                # delta_az is source neurons
-                if rotate_prefori: 
-                    for iN in range(len(celldata)):
-                        # ori_rots            = celldata['pref_ori'][iN]
-                        ori_rots            = 360 - np.tile(celldata['pref_ori'][iN],len(celldata))
-                        angle_vec           = np.vstack((delta_el[iN,:], delta_az[iN,:]))
-                        angle_vec_rot       = apply_ori_rot(angle_vec,ori_rots) 
-                        delta_el[iN,:]      = angle_vec_rot[0,:]
-                        delta_az[iN,:]      = angle_vec_rot[1,:]
-
-                    delta_rf         = np.sqrt(delta_az**2 + delta_el**2)
-                    angle_rf         = np.mod(np.arctan2(delta_az,delta_el)+np.pi/2,np.pi*2)
-                    angle_rf         = np.mod(angle_rf+np.deg2rad(polarbinres/2),np.pi*2) - np.deg2rad(polarbinres/2)
-                    # plt.hist(angle_rf.flatten())
-
-                # plt.scatter(angle_rf_b[celldata['pref_ori']==90,:].flatten(),angle_rf[celldata['pref_ori']==90,:].flatten())
-
                 rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
                 rffilter        = np.logical_and(rffilter[0],rffilter[1])
                 
@@ -1373,41 +1388,20 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                     if tuned_thr<1:
                         tuningfilter    = np.meshgrid(celldata['tuning_var']>tuned_thr,celldata['tuning_var']>tuned_thr)
                     elif tuned_thr>1:
-                        tuningfilter    = np.meshgrid(celldata['gOSI']>np.percentile(celldata['gOSI'],100-tuned_thr),
-                                                      celldata['gOSI']>np.percentile(celldata['gOSI'],100-tuned_thr))
+                        tuningfilter    = np.meshgrid(celldata['gOSI']>np.nanpercentile(celldata['gOSI'],100-tuned_thr),
+                                                      celldata['gOSI']>np.nanpercentile(celldata['gOSI'],100-tuned_thr))
                     tuningfilter    = np.logical_and(tuningfilter[0],tuningfilter[1])
                 else: 
-                    tuningfilter    = np.ones(np.shape(rffilter))
+                    tuningfilter    = np.ones(np.shape(rffilter)).astype(bool)
 
                 nanfilter       = np.all((~np.isnan(corrdata),~np.isnan(delta_rf)),axis=0)
 
                 proxfilter      = ~(sessions[ises].distmat_xy<min_dist)
 
-                # assert sum([deltaori is not None, centerori is not None, surroundori is not None]) <= 1, 'at maximum one of deltaori, centerori, or surroundori can be not None'
-                
-                if centerori is not None:
-                    centerorifilter = np.tile(celldata['pref_ori']== centerori,(len(celldata),1)).T
-                else:
-                    centerorifilter = np.ones(np.shape(rffilter)).astype(bool)
-
                 if surroundori is not None:
                     surroundorifilter = np.tile(celldata['pref_ori']== surroundori,(len(celldata),1))
                 else:
                     surroundorifilter = np.ones(np.shape(rffilter)).astype(bool)
-
-                if deltaori is not None:
-                    if isinstance(deltaori,(float,int)):
-                        deltaori = np.array([deltaori,deltaori])
-                    if np.shape(deltaori) == (1,):
-                        deltaori = np.tile(deltaori,2)
-                    assert np.shape(deltaori) == (2,),'deltaori must be a 2x1 array'
-                    delta_pref = sessions[ises].delta_pref.copy()
-                    # delta_pref = np.mod(sessions[ises].delta_pref,90) #convert to 0-90, direction tuning is ignored
-                    # delta_pref[sessions[ises].delta_pref == 90] = 90 #after modulo operation, restore 90 as 90
-                    deltaorifilter = np.all((delta_pref >= deltaori[0], #find all entries with delta_pref between deltaori[0] and deltaori[1]
-                                            delta_pref <= deltaori[1]),axis=0)
-                else:
-                    deltaorifilter = np.ones(np.shape(rffilter)).astype(bool)
 
                 if dsi_thr:
                     dsi_filter = np.meshgrid(celldata['DSI']>dsi_thr,celldata['DSI']>dsi_thr)
@@ -1415,77 +1409,79 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 else:
                     dsi_filter = np.ones(np.shape(rffilter)).astype(bool)
 
+                # All filters that do not depend on the pair category or delta ori, combined once per session:
+                basefilter      = np.all((rffilter,signalfilter,tuningfilter,nearfilter,corrsignfilter,proxfilter,
+                                          nanfilter,dsi_filter,surroundorifilter),axis=0)
+
+                # Numerator: summed correlations for 'mean', number of significant pairs of the requested sign for
+                # 'frac' (multiplied by the pair weights below). Denominator: (weighted) number of pairs.
+                if method == 'mean':
+                    numsignfilter, numvalue = None, corrdata
+                elif method == 'frac':
+                    numsignfilter, numvalue = fracsignfilter, np.ones(np.shape(corrdata))
+
+                # Delta RF ranges of the angular center and surround bins:
+                rfranges        = [((delta_rf >= rng[0]) & (delta_rf <= rng[1]), binarr, countarr)
+                                   for rng, binarr, countarr in ((center, bin_angle_cent, bin_angle_cent_count),
+                                                                 (surround, bin_angle_surr, bin_angle_surr_count))]
+
+                # Pair category filters (area, layer, projection pair), once per session:
+                catfilters      = []
                 for iap,areapair in enumerate(areapairs):
                     for ilp,layerpair in enumerate(layerpairs):
                         for ipp,projpair in enumerate(projpairs):
+                            catfilters.append(((iap,ilp,ipp), np.all((basefilter,
+                                                filter_2d_areapair(sessions[ises],areapair),
+                                                filter_2d_layerpair(sessions[ises],layerpair),
+                                                filter_2d_projpair(sessions[ises],projpair)),axis=0)))
 
-                            areafilter      = filter_2d_areapair(sessions[ises],areapair)
+                # Selection filters (delta ori range and/or preferred orientation of the source neuron (row)), one
+                # per entry of deltaoris or centeroris:
+                dorifilters     = []
+                pref_ori        = celldata['pref_ori'].to_numpy(dtype=float)
+                for dori, cori in selections:
+                    selfilter   = np.ones(np.shape(rffilter)).astype(bool)
+                    if dori is not None:
+                        delta_pref = sessions[ises].delta_pref
+                        selfilter  = selfilter & (delta_pref >= dori[0]) & (delta_pref <= dori[1])
+                    if cori is not None:
+                        selfilter  = selfilter & (pref_ori == cori)[:,None]
+                    dorifilters.append(None if (dori is None and cori is None) else selfilter)
 
-                            layerfilter     = filter_2d_layerpair(sessions[ises],layerpair)
+                minNcells = 10
+                for iori, dorifilter in enumerate(dorifilters):
+                    for (iap,ilp,ipp), catfilter in catfilters:
+                        cellfilter  = catfilter if dorifilter is None else np.logical_and(catfilter, dorifilter)
 
-                            projfilter      = filter_2d_projpair(sessions[ises],projpair)
-                            #Combine all filters into a single filter:
-                            cellfilter      = np.all((rffilter,signalfilter,tuningfilter,areafilter,nearfilter,corrsignfilter,
-                                                layerfilter,projfilter,proxfilter,nanfilter,
-                                                deltaorifilter,dsi_filter,centerorifilter,surroundorifilter),axis=0)
-                            minNcells = 10
+                        if np.any(cellfilter) and np.sum(np.any(cellfilter,axis=0)) > minNcells and np.sum(np.any(cellfilter,axis=1)) > minNcells:
+                            # Weight per ordered pair: 1/2 if the pair is in this category in both orders ((i,j) and
+                            # (j,i), e.g. V1-V1), so every unordered pair counts once; directed categories (V1-PM vs
+                            # PM-V1) contain each pair in one order only and keep weight 1.
+                            wmat        = np.where(cellfilter.T, 0.5, 1.0)
+                            numfilter   = cellfilter if numsignfilter is None else np.logical_and(cellfilter, numsignfilter)
+                            numval      = wmat * numvalue
+                            idx         = (iori, ises)
 
-                            if np.any(cellfilter) and np.sum(np.any(cellfilter,axis=0)) > minNcells and np.sum(np.any(cellfilter,axis=1)) > minNcells:
-                                # valuedata are the correlation values, these are going to be binned
-                                vdata               = corrdata[cellfilter].flatten()
+                            # 2D: rows (x) are delta elevation, columns (y) delta azimuth, for numerator and count alike
+                            bin_2d[idx][:,:,iap,ilp,ipp]        = np.histogram2d(x=delta_el[numfilter], y=delta_az[numfilter],
+                                                                    weights=numval[numfilter], bins=binedges_2d)[0]
+                            bin_2d_count[idx][:,:,iap,ilp,ipp]  = np.histogram2d(x=delta_el[cellfilter], y=delta_az[cellfilter],
+                                                                    weights=wmat[cellfilter], bins=binedges_2d)[0]
 
-                                #First 2D binning: x is elevation, y is azimuth, 
-                                xdata               = delta_el[cellfilter].flatten()
-                                ydata               = delta_az[cellfilter].flatten()
-                                #First 2D binning: x is azimuth, y is elevation, 
-                                # xdata               = delta_az[cellfilter].flatten()
-                                # ydata               = delta_el[cellfilter].flatten()
-                                
-                                #Take the sum of the correlations in each bin:
-                                if method == 'mean': 
-                                    bin_2d[ises,:,:,iap,ilp,ipp]   = binned_statistic_2d(x=xdata, y=ydata, values=vdata,bins=binedges_2d, statistic='sum')[0]
-                                elif method == 'frac':
-                                    bin_2d[ises,:,:,iap,ilp,ipp]   = np.histogram2d(x=delta_az[np.all((cellfilter,fracsignfilter),axis=0)].flatten(), 
-                                            y=delta_el[np.all((cellfilter,fracsignfilter),axis=0)].flatten(), bins=binedges_2d)[0]                                       
-                                    # bin_2d[:,:,iap,ilp,ipp]   += np.histogram2d(x=delta_el[np.all((cellfilter,fracsignfilter),axis=0)].flatten(), 
-                                            # y=delta_az[np.all((cellfilter,fracsignfilter),axis=0)].flatten(), bins=binedges_2d)[0]                                       
+                            # 1D: by delta RF
+                            bin_dist[idx][:,iap,ilp,ipp]        = np.histogram(delta_rf[numfilter], weights=numval[numfilter],
+                                                                               bins=binedges_dist)[0]
+                            bin_dist_count[idx][:,iap,ilp,ipp]  = np.histogram(delta_rf[cellfilter], weights=wmat[cellfilter],
+                                                                               bins=binedges_dist)[0]
 
-                                # Count how many correlation observations are in each bin:
-                                bin_2d_count[ises,:,:,iap,ilp,ipp]  = np.histogram2d(x=xdata,y=ydata,bins=binedges_2d)[0]
-
-                                #Now 1D, so only by deltarf:
-                                xdata           = delta_rf[cellfilter].flatten()
-                                if method == 'mean': 
-                                    bin_dist[ises,:,iap,ilp,ipp] = binned_statistic(x=xdata,values=vdata,statistic='sum', bins=binedges_dist)[0]
-                                elif method == 'frac':
-                                    bin_dist[ises,:,iap,ilp,ipp] = np.histogram(delta_rf[np.all((cellfilter,fracsignfilter),axis=0)].flatten(),bins=binedges_dist)[0]
-                                bin_dist_count[ises,:,iap,ilp,ipp] = np.histogram(xdata,bins=binedges_dist)[0]
-
-                                #Now polar binning:
-                                tempfilter      = np.all((cellfilter,delta_rf<centerthr[iap]),axis=0)
-                                vdata           = corrdata[tempfilter].flatten()
-                                xdata           = angle_rf[tempfilter].flatten() #x is angle of rf difference
-
-                                if method == 'mean': 
-                                    if np.any(tempfilter):
-                                        bin_angle_cent[ises,:,iap,ilp,ipp]  = binned_statistic(x=xdata,values=vdata,
-                                                                    statistic='sum',bins=binedges_angle)[0]
-                                elif method == 'frac':
-                                    bin_angle_cent[ises,:,iap,ilp,ipp] = np.histogram(angle_rf[np.all((tempfilter,fracsignfilter),axis=0)].flatten(),bins=binedges_angle)[0]
-                                bin_angle_cent_count[ises,:,iap,ilp,ipp] = np.histogram(xdata,bins=binedges_angle)[0]
-                                
-                                tempfilter      = np.all((cellfilter,delta_rf>centerthr[iap]),axis=0)
-                                vdata           = corrdata[tempfilter].flatten()
-                                xdata           = angle_rf[tempfilter].flatten() #x is angle of rf difference
-                                
-                                if method == 'mean': 
-                                    if np.any(tempfilter):
-                                        bin_angle_surr[ises,:,iap,ilp,ipp]  = binned_statistic(x=xdata,values=vdata,
-                                                                    statistic='sum',bins=binedges_angle)[0]
-                                elif method == 'frac':
-                                    bin_angle_surr[ises,:,iap,ilp,ipp] = np.histogram(angle_rf[np.all((tempfilter,fracsignfilter),axis=0)].flatten(),bins=binedges_angle)[0]
-                                bin_angle_surr_count[ises,:,iap,ilp,ipp] = np.histogram(xdata,bins=binedges_angle)[0]
-        
+                            # Polar: by angle of the delta RF, separately for the center and surround delta RF ranges
+                            for inrange, binarr, countarr in rfranges:
+                                fnum        = numfilter & inrange
+                                fcount      = cellfilter & inrange
+                                binarr[idx][:,iap,ilp,ipp]      = np.histogram(angle_rf[fnum], weights=numval[fnum],
+                                                                               bins=binedges_angle)[0]
+                                countarr[idx][:,iap,ilp,ipp]    = np.histogram(angle_rf[fcount], weights=wmat[fcount],
+                                                                               bins=binedges_angle)[0]
 
     # divide the total summed correlations by the number of counts in that bin to get the mean:
     with np.errstate(invalid='ignore'):
@@ -1493,6 +1489,11 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
         bin_dist = bin_dist / bin_dist_count
         bin_angle_cent = bin_angle_cent / bin_angle_cent_count
         bin_angle_surr = bin_angle_surr / bin_angle_surr_count
+
+    out = [bin_2d,bin_2d_count,bin_dist,bin_dist_count,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count]
+    if deltaoris is None and centeroris is None:   # single (or no) selection: no leading dimension
+        out = [a[0] for a in out]
+    bin_2d,bin_2d_count,bin_dist,bin_dist_count,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count = out
 
     return bincenters_2d,bin_2d,bin_2d_count,bin_dist,bin_dist_count,binsdRF,bin_angle_cent,bin_angle_cent_count,bin_angle_surr,bin_angle_surr_count,bincenters_angle
 
@@ -2717,6 +2718,8 @@ def plot_mean_corr_layers(binsdRF,bin_dist_count,bin_dist_mean,
 
 def plot_2D_mean_corr(bin_2d,bin_2d_count,bincenters_2d,areapairs=' ',layerpairs=' ',projpairs=' ',
                       gaussian_sigma=0.8,centerthr=[15,15,15],min_counts=50,cmap='hot'):
+    if np.isscalar(centerthr):      # one center radius (deg) for all area pairs
+        centerthr = [centerthr]*len(areapairs)
     #Definitions of azimuth, elevation and delta RF 2D space:
     delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
     # angle_rf        = np.mod(np.arctan2(delta_az,delta_el)+np.pi/2,np.pi*2)

@@ -18,6 +18,7 @@ from rfgeometry.loaddata.session_info import load_sessions
 from rfgeometry.utils.plot_lib import *  # get all the fixed color schemes
 from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance
 from rfgeometry.utils.rf_lib import *
+from rfgeometry.utils.params import params
 
 from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('09g_rf_match_IM_RF','out')
@@ -76,14 +77,13 @@ spat_dims   = ['az', 'el']
 clrs_areas  = get_clr_areas(areas)
 sig_thr     = 0.001
 # sig_thr     = 0.05
-rf_type      = 'F'  # local override of params['rf_type']
 # rf_type      = 'Fneu'
 rf_type_twin = 'Ftwin'
 fig,axes     = plt.subplots(2,2,figsize=panel_figsize(2,2))
 for iarea,area in enumerate(areas):
     for ispat_dim,spat_dim in enumerate(spat_dims):
-        idx         = (sessions[0].celldata['roi_name'] == area) & (sessions[0].celldata['rf_p_' + rf_type] < sig_thr)
-        x           = sessions[0].celldata['rf_' + spat_dim + '_' + rf_type][idx]
+        idx         = (sessions[0].celldata['roi_name'] == area) & (sessions[0].celldata['rf_p_' + params['rf_type']] < sig_thr)
+        x           = sessions[0].celldata['rf_' + spat_dim + '_' + params['rf_type']][idx]
         y           = sessions[0].celldata['rf_' + spat_dim + '_' + rf_type_twin][idx]
 
         sns.scatterplot(ax=axes[iarea,ispat_dim],x=x,y=y,s=7,c=clrs_areas[iarea],alpha=0.5)
@@ -105,7 +105,7 @@ for iarea,area in enumerate(areas):
         axes[iarea,ispat_dim].text(x=10,y=30,s='r = ' + str(np.round(np.corrcoef(x,y)[0,1],3),))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-my_savefig(fig,savedir,'Alignment_TwinGaussMean_RF_%s_%s' % (rf_type, sessions[0].sessiondata['session_id'][0]))
+my_savefig(fig,savedir,'Alignment_TwinGaussMean_RF_%s_%s' % (params['rf_type'], sessions[0].sessiondata['session_id'][0]))
 
 #%% Save session rf cell data as a copy to preserve estimated rf from sparse noise mapping
 old_celldata    = pd.DataFrame({'rf_az_F': sessions[0].celldata['rf_az_F'],

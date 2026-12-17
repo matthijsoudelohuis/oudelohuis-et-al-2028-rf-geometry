@@ -1189,7 +1189,6 @@ lam                 = 0.1
 ncouplingbins       = 5
 ReconR2             = np.empty((nSessions,5600))
 ReconR2_popcoupling = np.empty((nSessions,5600,ncouplingbins))
-maxnoiselevel       = params['noise_thr']
 
 for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting linear RF for each session'):
     binedges_popcoupling    = np.percentile(ses.celldata['pop_coupling'],np.linspace(0,100,ncouplingbins+1))
@@ -1230,7 +1229,7 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting linear RF
         idx_N = np.all((
                         ses.celldata['pop_coupling'] >= binedges_popcoupling[icp],
                         ses.celldata['pop_coupling'] <= binedges_popcoupling[icp+1],
-                        # ses.celldata['noise_level'] < maxnoiselevel,
+                        # ses.celldata['noise_level'] < params['noise_thr'],
                         ses.celldata['roi_name'] == 'V1'
                         ), axis=0)
 
@@ -1379,7 +1378,6 @@ idx = np.where(np.all((
 
 #%% 
 ncouplingbins       = 5
-maxnoiselevel       = params['noise_thr']
 
 exampleID           = 1
 
@@ -1426,7 +1424,7 @@ for icp in range(ncouplingbins):
     idx_N = np.all((
                     ses.celldata['pop_coupling'] >= binedges_popcoupling[icp],
                     ses.celldata['pop_coupling'] <= binedges_popcoupling[icp+1],
-                    ses.celldata['noise_level'] < maxnoiselevel,
+                    ses.celldata['noise_level'] < params['noise_thr'],
                     ses.celldata['roi_name'] == 'V1'
                     ), axis=0)
 

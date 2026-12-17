@@ -19,7 +19,6 @@ from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('03a_tuning_overview', 'out')
 
-calciumversion  = params['calciumversion']
 tuned_var_thr   = 0.025     # tuning variance above which a neuron counts as tuned (as in the pipeline grid)
 arealayers      = ['V1L2/3', 'PML2/3', 'PML5']
 labels          = ['unl', 'lab']
@@ -27,7 +26,7 @@ labels          = ['unl', 'lab']
 #%% Load GR and GN datasets (tuning metrics computed in 01a):
 celldata = {}
 for protocol in ['GR', 'GN']:
-    sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, calciumversion))
+    sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
     celldata[protocol]  = pd.concat([ses.celldata for ses in sessions]).reset_index(drop=True)
     print('%s: %d sessions, %d neurons' % (protocol, nSessions, len(celldata[protocol])))
 

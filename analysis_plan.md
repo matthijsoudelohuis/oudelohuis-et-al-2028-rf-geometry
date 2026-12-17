@@ -257,13 +257,13 @@ areas during gratings.
    display) `[05d]`: build synthetic pairs with a known collinear (and, separately, perpendicular) correlation
    structure, pass them through the exact analysis code and check the map and CSI recover it. This replaces the
    "90% sure" status of the collinear/perpendicular assignment.
-2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[05g]` and GR `[05e]`;
+2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[05e]` and GR `[05f]`;
    RAI and CSI per Δori, for mean, positive and negative correlations; per session, mean ± SEM.
 3. Separate co-orientation from co-axiality: CSI for iso-tuned pairs vs ortho-tuned pairs, and the collinear
    profile for Δori = 0 vs a shuffled-orientation null.
 4. Direction: with direction tuning, distinguish "ahead" vs "behind" sectors (Marques 2018: DS feedback biased
    to the preferred direction).
-5. GN `[05f]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
+5. GN `[05g]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
    speed tuning, or on the stimulus speed (compute correlations per speed condition)?
 6. `07g_GR_centerinh_dOri`: center inhibition as a function of Δori (per projection pair, V1-PM).
 

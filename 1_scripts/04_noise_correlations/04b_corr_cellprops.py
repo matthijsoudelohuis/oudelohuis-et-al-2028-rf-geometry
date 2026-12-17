@@ -24,7 +24,6 @@ from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('04b_corr_cellprops', 'out')
 
-calciumversion  = params['calciumversion']
 areas           = ['V1', 'PM']
 min_cells       = 20        # minimum neurons per session and area for the per-session statistics
 
@@ -34,7 +33,7 @@ props = ['skew', 'depth', 'tuning_var', 'noise_level', 'event_rate', 'meanF', 'm
 #%% Load GR and GN datasets and the stored noise and trace correlations (01b):
 sessions = []
 for protocol in ['GR', 'GN']:
-    ses_prot, _ = load_dataset('dataset_%s_%s_2_all' % (protocol, calciumversion))
+    ses_prot, _ = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
     sessions   += load_pairwise(ses_prot, protocol=protocol, corr_fields=['noise_corr', 'trace_corr'], pair_fields=[])
 nSessions = len(sessions)
 

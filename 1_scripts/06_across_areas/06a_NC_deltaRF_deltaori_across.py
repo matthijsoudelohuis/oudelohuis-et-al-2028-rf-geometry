@@ -35,7 +35,7 @@ from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize
 savedir     = pipeline_dir('06a_NC_deltaRF_deltaori_across', 'out')
 
 # stimulus set -> (protocols, correlation)
-STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], 'noise_corr'), 'Spontaneous': (['SP'], 'trace_corr')}
+STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], params['corr_type']), 'Spontaneous': (['SP'], params['corr_type_SP'])}
 CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlation'}
 # pair groups: (V1 depth class, PM depth class); None = all depths
 GROUPS      = {'V1-PM': (None, None), 'V1 L2/3-PM L2/3': ('sup', 'sup'), 'V1 L2/3-PM L5': ('sup', 'deep')}

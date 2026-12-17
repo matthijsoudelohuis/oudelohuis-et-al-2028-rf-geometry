@@ -46,11 +46,10 @@ sessions            = [sessions[i] for i in sessions_in_list]
 nSessions           = len(sessions)
 
 #%%  Load data properly:  
-calciumversion = params['calciumversion']
 for ises in range(nSessions):
     # sessions[ises].load_data(load_behaviordata=False, load_calciumdata=True,calciumversion='dF')
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion=calciumversion,keepraw=False)
+                                calciumversion=params['calciumversion'],keepraw=False)
 
 
 #%% ########################## Compute signal and noise correlations: ###################################
@@ -152,7 +151,6 @@ lam                 = 0
 nranks              = 20
 nmodelfits          = 10 #number of times new neurons are resampled 
 kfold               = 5
-maxnoiselevel       = params['noise_thr']
 
 R2_cv               = np.full((nbins_az,nbins_el,narealabelpairs,2,nSessions),np.nan)
 optim_rank          = np.full((nbins_az,nbins_el,narealabelpairs,2,nSessions),np.nan)
@@ -186,17 +184,17 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting RRR model
                 idx_x       = np.where(np.all((ses.celldata['arealabel']==alx,
                                 idx_match,
                                 ses.celldata['rf_r2_Fneu']>0.2,
-                                ses.celldata['noise_level']<maxnoiselevel),axis=0))[0]
+                                ses.celldata['noise_level']<params['noise_thr']),axis=0))[0]
             
                 idx_y_match  = np.where(np.all((ses.celldata['arealabel']==aly,
                                 idx_match,
                                 ses.celldata['rf_r2_Fneu']>0.2,
-                                ses.celldata['noise_level']<maxnoiselevel),axis=0))[0]
+                                ses.celldata['noise_level']<params['noise_thr']),axis=0))[0]
             
                 idx_y_mismatch  = np.where(np.all((ses.celldata['arealabel']==aly,
                                 idx_mismatch,
                                 ses.celldata['rf_r2_Fneu']>0.2,
-                                ses.celldata['noise_level']<maxnoiselevel),axis=0))[0]
+                                ses.celldata['noise_level']<params['noise_thr']),axis=0))[0]
 
                 if len(idx_x)<nsampleneurons or len(idx_y_match)<nsampleneurons or len(idx_y_mismatch)<nsampleneurons: #skip exec if not enough neurons in one of the populations
                     continue

@@ -36,7 +36,6 @@ storedir    = pipeline_dir('04d_ana_pipeline_grid', 'store')
 
 protocols   = ['GR', 'GN', 'SP']
 calciumversions = ['dF', 'deconv']
-min_counts  = params['min_counts']      # min pairs in the near and in the far bin of a session
 
 EFFECTS = {  # near, far, range (lower inclusive, upper exclusive), in um or deg
     'E1': dict(near=(15, 50), far=(300, 500), rng=(15, 500)),
@@ -83,7 +82,7 @@ def effect_sizes(S, SS, N, centers, eff):
         n, Sy, Syy = N[..., rng].sum(-1), S[..., rng].sum(-1), SS[..., rng].sum(-1)
         Sx, Sxx, Sxy = (N[..., rng] * c).sum(-1), (N[..., rng] * c ** 2).sum(-1), (S[..., rng] * c).sum(-1)
         r   = -(n * Sxy - Sx * Sy) / np.sqrt((n * Sxx - Sx ** 2) * (n * Syy - Sy ** 2))
-    bad = (Nn < min_counts) | (Nf < min_counts)
+    bad = (Nn < params['min_counts']) | (Nf < params['min_counts'])
     d[bad], r[bad] = np.nan, np.nan
     return d, r, Nn, Nf
 
@@ -361,7 +360,7 @@ def session_curve(protocol, sid, cfg, effect, tclass='all', rebin=5):
     with np.errstate(invalid='ignore', divide='ignore'):
         mu  = A[0, rng].sum() / A[2, rng].sum()
         sd  = np.sqrt(A[1, rng].sum() / A[2, rng].sum() - mu ** 2)
-        y   = np.where(A[2] >= min_counts, (A[0] / A[2] - mu) / sd, np.nan)
+        y   = np.where(A[2] >= params['min_counts'], (A[0] / A[2] - mu) / sd, np.nan)
     return c[rng], y[rng]
 
 def plot_curves(protocol, configs, labels, colors, name):

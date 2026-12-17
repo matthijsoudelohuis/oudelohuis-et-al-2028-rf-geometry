@@ -103,9 +103,11 @@ the condition means; trace correlations/covariances use the whole session (stimu
 
 Shared choices live in `params` (import `from rfgeometry.utils.params import params`): drift-excluded sessions,
 calcium version, layer split depth, RF type and thresholds (`r2_thr`, `noise_thr`), ΔRF map
-settings (`binresolution`, `centerthr`, `deltarf_near`/`deltarf_far` (matched vs distant RF pairs), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
-`tuned_thr`), correlation type and threshold. Scripts set their parameters from `params`
-(`rf_type = params['rf_type']`), never by repeating the literal value. A value that deliberately differs from
+settings (`binresolution`, `centerthr`, `geom_center`/`geom_surround`, `deltarf_near`/`deltarf_far` (matched vs distant RF pairs), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
+`tuned_thr`), correlation type (`corr_type` = `noise_corr` for GR/GN, `corr_type_SP` = `trace_corr` for SP) and
+threshold. Scripts use `params` directly where a
+value is needed (`load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])`), never by repeating the literal
+value and without copying it into a local variable first (no `calciumversion = params['calciumversion']`). A value that deliberately differs from
 the shared one (exploration, a control) stays in the script with a trailing `# local override of params['x']`
 comment. When a shared choice changes, change it in `params.py` and re-run `01a` if it affects the datasets.
 
@@ -159,8 +161,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `05_within_area/` — V1–V1 and PM–PM pairs: noise/trace correlation with vs without the first FA mode as a function
   of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), correlation vs ΔRF
   per Δori for GR and SP (`05c`), validation of the rotated
-  ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for GR, GN, SP
-  (`05e`–`05g`).
+  ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for SP (`05e`),
+  GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations.
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), correlation
   statistics per area and layer pair (`06c`), and the tuning-dependent geometry for GR (`06d`, incl. center
@@ -200,7 +202,7 @@ Every script writes **only** into its own folder, named exactly like the script:
 
 ```python
 from rfgeometry.paths import pipeline_dir
-savedir   = pipeline_dir('05e_GR_geometry_within', 'out')   # figures, small tables (png/csv are committed)
+savedir   = pipeline_dir('05f_GR_geometry_within', 'out')   # figures, small tables (png/csv are committed)
 resultdir = pipeline_dir('05h_run_collinear_maps', 'store')  # arrays, fits, caches (gitignored)
 ```
 
@@ -232,6 +234,16 @@ hard-coded drive paths.
   `ori_remapping` exactly once (the datasets already have it applied).
 - **RF coordinates.** + azimuth = right, + elevation = up (as seen by the mouse facing the screens).
   ΔRF is the vector from the source neuron's RF to the target neuron's RF.
+- **!! OPEN CHECK — the ΔRF sign in the code is REVERSED !!** `bin_corr_deltarf_ses` (and 05d) compute
+  `delta_az[i,j] = az_i − az_j` with row i the source, i.e. **source − target** (target → source), the opposite of
+  the convention above. Nothing downstream undoes it (verified Dec 2026: binning rows = Δel, columns = Δaz;
+  `plot_2D_mean_corr_dori` uses pcolor with x = collinear, y = orthogonal, y up). After rotation by the source's
+  preferred *direction*, its motion direction lies along +y; with the current sign a target RF **ahead** of the
+  source along that direction is plotted at **−y** (tested numerically for 0, 45, 90, 180, 270). Collinear vs
+  orthogonal, RAI and CSI are unaffected, but every reading of direction within an axis (ahead vs behind, the
+  direction-selective V1→PM vs PM→V1 noise-correlation asymmetries, 06d) is reversed. This is crucial for the
+  interpretation: triple-check (plant a pair with a known offset and see where it lands) and fix the sign before
+  interpreting or publishing any direction-specific map; then update this entry.
 - **Rotated ΔRF maps.** ΔRF vectors are rotated by the source neuron's preferred orientation so the x-axis is
   "collinear" (along the preferred orientation) and the y-axis "orthogonal" (perpendicular to it). Plotting
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
@@ -239,7 +251,11 @@ hard-coded drive paths.
 - **Metrics.** RAI (radial alignment index) = (center − surround)/(center + surround), center = ΔRF <
   `params['centerthr']`; >0 means stronger correlations for matched RFs. CSI (collinear selectivity index) =
   (collinear − perpendicular)/(collinear + perpendicular) in the surround; >0 means co-axial enhancement.
-  Both are computed separately for mean, positive and negative correlations.
+  Both are computed separately for mean, positive and negative correlations. The angular center and surround
+  bins of `bin_corr_deltarf_ses` (used for CSI) take ΔRF in `params['geom_center']` (0–15°) and
+  `params['geom_surround']` (20–50°); the RAI still uses `params['centerthr']`.
+- **Pair counts.** `bin_corr_deltarf_ses` counts unordered pairs: a pair that falls in a category in both orders
+  (V1-V1, PM-PM, …) has weight ½ per order; directed categories (`V1-PM` vs `PM-V1`) count each pair once.
 - **Area pairs are directed for maps:** `V1-PM` = V1 neuron is the (rotated, centered) source, PM neurons the
   targets; `PM-V1` the reverse. Projection pairs: `unl-lab` etc. refer to source-target label identity.
 - **Layers.** `layer_lib.assign_layer2` with `params['layer_splitdepth']` (superficial 'L2/3' vs deep 'L5');

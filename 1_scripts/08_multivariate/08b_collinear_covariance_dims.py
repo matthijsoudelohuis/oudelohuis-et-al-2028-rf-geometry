@@ -19,10 +19,6 @@ from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('08b_collinear_covariance_dims', 'out')
 
 #%% Parameters (sketch values; move to params.py once settled)
-rf_type         = params['rf_type']
-r2_thr          = params['r2_thr']
-noise_thr       = params['noise_thr']
-centerthr       = params['centerthr']   # deg, pairs within this delta RF are 'center' and excluded
 surroundmax     = 50                    # deg, outer edge of the surround
 angle_halfwidth = 22.5                  # deg, half-width of the collinear and perpendicular sectors
 dori_cotuned    = 22.5                  # deg, max delta ori for a co-tuned pair
@@ -46,8 +42,8 @@ def neuron_filter(ses, area):
     """Neurons of one area with a reliable RF, low noise level and a preferred orientation."""
     cd = ses.celldata
     return np.where((cd['roi_name'] == area) &
-                    (cd['rf_r2_' + rf_type] > r2_thr) &
-                    (cd['noise_level'] < noise_thr) &
+                    (cd['rf_r2_' + params['rf_type']] > params['r2_thr']) &
+                    (cd['noise_level'] < params['noise_thr']) &
                     (~np.isnan(cd['pref_ori'])))[0]
 
 def geometry_template(ses, idx_source, idx_target):
@@ -59,8 +55,8 @@ def geometry_template(ses, idx_source, idx_target):
     template is symmetric and V1-PM and PM-V1 give identical results. They only differ once the template
     includes non-co-tuned pairs (per delta ori) or uses graded orientation estimates."""
     cd      = ses.celldata
-    az      = cd['rf_az_' + rf_type].to_numpy()
-    el      = cd['rf_el_' + rf_type].to_numpy()
+    az      = cd['rf_az_' + params['rf_type']].to_numpy()
+    el      = cd['rf_el_' + params['rf_type']].to_numpy()
     ori     = cd['pref_ori'].to_numpy() % 180
     d_az    = az[idx_target][None, :] - az[idx_source][:, None]
     d_el    = el[idx_target][None, :] - el[idx_source][:, None]
@@ -71,7 +67,7 @@ def geometry_template(ses, idx_source, idx_target):
     angle   = np.rad2deg(np.arctan2(np.abs(y_ort), np.abs(x_col)))  # 0 = collinear axis, 90 = perpendicular
     dori    = np.abs((ori[idx_target][None, :] - ori[idx_source][:, None] + 90) % 180 - 90)
 
-    surround = (dist > centerthr) & (dist < surroundmax) & (dori < dori_cotuned)
+    surround = (dist > params['centerthr']) & (dist < surroundmax) & (dori < dori_cotuned)
     G = np.zeros(dist.shape)
     G[surround & (angle < angle_halfwidth)]         = 1
     G[surround & (angle > 90 - angle_halfwidth)]    = -1

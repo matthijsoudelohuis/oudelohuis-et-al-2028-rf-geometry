@@ -15,7 +15,6 @@ from rfgeometry.utils.tuning import compute_tuning_wrapper, ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer2
 from rfgeometry.utils.params import params
 
-areas           = params['areas']
 
 example_sessions = {'GR': 'LPE10919_2023_11_06',
                     'GN': 'LPE11998_2024_05_02',
@@ -39,7 +38,7 @@ def normalize_meanF(values, ses):
 
 def load_trial_sessions(protocol, calciumversion, only_session_id=None):
     """Select, load and preprocess trial-based (GR/GN) sessions."""
-    sessions, nSessions = filter_sessions(protocols=protocol, filter_areas=areas, session_rf=True,
+    sessions, nSessions = filter_sessions(protocols=protocol, filter_areas=params['areas'], session_rf=True,
                                           only_session_id=only_session_id)
     sessions, nSessions = exclude_sessions(sessions, params['exclude_sessions_drift'])
     for ses in tqdm(sessions, desc='Loading %s sessions' % protocol):
@@ -68,7 +67,7 @@ def load_tuning_session(session_id, calciumversion):
     otherwise GN (pref_ori from only 3 center orientations, 60 deg apart; no OSI/gOSI/DSI). Returns
     (session, protocol), or (None, None) if neither exists."""
     for protocol in ['GR', 'GN']:
-        tsessions, nt = filter_sessions(protocols=protocol, filter_areas=areas, only_session_id=[session_id])
+        tsessions, nt = filter_sessions(protocols=protocol, filter_areas=params['areas'], only_session_id=[session_id])
         if nt > 0:
             tsessions[0].load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
                                       calciumversion=calciumversion)
@@ -81,7 +80,7 @@ def load_SP_sessions(calciumversion, only_session_id=None):
     """Select and load spontaneous sessions, keeping only those with a GR or GN session on the same day
     (needed for orientation tuning; GR preferred, see load_tuning_session). The tuning protocol is stored in
     sessiondata['tuning_protocol']. Full traces are kept (float32), behavior is put on the imaging timebase."""
-    sessions, nSessions = filter_sessions(protocols='SP', filter_areas=areas, session_rf=True,
+    sessions, nSessions = filter_sessions(protocols='SP', filter_areas=params['areas'], session_rf=True,
                                           only_session_id=only_session_id)
     sessions, nSessions = exclude_sessions(sessions, params['exclude_sessions_drift'])
 

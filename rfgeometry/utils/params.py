@@ -40,7 +40,9 @@ params = dict(
     noise_thr       = 20,       # max celldata['noise_level'] of included neurons (was also 'maxnoiselevel')
 
     # ---- Delta RF geometry ----
-    centerthr       = 20,       # deg, radius of the 'center' (matched RF) region for RAI and CSI
+    centerthr       = 20,       # deg, radius of the 'center' (matched RF) region for RAI and the circle in 2D map plots
+    geom_center     = (0, 15),  # deg, delta RF range of the 'center' of the spatial geometry (angular center bins)
+    geom_surround   = (20, 50), # deg, delta RF range of the 'surround' of the spatial geometry (angular surround bins, CSI)
     deltarf_near    = (0, 15),  # deg, matched-RF pairs: 0 <= delta RF <= 15 (near end of delta RF decay)
     deltarf_far     = (30, 50), # deg, distant-RF pairs: 30 <= delta RF <= 50 (far plateau of delta RF decay)
     deltarf_max     = 75,       # deg, max delta RF included in binned analyses (extend for PM, see analysis plan)
@@ -53,7 +55,8 @@ params = dict(
                                 # <1 = tuning_var threshold, 0 = no filter
 
     # ---- Correlations ----
-    corr_type       = 'noise_corr', # 'noise_corr' (trial-based GR/GN), 'trace_corr' (SP), 'noise_cov', ...
+    corr_type       = 'noise_corr', # correlation measure for the trial-based protocols (GR, GN)
+    corr_type_SP    = 'trace_corr', # correlation measure for spontaneous activity (SP, not trial-based)
     corr_thr        = 0.01,     # percentile threshold (fraction) defining significant positive/negative correlations
     nbootstrap      = 500,      # bootstraps for confidence intervals on fit parameters
 

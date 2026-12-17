@@ -159,7 +159,6 @@ layerpairs          = ' '
 projpairs           = ['unl-unl','unl-lab','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
-corr_type           = params['corr_type']
 # corr_type           = 'trace_corr'
 # corr_thr            = 0.025 #thr in percentile of total corr for significant pos or neg
 
@@ -167,7 +166,7 @@ corr_type           = params['corr_type']
 bin_angle_cent_mean,bin_angle_cent_count,bin_angle_surr_mean,
 bin_angle_surr_count,bincenters_angle] = bin_corr_deltaxy(ses,onlysameplane=False,
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=corr_type,binresolution=10,noise_thr=20)
+                        method='mean',filtersign=None,corr_type=params['corr_type'],binresolution=10,noise_thr=20)
 
 #%% Plot:
 binidx = bincenters_dist>10
@@ -191,8 +190,8 @@ for iap,areapair in enumerate(['V1','PM']):
     ax.set_ylim([0.0,0.023])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# fig.savefig(os.path.join(savedir,'MeanCorr','DistXY_MeanCorr_WithinArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
-my_savefig(fig,os.path.join(savedir,'MeanCorr'),'DistXY_MeanCorr_WithinArea_%s_PCA1_%s' % (corr_type, '_'.join(protocols)))
+# fig.savefig(os.path.join(savedir,'MeanCorr','DistXY_MeanCorr_WithinArea_%s_%s' % (params['corr_type'],'_'.join(protocols)) + '.png'), format = 'png')
+my_savefig(fig,os.path.join(savedir,'MeanCorr'),'DistXY_MeanCorr_WithinArea_%s_PCA1_%s' % (params['corr_type'], '_'.join(protocols)))
 
 
 
@@ -204,7 +203,7 @@ my_savefig(fig,os.path.join(savedir,'MeanCorr'),'DistXY_MeanCorr_WithinArea_%s_P
 # ##################### Noise correlations within and across areas: ########################################
 # ##########################################################################################################
 
-dfses = mean_corr_areas_labeling([sessions[0]],corr_type='trace_corr',absolute=True,minNcells=100)[0]
+dfses = mean_corr_areas_labeling([sessions[0]],corr_type=params['corr_type'],absolute=True,minNcells=100)[0]
 clrs_area_labelpairs = get_clr_area_labelpairs(list(dfses.columns))
 
 #%% Compute the variance across trials for each cell:
@@ -219,15 +218,14 @@ clrs_area_labelpairs = get_clr_area_labelpairs(list(dfses.columns))
 protocols           = ['GR','GN']
 # protocols           = ['IM']
 # corr_type           = 'trace_corr'
-corr_type           = params['corr_type']
 projpairs           = ['unl-unl','unl-lab','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
 ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
 
-bincenters,_,meancorrV1,varcorrV1,fraccorrV1 = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorrV1,varcorrV1,fraccorrV1 = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
                                                     areapairs=['V1-V1'],layerpairs=' ',minNcells=10)
-bincenters,_,meancorrPM,varcorrPM,fraccorrPM = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorrPM,varcorrPM,fraccorrPM = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
                                                     areapairs=['PM-PM'],layerpairs=' ',minNcells=10)
 
 #%% Plot within area mean pairwise correlations:
@@ -274,23 +272,22 @@ for iarea,area in enumerate(['V1','PM']):
     ax.set_title('%s' % (area))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_WithinArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_WithinArea_%s_%s' % (params['corr_type'],'_'.join(protocols)) + '.png'), format = 'png')
 
 #%% Plot distribution of pairwise correlations across sessions conditioned on area pairs:
 protocols           = ['GR','GN']
 # protocols           = ['IM']
 # corr_type           = 'trace_corr'
-corr_type           = params['corr_type']
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 clrs_projpairs      = get_clr_labelpairs(projpairs)
 
 ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
 
-bincenters,_,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
                                                     areapairs=['V1-PM'],layerpairs=' ',minNcells=10)
 
 #%% 
-dfses = mean_corr_areas_labeling([sessions[0]],corr_type='trace_corr',absolute=True,minNcells=1000)[0]
+dfses = mean_corr_areas_labeling([sessions[0]],corr_type=params['corr_type'],absolute=True,minNcells=1000)[0]
 
 statpairs = [('V1unl-PMunl','V1lab-PMunl'),
          ('V1unl-PMunl','V1unl-PMlab'),
@@ -321,10 +318,10 @@ if df.any(axis=None):
     ax.set_ylim([my_floor(df.min(axis=None)*0.95,3),my_ceil(df.max(axis=None)*1.4,2)])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_InterArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'MeanCorr','MeanCorr_InterArea_%s_%s' % (params['corr_type'],'_'.join(protocols)) + '.png'), format = 'png')
 
 #%% 
-dfses = mean_corr_areas_labeling([sessions[0]],corr_type='trace_corr',absolute=True,minNcells=1000)[0]
+dfses = mean_corr_areas_labeling([sessions[0]],corr_type=params['corr_type'],absolute=True,minNcells=1000)[0]
 
 statpairs = [('V1unl-PMunl','V1lab-PMunl'),
          ('V1unl-PMunl','V1unl-PMlab'),
@@ -357,31 +354,30 @@ for isign,sign in enumerate(['pos','neg']):
     ax.set_title('%s' % (sign))
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_PosNeg_InterArea_%s_%s' % (corr_type,'_'.join(protocols)) + '.png'), format = 'png')
+# fig.savefig(os.path.join(savedir,'MeanCorr','FracCorr_PosNeg_InterArea_%s_%s' % (params['corr_type'],'_'.join(protocols)) + '.png'), format = 'png')
 
 #%%  Find session with largest effect:
 # areapairs           = ['V1-PM']
 # corr_type           = 'noise_corr'
 # ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
-# bincenters,histcorr,meancorr,varcorr = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,noise_thr=20,
+# bincenters,histcorr,meancorr,varcorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
                                                     # areapairs=['V1-PM'],layerpairs=' ',minNcells=10)
 
 sesidx = np.argmax(np.nanvar(meancorr[:,0,0,:],axis=-1))
 sesidx = np.nanargmax(meancorr[:,0,0,3]-meancorr[:,0,0,0])
-print('Session with largest difference in mean %s by labeling across areas is:\n%s' % (corr_type,ses[sesidx].sessiondata['session_id'][0]))
+print('Session with largest difference in mean %s by labeling across areas is:\n%s' % (params['corr_type'],ses[sesidx].sessiondata['session_id'][0]))
 
 sesidx = np.argmax(np.nanvar(varcorr[:,0,0,:],axis=-1))
 # sesidx = np.nanargmax(meancorr[:,0,0,3]-meancorr[:,0,0,0])
 
-print('Session with largest difference in %s variance by labeling across areas is:\n%s' % (corr_type,ses[sesidx].sessiondata['session_id'][0]))
+print('Session with largest difference in %s variance by labeling across areas is:\n%s' % (params['corr_type'],ses[sesidx].sessiondata['session_id'][0]))
 
 
 #%% Show correlation matrix for this session.
 # sort by area and labeling identity:
 # sesidx = 8
 ses = sessions[sesidx]
-corr_type = 'trace_corr'  # local override of params['corr_type']
-data = getattr(ses,corr_type)
+data = getattr(ses,params['corr_type'])
 arealabels = ['V1unl','V1lab','PMunl','PMlab']
 
 # sort rows and columns by area and label:
@@ -408,7 +404,7 @@ ax.set_xticks([]); ax.set_yticks([])
 cb = fig.colorbar(pcm, ax=ax,shrink=0.3)
 cb.set_label('Correlation',loc='center')
 cb.set_ticks([cb.vmin,0,cb.vmax])
-my_savefig(fig,os.path.join(savedir,'CorrMat'),'CorrMat_%s_%s' % (corr_type, sessions[sesidx].sessiondata['session_id'][0]))
+my_savefig(fig,os.path.join(savedir,'CorrMat'),'CorrMat_%s_%s' % (params['corr_type'], sessions[sesidx].sessiondata['session_id'][0]))
 
 
 #%% Plot distribution of pairwise correlations across sessions conditioned on area pairs:
@@ -425,8 +421,8 @@ plt.rcParams['axes.spines.top']     = True
 projpairs           = ['unl-unl','unl-lab','lab-unl','lab-lab']
 clrs_projpairs = get_clr_labelpairs(projpairs)
 zscoreflag = False
-# for corr_type in ['trace_corr','sig_corr','noise_corr']:
-# for corr_type in ['sig_corr']:
+# for params['corr_type'] in ['trace_corr','sig_corr','noise_corr']:
+# for params['corr_type'] in ['sig_corr']:
 for corr_type in ['noise_corr']:
 # for corr_type in ['trace_corr']:
     for areapair in areapairs:

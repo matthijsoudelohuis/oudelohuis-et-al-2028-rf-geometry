@@ -30,11 +30,10 @@ sessions,nSessions   = filter_sessions(protocols = ['GR'],only_session_id=sessio
 
 #%%  Load data properly:      
 # calciumversion = 'deconv'
-calciumversion = params['calciumversion']
 for ises in range(nSessions):
     # sessions[ises].load_data(load_behaviordata=False, load_calciumdata=True,calciumversion='dF')
     sessions[ises].load_respmat(load_behaviordata=True, load_calciumdata=True,load_videodata=True,
-                                calciumversion=calciumversion,keepraw=False)
+                                calciumversion=params['calciumversion'],keepraw=False)
 
 #%%
 sessions = ori_remapping(sessions)
@@ -118,16 +117,10 @@ centerori           = 0
 deltaori            = 0
 rotate_prefori      = params['rotate_prefori']
 
-rf_type             = 'F'  # local override of params['rf_type']
-rf_type             = params['rf_type']
-corr_type           = params['corr_type']
 # corr_type           = 'noise_cov'
 
 noise_thr           = 100  # local override of params['noise_thr']
-r2_thr              = params['r2_thr']
 binresolution       = 5  # local override of params['binresolution']
-tuned_thr           = params['tuned_thr']
-min_dist            = params['min_dist']
 binlim              = 60
 
 #Binning parameters 2D:
@@ -136,10 +129,10 @@ bincenters_2d   = binedges_2d[:-1]+binresolution/2
 nBins           = len(bincenters_2d)
 
 celldata        = copy.deepcopy(sessions[ises].celldata)
-corrdata        = getattr(sessions[ises],corr_type).copy()
+corrdata        = getattr(sessions[ises],params['corr_type']).copy()
 
-el              = celldata['rf_el_' + rf_type].to_numpy()
-az              = celldata['rf_az_' + rf_type].to_numpy()
+el              = celldata['rf_el_' + params['rf_type']].to_numpy()
+az              = celldata['rf_az_' + params['rf_type']].to_numpy()
 
 delta_el        = el[:,None] - el[None,:]
 delta_az        = az[:,None] - az[None,:]
@@ -176,18 +169,18 @@ if rotate_prefori:
 
 # plt.scatter(angle_rf_b[celldata['pref_ori']==90,:].flatten(),angle_rf[celldata['pref_ori']==90,:].flatten())
 
-rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
+rffilter        = np.meshgrid(celldata['rf_r2_' + params['rf_type']]> params['r2_thr'],celldata['rf_r2_'  + params['rf_type']] > params['r2_thr'])
 rffilter        = np.logical_and(rffilter[0],rffilter[1])
 
 signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
 signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
-if tuned_thr:
-    if tuned_thr<1:
-        tuningfilter    = np.meshgrid(celldata['tuning_var']>tuned_thr,celldata['tuning_var']>tuned_thr)
-    elif tuned_thr>1:
-        tuningfilter    = np.meshgrid(celldata['gOSI']>np.percentile(celldata['gOSI'],100-tuned_thr),
-                                        celldata['gOSI']>np.percentile(celldata['gOSI'],100-tuned_thr))
+if params['tuned_thr']:
+    if params['tuned_thr']<1:
+        tuningfilter    = np.meshgrid(celldata['tuning_var']>params['tuned_thr'],celldata['tuning_var']>params['tuned_thr'])
+    elif params['tuned_thr']>1:
+        tuningfilter    = np.meshgrid(celldata['gOSI']>np.percentile(celldata['gOSI'],100-params['tuned_thr']),
+                                        celldata['gOSI']>np.percentile(celldata['gOSI'],100-params['tuned_thr']))
     tuningfilter    = np.logical_and(tuningfilter[0],tuningfilter[1])
 else: 
     tuningfilter    = np.ones(np.shape(rffilter))
@@ -196,7 +189,7 @@ centerorifilter = np.tile(celldata['pref_ori']== centerori,(len(celldata),1)).T
 
 nanfilter       = np.all((~np.isnan(corrdata),~np.isnan(delta_rf)),axis=0)
 
-proxfilter      = ~(sessions[ises].distmat_xy<min_dist)
+proxfilter      = ~(sessions[ises].distmat_xy<params['min_dist'])
 
 if deltaori is not None:
     if isinstance(deltaori,(float,int)):
@@ -252,7 +245,7 @@ ax.pcolor(delta_az,delta_el,bin_2d,vmin=np.nanpercentile(bin_2d,5),
           vmax=np.nanpercentile(bin_2d,95),cmap='magma')
 ax.set_facecolor('grey')
 
-filename = '%s_%ddeg_%s_rotated%d_%s' % (areapair,centerori,corr_type,rotate_prefori,
+filename = '%s_%ddeg_%s_rotated%d_%s' % (areapair,centerori,params['corr_type'],rotate_prefori,
                                          sessions[ises].session_id)
 my_savefig(fig,savedir,filename,formats=['png'])
 
@@ -342,19 +335,18 @@ plt.tight_layout()
 
 #%% 
 # rf_type             = 'Fsmooth'
-rf_type             = 'F'  # local override of params['rf_type']
 areapairs            = ['V1-V1','PM-PM','V1-PM']
 histedges           = np.arange(-100,100,10)
 data_out            = np.empty((len(sessions),len(histedges)-1,2,len(areapairs)))
 
 for ises in range(len(sessions)):
     for iap,areapair in enumerate(areapairs):
-        source_el       = sessions[ises].celldata['rf_el_' + rf_type].to_numpy()
-        target_el       = sessions[ises].celldata['rf_el_' + rf_type].to_numpy()
+        source_el       = sessions[ises].celldata['rf_el_' + params['rf_type']].to_numpy()
+        target_el       = sessions[ises].celldata['rf_el_' + params['rf_type']].to_numpy()
         delta_el        = source_el[:,None] - target_el[None,:]
 
-        source_az       = sessions[ises].celldata['rf_az_' + rf_type].to_numpy()
-        target_az       = sessions[ises].celldata['rf_az_' + rf_type].to_numpy()
+        source_az       = sessions[ises].celldata['rf_az_' + params['rf_type']].to_numpy()
+        target_az       = sessions[ises].celldata['rf_az_' + params['rf_type']].to_numpy()
         delta_az        = source_az[:,None] - target_az[None,:]
 
         areafilter      = filter_2d_areapair(sessions[ises],areapair)

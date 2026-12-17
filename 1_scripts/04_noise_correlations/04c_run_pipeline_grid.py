@@ -42,13 +42,8 @@ calciumversions = ['dF', 'deconv']
 only_session_id = None          # e.g. ['LPE10919_2023_11_06'] to run a single session
 overwrite       = False         # recompute sessions that already have a result file
 
-min_trials      = params['noise_min_trials']
-binwidth        = params['trace_corr_binwidth']
-min_dist        = params['min_dist']            # um, pairs closer than this are excluded (within area)
-depth_split     = params['layer_splitdepth']    # um, superficial < depth_split <= deep
-noise_thr       = params['noise_thr']
 
-dist_edges      = np.arange(min_dist, 500 + 1e-9, 5)    # um, within-area anatomical distance (xyz)
+dist_edges      = np.arange(params['min_dist'], 500 + 1e-9, 5)    # um, within-area anatomical distance (xyz)
 drf_edges       = np.arange(0, 75 + 1e-9, 2.5)          # deg, delta RF
 cotuned_max     = 22.5      # deg delta pref ori: co-tuned
 orthotuned_min  = 75        # deg delta pref ori: ortho-tuned
@@ -114,7 +109,7 @@ def trial_matrices(ses, protocol, iu):
     with np.errstate(invalid='ignore', divide='ignore'):
         for c in np.unique(cond):
             idx = np.where(cond == c)[0]
-            if len(idx) < min_trials:
+            if len(idx) < params['noise_min_trials']:
                 continue
             R = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
             R_pool.append(R)
@@ -143,7 +138,7 @@ def stored_trace_matrices(ses, protocol, calciumversion, iu):
 
 def sp_matrices(ses, iu):
     """Trace corr/cov of binned SP traces, with and without the first FA mode per area."""
-    nfr     = int(np.round(ses.sessiondata['fs'][0] * binwidth))
+    nfr     = int(np.round(ses.sessiondata['fs'][0] * params['trace_corr_binwidth']))
     data    = np.asarray(ses.calciumdata, dtype=float).T            # neurons x time
     nbins   = data.shape[1] // nfr
     B       = data[:, :nbins * nfr].reshape(data.shape[0], nbins, nfr).mean(axis=2)
@@ -169,7 +164,7 @@ def pair_geometry(ses, iu):
     dpref   = np.abs(np.mod(pref[i] - pref[j] + 90, 180) - 90)
 
     v1      = (cd['roi_name'] == 'V1').to_numpy()
-    sup     = (cd['depth'].to_numpy(dtype=float) < depth_split)
+    sup     = (cd['depth'].to_numpy(dtype=float) < params['layer_splitdepth'])
     plane   = cd['plane_idx'].to_numpy()
     areapair    = np.where(v1[i] & v1[j], 0, np.where(~v1[i] & ~v1[j], 1, 2))
     planepair   = (plane[i] != plane[j]).astype(int)
@@ -181,7 +176,7 @@ def pair_geometry(ses, iu):
 
 def neuron_filter(cd, name, rf):
     if name == 'none':          return np.ones(len(cd), bool)
-    if name == 'noise':         return (cd['noise_level'] < noise_thr).to_numpy()
+    if name == 'noise':         return (cd['noise_level'] < params['noise_thr']).to_numpy()
     if name.startswith('r2_'):  return (cd['rf_r2_' + rf] > float(name[3:])).to_numpy()
     if name == 'tuning_var':    return (cd['tuning_var'] > tuning_var_thr).to_numpy()
     if name == 'OSI':
@@ -212,7 +207,7 @@ def bin_session(ses, vecs, variants, iu):
     dbin    = np.floor((g['dist'] - dist_edges[0]) / np.diff(dist_edges[:2])).astype(np.int64)
     d_ok    = g['within'] & (g['dist'] >= dist_edges[0]) & (g['dist'] < dist_edges[-1])
     dkey    = g['group'] * nbd + np.where(d_ok, dbin, 0)
-    far_ok  = ~g['within'] | (g['dist'] >= min_dist)            # within area: exclude too-close pairs
+    far_ok  = ~g['within'] | (g['dist'] >= params['min_dist'])            # within area: exclude too-close pairs
 
     dist    = np.zeros((3, len(variants), len(FILTERS), len(RF_TYPES), nG * nbd))
     drf     = np.zeros((3, len(variants), len(FILTERS), len(RF_TYPES), nG * nT * nbr))
