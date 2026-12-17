@@ -28,8 +28,6 @@ from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize
 RUNDIR      = pipeline_dir('04c_run_pipeline_grid', 'store', create=False)
 savedir     = pipeline_dir('05b_NC_FA_deltaRF', 'out')
 
-calciumversion = params['calciumversion']
-rf_type     = params['rf_type']
 rf_filter   = 'r2_%s' % params['r2_thr']         # neuron filter as named in 04c
 # stimulus sets: GR and GN are both gratings and pooled (each session counts once)
 STIMSETS    = {'Grating Stimuli': ['GR', 'GN'], 'Spontaneous': ['SP']}
@@ -40,10 +38,8 @@ LABELS      = {'Grating Stimuli': {'raw': 'noise corr', 'FA': 'noise corr - FA m
 areapairs   = ['V1-V1', 'PM-PM']
 AREALABELS  = {'V1-V1': 'V1', 'PM-PM': 'PM'}       # within-area pairs, labelled by area
 clrs_areapairs = get_clr_area_pairs(areapairs)
-rebin       = 2                                 # 2.5 deg bins of 04c -> 5 deg bins
-near, far   = (0, 10), (35, 50)                 # deg, as in 04d (effect E2)
-xmax        = 50                                # deg, plotted and fitted range (as 04d E2)
-min_counts  = params['min_counts']
+rebin       = 1                                 # 2.5 deg bins of 04c -> 5 deg bins
+xmax        = 50                                # deg, plotted and fitted range (= upper bound of params['deltarf_far'])
 
 xlabel      = '$\\Delta$RF (deg)'
 xunit       = 'deg'
@@ -57,20 +53,20 @@ min_fitbins = 4                                 # min number of bins with data t
 #%% Load binned sums per session: mean correlation per delta RF bin, per area pair and variant
 def load_curves(protocol):
     """Returns delta RF bin centers and a dict (areapair, 'raw'/'FA') -> sessions x bins mean correlation,
-    plus near and far means per session."""
-    files   = sorted(glob(os.path.join(RUNDIR, '%s_%s' % (protocol, calciumversion), '*.npz')))
-    assert len(files), 'no 04c results for %s %s: run 04c_run_pipeline_grid.py' % (protocol, calciumversion)
+    plus matched-RF (params['deltarf_near']) and distant-RF (params['deltarf_far']) means per session."""
+    files   = sorted(glob(os.path.join(RUNDIR, '%s_%s' % (protocol, params['calciumversion']), '*.npz')))
+    assert len(files), 'no 04c results for %s %s: run 04c_run_pipeline_grid.py' % (protocol, params['calciumversion'])
     curves, native, nearfar = {}, {}, []
     for f in files:
         r       = np.load(f)
         V, G    = list(r['variants']), list(r['groups'])
         ifl     = list(r['filters']).index(rf_filter)
-        ir      = list(r['rf_types']).index(rf_type)
+        ir      = list(r['rf_types']).index(params['rf_type'])
         edges   = r['drf_edges']
         nb      = ((len(edges) - 1) // rebin) * rebin
         c       = edges[:nb + 1:rebin][:-1] + np.diff(edges[:2]) * rebin / 2
         ec      = (edges[:-1] + edges[1:]) / 2
-        sel     = lambda lohi: (ec >= lohi[0]) & (ec < lohi[1])
+        sel     = lambda lohi: (ec >= lohi[0]) & (ec <= lohi[1])     # bounds inclusive (params)
         for ap in areapairs:
             gsel = [k for k, g in enumerate(G) if g.startswith(ap + '|')]
             for vk, v in zip(['raw', 'FA'], VARIANTS[protocol]):
@@ -78,15 +74,15 @@ def load_curves(protocol):
                 A   = r['drf'][:, V.index(v), ifl, ir][:, gsel].sum(axis=(1, 2))
                 Ab  = A[:, :nb].reshape(3, -1, rebin).sum(-1)
                 with np.errstate(invalid='ignore', divide='ignore'):
-                    m = np.where(Ab[2] >= min_counts, Ab[0] / Ab[2], np.nan)
+                    m = np.where(Ab[2] >= params['min_counts'], Ab[0] / Ab[2], np.nan)
                 curves.setdefault((ap, vk), []).append(m)
                 with np.errstate(invalid='ignore', divide='ignore'):
                     native.setdefault((ap, vk), []).append((A[0] / A[2], A[2]))   # native bins: mean, n pairs
                 with np.errstate(invalid='ignore', divide='ignore'):
                     nearfar.append(dict(session_id='%s_%s' % (protocol, os.path.basename(f)[:-4]), areapair=ap,
                                         variant=vk,
-                                        near=A[0, sel(near)].sum() / A[2, sel(near)].sum(),
-                                        far=A[0, sel(far)].sum() / A[2, sel(far)].sum()))
+                                        near=A[0, sel(params['deltarf_near'])].sum() / A[2, sel(params['deltarf_near'])].sum(),
+                                        far=A[0, sel(params['deltarf_far'])].sum() / A[2, sel(params['deltarf_far'])].sum()))
     native = {k: (np.array([m for m, _ in v]), np.array([n for _, n in v])) for k, v in native.items()}
     return c, {k: np.array(v) for k, v in curves.items()}, pd.DataFrame(nearfar), (ec, native)
 
@@ -114,7 +110,7 @@ def fit_decay(x, y, n):
     the fit fails, tau ends on a bound, there is no decay (a ~ 0), or tau is undetermined (relSE > tau_relse_thr).
     High-tau outliers have a good R2 but a nearly linear decline over the fitted range, so tau trades off against a
     and is not determined; R2 does not flag them, the SE of tau does."""
-    ok = np.isfinite(y) & (n >= min_counts)
+    ok = np.isfinite(y) & (n >= params['min_counts'])
     if ok.sum() < min_fitbins:
         return np.full(4, np.nan)
     x, y, n = x[ok], y[ok], n[ok]
@@ -167,14 +163,14 @@ for i_s, s in enumerate(STIMSETS):
     ax.legend(frameon=False, fontsize=5)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'NC_vs_NC_FA_deltaRF_%s_%s' % (rf_type, calciumversion))
+my_savefig(fig, savedir, 'NC_vs_NC_FA_deltaRF_%s_%s' % (params['rf_type'], params['calciumversion']))
 
-#%% Correlation relative to the far plateau, per area (raw correlations only, no FA removal)
+#%% Correlation relative to the distant-RF plateau (params['deltarf_far']), per area (raw correlations only, no FA removal)
 fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1))
 for i_s, s in enumerate(STIMSETS):
     c, curves = data[s][:2]
     ax = axes[i_s]
-    farsel = (c >= far[0]) & (c < far[1])
+    farsel = (c >= params['deltarf_far'][0]) & (c <= params['deltarf_far'][1])
     for iap, ap in enumerate(areapairs):
         Y = curves[(ap, 'raw')]
         Y = Y - np.nanmean(Y[:, farsel], axis=1, keepdims=True)
@@ -184,11 +180,11 @@ for i_s, s in enumerate(STIMSETS):
     ax.set_title(s)
     ax.set_xlabel(xlabel)
     ax.set_xlim([0, xmax])
-    ax.set_ylabel('Correlation - far (%d-%d %s)' % (far + (xunit,)))
+    ax.set_ylabel('Correlation - distant RF (%g-%g %s)' % (params['deltarf_far'] + (xunit,)))
     ax.legend(frameon=False, fontsize=5)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_relfar_deltaRF_V1_PM_%s_%s' % (rf_type, calciumversion))
+my_savefig(fig, savedir, 'Corr_relfar_deltaRF_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
 
 #%% Figure: decay constant per session (raw correlations), V1 vs PM paired over sessions, median +- MAD
 fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1), sharey=True)
@@ -225,9 +221,9 @@ axes[0].set_ylim(bottom=0, top=tau_ymax)   # after all panels are drawn (shared 
 axes[0].set_ylabel('Decay constant $\\tau$ (%s)' % xunit)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Tau_deltaRF_V1_PM_%s_%s' % (rf_type, calciumversion))
+my_savefig(fig, savedir, 'Tau_deltaRF_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
 tau_df = pd.DataFrame(rows)
-tau_df.to_csv(os.path.join(savedir, 'Tau_deltaRF_V1_PM_%s_%s.csv' % (rf_type, calciumversion)), index=False)
+tau_df.to_csv(os.path.join(savedir, 'Tau_deltaRF_V1_PM_%s_%s.csv' % (params['rf_type'], params['calciumversion'])), index=False)
 print('Decay constant tau (%s), median +- MAD (mean +- SEM) over sessions with a valid fit; V1 vs PM Wilcoxon signed-rank:'
       % xunit.replace('$\\mu$', 'u'))
 for _, rw in tau_df.iterrows():
@@ -235,10 +231,10 @@ for _, rw in tau_df.iterrows():
           % (rw.stimset, rw.area, rw.tau_median, rw.tau_mad, rw.tau_mean, rw.tau_sem, rw.n_fit, rw.n_ses,
              format_pval(rw.p_V1_vs_PM), rw.n_paired))
 
-#%% Statistics: near, far and decay amplitude (near - far) of both variants, paired over sessions
+#%% Statistics: matched RF, distant RF and decay amplitude (matched - distant) of both variants, paired over sessions
 rows = []
-print('Mean correlation near (%d-%d deg) and far (%d-%d deg), mean +- SEM over sessions (%s, RF %s, %s):'
-      % (near + far + (calciumversion, rf_type, rf_filter)))
+print('Mean correlation matched RF (%g-%g deg) and distant RF (%g-%g deg), mean +- SEM over sessions (%s, RF %s, %s):'
+      % (params['deltarf_near'] + params['deltarf_far'] + (params['calciumversion'], params['rf_type'], rf_filter)))
 for s in STIMSETS:
     nf = data[s][2]
     for ap in areapairs:
@@ -247,7 +243,7 @@ for s in STIMSETS:
         amp_fa  = w[('near', 'FA')] - w[('far', 'FA')]
         p_amp   = wilcoxon(amp_raw, amp_fa)[1] if len(w) > 1 else np.nan
         for vk, amp in [('raw', amp_raw), ('FA', amp_fa)]:
-            print('  %-16s %s (n=%d) %-22s near %.4f +- %.4f, far %.4f +- %.4f, near-far %.4f +- %.4f'
+            print('  %-16s %s (n=%d) %-22s matched %.4f +- %.4f, distant %.4f +- %.4f, matched-distant %.4f +- %.4f'
                   % (s, ap, len(w), LABELS[s][vk], w[('near', vk)].mean(), w[('near', vk)].sem(),
                      w[('far', vk)].mean(), w[('far', vk)].sem(), amp.mean(), amp.sem()))
         print('  %-16s %s amplitude raw vs FA %s' % (s, ap, format_pval(p_amp)))
@@ -255,6 +251,6 @@ for s in STIMSETS:
                          near_raw=w[('near', 'raw')].mean(), far_raw=w[('far', 'raw')].mean(), amp_raw=amp_raw.mean(),
                          near_fa=w[('near', 'FA')].mean(), far_fa=w[('far', 'FA')].mean(), amp_fa=amp_fa.mean(),
                          p_amp=p_amp))
-pd.DataFrame(rows).to_csv(os.path.join(savedir, 'NC_vs_NC_FA_deltaRF_nearfar_%s_%s.csv' % (rf_type, calciumversion)), index=False)
+pd.DataFrame(rows).to_csv(os.path.join(savedir, 'NC_vs_NC_FA_deltaRF_nearfar_%s_%s.csv' % (params['rf_type'], params['calciumversion'])), index=False)
 
 # %%

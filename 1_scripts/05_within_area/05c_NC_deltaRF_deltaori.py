@@ -1,0 +1,177 @@
+# -*- coding: utf-8 -*-
+"""
+Within-area correlations vs delta RF, conditioned on the difference in preferred orientation (delta ori) of the pair.
+Grating stimuli: noise correlations of the GR sessions (per direction, then averaged; 01b). Spontaneous: trace
+correlations of the SP sessions (01b). V1-V1 and PM-PM pairs separately.
+Delta ori is 0-90 deg (direction ignored) and takes the values 0, 22.5, 45, 67.5, 90 with GR tuning (16 directions).
+GN sessions, and SP sessions whose tuning comes from a GN session, are left out: GN has 3 orientations only, so
+delta ori is 0 or 60 deg.
+Neuron filters: RF fit r2 > params['r2_thr'] on params['rf_type'], tuned (gOSI above its (100 - params['tuned_thr'])th
+percentile within the session, params['tuned_thr']); pairs closer than params['min_dist'] are excluded.
+Per session, mean correlation per delta RF bin and delta ori; curves are mean +- SEM over sessions.
+"""
+
+#%% ###################################################
+import os
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from tqdm import tqdm
+from scipy.stats import wilcoxon
+
+from rfgeometry.loaddata.datasets import load_dataset
+from rfgeometry.loaddata.pairwise import load_pairwise
+from rfgeometry.paths import pipeline_dir
+from rfgeometry.utils.params import params
+from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
+
+savedir     = pipeline_dir('05c_NC_deltaRF_deltaori', 'out')
+
+# stimulus set -> (protocol, correlation)
+STIMSETS    = {'Grating Stimuli': ('GR', 'noise_corr'), 'Spontaneous': ('SP', 'trace_corr')}
+CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlation'}
+areas       = ['V1', 'PM']
+deltaoris   = np.arange(0, 90 + 1e-9, 22.5)     # deg
+clrs_dori   = sns.color_palette('viridis', len(deltaoris))
+drf_edges   = np.arange(0, 50 + 1e-9, 5)        # deg
+drf_centers = drf_edges[:-1] + np.diff(drf_edges) / 2
+
+#%% Per session: sum and count of the correlations per area x delta ori x delta RF bin
+def bin_session(ses, corr_field):
+    cd      = ses.celldata
+    N       = len(cd)
+    i, j    = np.triu_indices(N, k=1)
+    gosi    = cd['gOSI'].to_numpy(dtype=float)
+    tuned   = gosi > np.nanpercentile(gosi, 100 - params['tuned_thr']) if params['tuned_thr'] > 1 else np.ones(N, bool)
+    rfok    = (cd['rf_r2_' + params['rf_type']] > params['r2_thr']).to_numpy()
+    keep    = tuned & rfok
+    area    = cd['roi_name'].to_numpy()
+    corr    = getattr(ses, corr_field)[i, j]
+    drf     = ses.distmat_rf[i, j]
+    dori    = ses.delta_pref[i, j]
+    dist    = ses.distmat_xyz[i, j]
+    S       = np.zeros((len(areas), len(deltaoris), len(drf_edges) - 1))
+    C       = np.zeros_like(S)
+    for ia, a in enumerate(areas):
+        sel = keep[i] & keep[j] & (area[i] == a) & (area[j] == a) & (dist >= params['min_dist']) & np.isfinite(corr) \
+              & np.isfinite(drf) & np.isfinite(dori) & (drf < drf_edges[-1])
+        io  = np.round(dori[sel] / 22.5).astype(int)
+        ib  = np.digitize(drf[sel], drf_edges) - 1
+        key = io * (len(drf_edges) - 1) + ib
+        S[ia] = np.bincount(key, weights=corr[sel], minlength=S[ia].size).reshape(S[ia].shape)
+        C[ia] = np.bincount(key, minlength=C[ia].size).reshape(C[ia].shape)
+    return S, C, keep.sum(), N
+
+results = {}
+for s, (protocol, corr_field) in STIMSETS.items():
+    sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
+    if protocol == 'SP':        # keep SP sessions with GR tuning only (GN tuning: delta ori 0 or 60 only)
+        sessions = [ses for ses in sessions if ses.sessiondata['tuning_protocol'][0] == 'GR']
+    S, C, ids, nkeep = [], [], [], []
+    for ses in tqdm(sessions, desc='Binning %s' % s):
+        load_pairwise([ses], protocol=protocol, corr_fields=[corr_field],
+                      pair_fields=['delta_pref', 'distmat_xyz', 'distmat_rf_' + params['rf_type']])
+        Ss, Cs, nk, N = bin_session(ses, corr_field)
+        for f in [corr_field, 'delta_pref', 'distmat_xyz', 'distmat_rf_' + params['rf_type'], 'distmat_rf']:
+            delattr(ses, f)     # free memory
+        S.append(Ss), C.append(Cs), ids.append(ses.session_id), nkeep.append((nk, N))
+    S, C = np.array(S), np.array(C)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        M = np.where(C >= params['min_counts'], S / C, np.nan)            # sessions x areas x delta ori x delta RF bins
+    results[s] = dict(S=S, C=C, M=M, session_id=ids, nkeep=np.array(nkeep), corr_field=corr_field)
+    del sessions
+
+for s, r in results.items():
+    print('%s: %d sessions, %d-%d%% of neurons pass the RF + tuning filter, pairs per session (median) per delta ori:'
+          % (s, len(r['session_id']), 100 * np.min(r['nkeep'][:, 0] / r['nkeep'][:, 1]),
+             100 * np.max(r['nkeep'][:, 0] / r['nkeep'][:, 1])))
+    for ia, a in enumerate(areas):
+        print('   %s: %s' % (a, ', '.join('%g deg %d' % (d, n) for d, n in
+                                         zip(deltaoris, np.median(r['C'][:, ia].sum(-1), axis=0)))))
+
+#%% Figure: correlation vs delta RF per delta ori (rows: stimulus sets, columns: areas)
+fig, axes = plt.subplots(len(STIMSETS), len(areas), figsize=panel_figsize(len(areas), len(STIMSETS)))
+for i_s, (s, r) in enumerate(results.items()):
+    for ia, a in enumerate(areas):
+        ax = axes[i_s, ia]
+        for io, d in enumerate(deltaoris):
+            shaded_error(drf_centers, r['M'][:, ia, io], error='sem', ax=ax, color=clrs_dori[io])
+            ax.plot([], [], color=clrs_dori[io], label='%g$\\degree$' % d)
+        ax.axhline(0, color='k', lw=0.5, ls=':')
+        ax.set_xlim([0, drf_edges[-1]])
+        ax.set_title('%s, %s (n=%d)' % (s, a, len(r['session_id'])))
+        ax.set_xlabel('$\\Delta$RF (deg)')
+        ax.set_ylabel(CORRLABELS[r['corr_field']])
+    axes[i_s, -1].legend(title='$\\Delta$ori', frameon=False, fontsize=5, title_fontsize=5, loc='upper left', bbox_to_anchor=(1, 1))
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
+
+#%% Matched RF - distant RF (delta RF effect) per delta ori, mean +- SEM over sessions
+def nearfar(r):
+    """Sessions x areas x delta ori: mean correlation of matched-RF and distant-RF pairs, from the binned sums."""
+    sel     = lambda lohi: (drf_centers >= lohi[0]) & (drf_centers <= lohi[1])   # bounds inclusive (params)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        nr  = r['S'][..., sel(params['deltarf_near'])].sum(-1) / r['C'][..., sel(params['deltarf_near'])].sum(-1)
+        fr  = r['S'][..., sel(params['deltarf_far'])].sum(-1) / r['C'][..., sel(params['deltarf_far'])].sum(-1)
+    nr[r['C'][..., sel(params['deltarf_near'])].sum(-1) < params['min_counts']] = np.nan
+    fr[r['C'][..., sel(params['deltarf_far'])].sum(-1) < params['min_counts']] = np.nan
+    return nr, fr
+
+fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1))
+rows, isorows = [], []
+for i_s, (s, r) in enumerate(results.items()):
+    nr, fr  = nearfar(r)
+    amp     = nr - fr
+    ax      = axes[i_s]
+    for ia, a in enumerate(areas):
+        clr = get_clr_area_pairs(['V1-V1', 'PM-PM'])[ia]
+        shaded_error(deltaoris, amp[:, ia], error='sem', ax=ax, color=clr)
+        ax.plot([], [], color=clr, label=a)
+        for io, d in enumerate(deltaoris):
+            x   = amp[:, ia, io]
+            ok  = np.isfinite(x)
+            p   = wilcoxon(x[ok])[1] if ok.sum() > 1 else np.nan
+            rows.append(dict(stimset=s, area=a, deltaori=d, n_ses=ok.sum(),
+                             near=np.nanmean(nr[:, ia, io]), far=np.nanmean(fr[:, ia, io]),
+                             near_minus_far=np.nanmean(x), nearfar_sem=np.nanstd(x) / np.sqrt(ok.sum()), p_vs_0=p))
+        # iso- (delta ori 0) vs orthotuned (delta ori 90) pairs: matched - distant RF, paired over sessions
+        iso, ortho = amp[:, ia, 0], amp[:, ia, -1]
+        ok  = np.isfinite(iso) & np.isfinite(ortho)
+        p   = wilcoxon(iso[ok], ortho[ok])[1] if ok.sum() > 1 else np.nan
+        isorows.append(dict(stimset=s, area=a, n_paired=ok.sum(), iso=np.mean(iso[ok]), ortho=np.mean(ortho[ok]),
+                            iso_minus_ortho=np.mean(iso[ok] - ortho[ok]),
+                            sem=np.std(iso[ok] - ortho[ok]) / np.sqrt(ok.sum()), p_iso_vs_ortho=p))
+        ax.text(0.98, 0.98 - 0.08 * ia, '%s iso vs ortho: %s (n=%d)' % (a, format_pval(p), ok.sum()), color=clr,
+                transform=ax.transAxes, ha='right', va='top', fontsize=5)
+    ax.axhline(0, color='k', lw=0.5, ls=':')
+    ax.set_xticks(deltaoris)
+    ax.set_xlabel('$\\Delta$ori (deg)')
+    ax.set_ylabel('Matched - distant RF\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far']))
+    ax.set_title(s)
+    ax.legend(frameon=False, fontsize=5, loc='lower left')
+    ylo, yhi = ax.get_ylim()
+    ax.set_ylim(ylo, yhi + 0.3 * (yhi - ylo))         # headroom for the iso vs ortho statistics
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_nearfar_deltaori_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
+
+stats = pd.DataFrame(rows)
+stats.to_csv(os.path.join(savedir, 'Corr_nearfar_deltaori_V1_PM_%s_%s.csv' % (params['rf_type'], params['calciumversion'])), index=False)
+print('Matched RF (%g-%g deg) - distant RF (%g-%g deg) per delta ori, mean +- SEM over sessions (Wilcoxon vs 0):' % (params['deltarf_near'] + params['deltarf_far']))
+for _, rw in stats.iterrows():
+    print('  %-16s %s dori %4.1f: matched %.4f distant %.4f, matched-distant %.4f +- %.4f (n=%d, %s)'
+          % (rw.stimset, rw.area, rw.deltaori, rw.near, rw.far, rw.near_minus_far, rw.nearfar_sem, rw.n_ses,
+             format_pval(rw.p_vs_0)))
+
+isostats = pd.DataFrame(isorows)
+isostats.to_csv(os.path.join(savedir, 'Corr_nearfar_iso_vs_ortho_V1_PM_%s_%s.csv'
+                             % (params['rf_type'], params['calciumversion'])), index=False)
+print('Matched - distant RF, iso- (dori 0) vs orthotuned (dori 90) pairs, paired over sessions (Wilcoxon signed-rank):')
+for _, rw in isostats.iterrows():
+    print('  %-16s %s: iso %.4f, ortho %.4f, iso-ortho %.4f +- %.4f (n=%d, %s)'
+          % (rw.stimset, rw.area, rw.iso, rw.ortho, rw.iso_minus_ortho, rw['sem'], rw.n_paired,
+             format_pval(rw.p_iso_vs_ortho)))
+
+# %%

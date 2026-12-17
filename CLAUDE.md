@@ -103,7 +103,7 @@ the condition means; trace correlations/covariances use the whole session (stimu
 
 Shared choices live in `params` (import `from rfgeometry.utils.params import params`): drift-excluded sessions,
 calcium version, layer split depth, RF type and thresholds (`r2_thr`, `noise_thr`), ΔRF map
-settings (`binresolution`, `centerthr`, `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
+settings (`binresolution`, `centerthr`, `deltarf_near`/`deltarf_far` (matched vs distant RF pairs), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
 `tuned_thr`), correlation type and threshold. Scripts set their parameters from `params`
 (`rf_type = params['rf_type']`), never by repeating the literal value. A value that deliberately differs from
 the shared one (exploration, a control) stays in the script with a trailing `# local override of params['x']`
@@ -156,7 +156,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   session (`04a`), which single-cell properties drive a neuron's mean correlation (`04b`), and the pipeline grid
   of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above).
 - `05_within_area/` — V1–V1 and PM–PM pairs: noise/trace correlation with vs without the first FA mode as a function
-  of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), validation of the rotated
+  of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), correlation vs ΔRF
+  per Δori for GR and SP (`05c`), validation of the rotated
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for GR, GN, SP
   (`05e`–`05g`).
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for GR+GN

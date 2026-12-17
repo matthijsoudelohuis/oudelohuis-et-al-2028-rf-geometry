@@ -41,6 +41,8 @@ params = dict(
 
     # ---- Delta RF geometry ----
     centerthr       = 20,       # deg, radius of the 'center' (matched RF) region for RAI and CSI
+    deltarf_near    = (0, 15),  # deg, matched-RF pairs: 0 <= delta RF <= 15 (near end of delta RF decay)
+    deltarf_far     = (30, 50), # deg, distant-RF pairs: 30 <= delta RF <= 50 (far plateau of delta RF decay)
     deltarf_max     = 75,       # deg, max delta RF included in binned analyses (extend for PM, see analysis plan)
     binresolution   = 10,       # deg, bin size of the (rotated) delta RF maps and radial profiles
     min_dist        = 15,       # um, min anatomical distance of a pair (excludes overlapping ROIs / neuropil)
