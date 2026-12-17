@@ -25,12 +25,7 @@ from rfgeometry.utils.layer_lib import assign_layer2
 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
-savedir = pipeline_dir('06f_SP_geometry_across','out')
-
-colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
-cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
-cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
+savedir = pipeline_dir('06b_SP_geometry_across','out')
 
 #%% ###### Load SP sessions: ###############################
 sessions,nSessions  = filter_sessions(protocols = ['SP'])
@@ -232,7 +227,7 @@ fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist
 # (from 06b_SP_collinear lines 331-590, restricted to across pairs)
 # ##############################################################################################################
 #%% 
-savedir = pipeline_dir('06f_SP_geometry_across','out')
+savedir = pipeline_dir('06b_SP_geometry_across','out')
 
 
 #%% Loop over all delta preferred orientations and store mean correlations as well as distribution of pos and neg correlations:

@@ -168,9 +168,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, surround CSI, per Δori) for SP (`05e`),
   GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations.
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
-  (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), correlation
-  statistics per area and layer pair (`06c`), and the tuning-dependent geometry for GR (`06d`, incl. center
-  orientation, tuning threshold, temporal binning), GN, SP (`06e`, `06f`).
+  (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), and the
+  tuning-dependent geometry for SP (`06b`), GR (`06c`, incl. center orientation, tuning threshold, temporal binning)
+  and GN (`06d`).
 - `07_labeled/` — projection identity (unlabeled vs labeled, `unl-lab` etc.): correlation statistics per
   projection pair (`07a`), correlation vs distance/ΔRF per projection pair for GR+GN and SP (`07b`, `07c`), the
   geometry per projection and layer pair (feedforward/feedback motifs) for GR, GN, SP (`07d`–`07f`), and center
@@ -246,7 +246,7 @@ hard-coded drive paths.
   preferred *direction*, its motion direction lies along +y; with the current sign a target RF **ahead** of the
   source along that direction is plotted at **−y** (tested numerically for 0, 45, 90, 180, 270). Collinear vs
   orthogonal, RAI and CSI are unaffected, but every reading of direction within an axis (ahead vs behind, the
-  direction-selective V1→PM vs PM→V1 noise-correlation asymmetries, 06d) is reversed. This is crucial for the
+  direction-selective V1→PM vs PM→V1 noise-correlation asymmetries, 06c) is reversed. This is crucial for the
   interpretation: triple-check (plant a pair with a known offset and see where it lands) and fix the sign before
   interpreting or publishing any direction-specific map; then update this entry.
 - **Rotated ΔRF maps.** ΔRF vectors are rotated by the source neuron's preferred orientation so the x-axis is
@@ -255,7 +255,7 @@ hard-coded drive paths.
   `05d_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** The center vs surround effect (matched vs distant RFs) is measured in `05b`/`05c` (within area),
   `06a` (across areas) and `07b`/`07c` (projection pairs) as near (`params['deltarf_near']`) vs far
-  (`params['deltarf_far']`) per session. The geometry scripts (`05e`–`05g`, `06d`–`06f`, `07d`–`07f`) study the
+  (`params['deltarf_far']`) per session. The geometry scripts (`05e`–`05g`, `06b`–`06d`, `07d`–`07f`) study the
   surround only: CSI (collinear selectivity, `collinear_selectivity_index`) = collinear − perpendicular in the
   surround (`params['geom_surround']`, 20–50°), in correlation units (`method='diff'`, default; the normalized index
   (c − p)/(c + p), `method='index'`, depends on the overall correlation level, which differs between sessions and

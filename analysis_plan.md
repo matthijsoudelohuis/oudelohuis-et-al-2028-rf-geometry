@@ -294,7 +294,7 @@ lower correlations with matched-RF V1 neurons (and more negative correlations); 
 increased surround correlations with co-tuned neurons. The two feedback effects have opposite RAI.
 
 **Analyses.**
-1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (`06d` GR, `06e` GN, `06f` SP).
+1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (`06b` SP, `06c` GR, `06d` GN).
 2. Six populations: V1L2/3 PM-projecting / ND, PML2/3 V1-projecting / ND, PML5 V1-projecting / ND. Maps, radial
    profiles, RAI and CSI for unl-unl, unl-lab, lab-unl, lab-lab, per layer pair (`07d` GR, `07e` GN, `07f` SP).
 3. Compare the feedback profiles with the inverse Mexican hat of Fisek 2023 (center suppression, surround

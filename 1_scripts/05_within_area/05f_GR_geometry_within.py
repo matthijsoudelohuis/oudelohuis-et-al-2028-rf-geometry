@@ -17,23 +17,16 @@ import pandas as pd
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 from statsmodels.formula.api import ols
+from scipy import stats
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import load_pairwise
 from rfgeometry.loaddata.session_info import report_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-
-from scipy import stats
-
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('05f_GR_geometry_within','out')
-
-colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
-cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
-cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
 
 #%% Load the GR dataset (01a: drift sessions excluded, tuning and layers assigned) and the noise correlations and
 # pair geometry (01b). bin_corr_deltarf_ses takes the RFs from celldata and needs distmat_xy and delta_pref.
@@ -49,7 +42,7 @@ layerpairs          = ' '
 projpairs           = ' '
 
 deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
-params['tuned_thr'] = 0.05
+params['tuned_thr'] = 0.025
 # params['tuned_thr'] = 50
 binkwargs   = dict(areapairs=areapairs, layerpairs=layerpairs, projpairs=projpairs, corr_type=params['corr_type'],
                    binresolution=params['binresolution'], rotate_prefori=params['rotate_prefori'], r2_thr=params['r2_thr'],

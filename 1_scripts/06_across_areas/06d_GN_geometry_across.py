@@ -24,7 +24,7 @@ import seaborn as sns
 from tqdm import tqdm
 
 from rfgeometry.loaddata.session_info import filter_sessions
-from rfgeometry.utils.plot_lib import panel_figsize, my_savefig
+from rfgeometry.utils.plot_lib import panel_figsize, my_savefig, cm_red, cm_blue
 from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer2
@@ -32,12 +32,7 @@ from rfgeometry.utils.layer_lib import assign_layer2
 protocol = 'GN'   # the old 06e_GN_collinear set 'SP' here, loading SP sessions
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
-savedir = pipeline_dir('06e_GN_geometry_across','out',protocol)
-
-colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
-cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
-cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
+savedir = pipeline_dir('06d_GN_geometry_across','out')
 
 gaussian_sigma      = 12 #in degrees (local override of params['gaussian_sigma'])
 binresolution       = 5  # local override of params['binresolution']

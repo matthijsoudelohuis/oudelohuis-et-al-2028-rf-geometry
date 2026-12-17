@@ -23,6 +23,10 @@ pd.set_option("display.max_columns", 14)
 
 cm = 1/2.54  # centimeters in inches
 
+# Colormaps for maps of the fraction of positive (black-red-white) and negative (black-blue-white) correlations
+cm_red  = LinearSegmentedColormap.from_list('cm_red', [(0, 0, 0), (1, 0, 0), (1, 1, 1)], N=20)
+cm_blue = LinearSegmentedColormap.from_list('cm_blue', [(0, 0, 0), (0, 0, 1), (1, 1, 1)], N=20)
+
 def panel_figsize(ncols=1,nrows=1):
     """Figure size (inches) for a grid of nrows x ncols standard panels of params['panel_width'] x
     params['panel_height'] cm. Use for every new figure: plt.subplots(nrows,ncols,figsize=panel_figsize(ncols,nrows))."""

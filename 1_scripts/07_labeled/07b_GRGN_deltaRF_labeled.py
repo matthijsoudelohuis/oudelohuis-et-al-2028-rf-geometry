@@ -144,11 +144,6 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Computing noise c
 # sessions = corr_shuffle(sessions,method='random')
 
 #%%
-colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
-cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
-cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-
 centerthr           = [15,15,15,15]  # local override of params['centerthr']
 
 # 2024_11_03:

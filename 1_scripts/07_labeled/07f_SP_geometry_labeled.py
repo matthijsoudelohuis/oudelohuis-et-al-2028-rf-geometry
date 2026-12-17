@@ -26,11 +26,6 @@ from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('07f_SP_geometry_labeled','out')
 
-colors = [(0, 0, 0), (1, 0, 0), (1, 1, 1)] # first color is black, last is red
-cm_red = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-colors = [(0, 0, 0), (0, 0, 1), (1, 1, 1)] # first color is black, last is red
-cm_blue = LinearSegmentedColormap.from_list("Custom", colors, N=20)
-
 #%% ###### Load SP sessions: ###############################
 sessions,nSessions  = filter_sessions(protocols = ['SP'])
 sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)

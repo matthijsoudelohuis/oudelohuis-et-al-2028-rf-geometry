@@ -101,7 +101,7 @@ Control for W4 on gratings: rotation by stimulus orientation, per condition.
 | A1 | Are V1–PM interactions retinotopically matched? | Correlation vs ΔRF and vs **RF overlap** (PM RFs are about 2.5× larger, so overlap may predict better than ΔRF) | `06a`, `06b` |
 | A2 | Gain across areas, and whose tuning matters? | Δori effect; 2×2 split by V1 tuned/untuned × PM tuned/untuned | new, 06 |
 | A3 | Layer | V1L2/3–PML2/3 vs V1L2/3–PML5 for A1 and A2 | `06a`, `06c` |
-| A4 | Geometry | Directed maps: V1-PM (rotated by the V1 neuron) vs PM-V1 (rotated by the PM neuron); same regression as W4. Does across differ from within (perpendicular surround)? | `06d`–`06f` |
+| A4 | Geometry | Directed maps: V1-PM (rotated by the V1 neuron) vs PM-V1 (rotated by the PM neuron); same regression as W4. Does across differ from within (perpendicular surround)? | `06b`–`06d` |
 | A5 | Center vs surround sign (Fisek inverse Mexican hat) | Radial profile split into positive and negative correlations, per layer | `06a` |
 
 ### Projection identity (07): only after 06 is established
