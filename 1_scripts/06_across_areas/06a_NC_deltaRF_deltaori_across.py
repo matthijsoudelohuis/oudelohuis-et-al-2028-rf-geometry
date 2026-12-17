@@ -32,7 +32,7 @@ from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
 
-savedir     = pipeline_dir('06g_NC_deltaRF_deltaori_across', 'out')
+savedir     = pipeline_dir('06a_NC_deltaRF_deltaori_across', 'out')
 
 # stimulus set -> (protocols, correlation)
 STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], 'noise_corr'), 'Spontaneous': (['SP'], 'trace_corr')}

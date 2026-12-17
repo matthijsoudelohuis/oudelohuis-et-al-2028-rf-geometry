@@ -160,10 +160,10 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   per Δori for GR and SP (`05c`), validation of the rotated
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for GR, GN, SP
   (`05e`–`05g`).
-- `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for GR+GN
-  (`06a`, incl. layer pairs) and SP (`06b`), correlation statistics per area and layer pair (`06c`), and the
-  tuning-dependent geometry for GR (`06d`, incl. center orientation, tuning threshold, temporal binning), GN, SP
-  (`06e`, `06f`), and V1–PM correlation vs ΔRF for all pairs and per Δori, with V1 L2/3 – PM L2/3 vs L5 (`06g`).
+- `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
+  (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), correlation
+  statistics per area and layer pair (`06c`), and the tuning-dependent geometry for GR (`06d`, incl. center
+  orientation, tuning threshold, temporal binning), GN, SP (`06e`, `06f`).
 - `07_labeled/` — projection identity (unlabeled vs labeled, `unl-lab` etc.): correlation statistics per
   projection pair (`07a`), correlation vs distance/ΔRF per projection pair for GR+GN and SP (`07b`, `07c`), the
   geometry per projection and layer pair (feedforward/feedback motifs) for GR, GN, SP (`07d`–`07f`), and center
