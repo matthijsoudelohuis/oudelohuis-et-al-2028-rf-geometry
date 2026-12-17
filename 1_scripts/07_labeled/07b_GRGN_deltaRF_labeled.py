@@ -389,7 +389,7 @@ ax.set_xlim([0,45])
 ax.set_ylim([-0.05,0.15])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-my_savefig(fig,savedir,'CrossArea_Spatial_Cov_RF_%dsessions_projpairs' % (nSessions),formats=['png'])
+my_savefig(fig,savedir,'CrossArea_Spatial_Cov_RF_%dsessions_projpairs' % (nSessions))
 
 #%% 
 ilp = 0

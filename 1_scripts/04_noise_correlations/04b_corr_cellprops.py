@@ -118,7 +118,7 @@ def plot_corr_var(celldata, prop, target='noise_corr_avg'):
     axes[0].set_ylabel(target)
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
-    my_savefig(fig, savedir + '/Scatter', '%s_vs_%s' % (target, prop), formats=['png'])
+    my_savefig(fig, savedir + '/Scatter', '%s_vs_%s' % (target, prop))
     plt.close(fig)
 
 for prop in props:
@@ -147,7 +147,7 @@ def plot_corr_var_2d(sessions, prop, field='noise_corr', nbins=8):
     ax.set_ylabel(prop + ' (neuron 2)')
     fig.colorbar(im, ax=ax, shrink=0.5, label='Mean %s' % field)
     plt.tight_layout()
-    my_savefig(fig, savedir + '/Pairwise2D', '2D_%s_vs_%s' % (field, prop), formats=['png'])
+    my_savefig(fig, savedir + '/Pairwise2D', '2D_%s_vs_%s' % (field, prop))
     plt.close(fig)
 
 for prop in ['skew', 'depth', 'tuning_var', 'noise_level', 'event_rate', 'meanF', 'meanF_chan2', 'rf_r2_F']:

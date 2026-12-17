@@ -50,9 +50,9 @@ def load_celldata(session_id):
     for protocol in ['GR', 'GN', 'SP', 'IM', 'RF']:
         fn = os.path.join(get_data_folder(), protocol, animal_id, sessiondate, 'celldata.csv')
         if os.path.exists(fn):
-            return pd.read_csv(fn, usecols=['cell_id', 'roi_name'])
+            return pd.read_csv(fn, usecols=['cell_id', 'roi_name', 'xloc', 'yloc'])
     print('no celldata found for %s' % session_id)
-    return pd.DataFrame(columns=['cell_id', 'roi_name'])
+    return pd.DataFrame(columns=['cell_id', 'roi_name', 'xloc', 'yloc'])
 
 celldata    = pd.concat([load_celldata(s) for s in res['session_id'].unique()], ignore_index=True)
 res         = res.merge(celldata, on='cell_id', how='inner')
@@ -177,3 +177,29 @@ best = res[(res['map'] == 'best') & res['sig_null']]
 print(best.groupby(['variant', 'roi_name'])['best_map'].value_counts(normalize=True).round(2))
 
 # %%
+
+#%% Retinotopic maps in the imaging plane (as plot_rf_plane): RF azimuth and elevation per neuron at its location in
+# the field of view, for the RFs on disk ('existing') vs each variant/map. Neurons with an RF at the null-matched
+# threshold (sig_null; 'existing' uses the F_orig null). One figure per session: rows variant/map, columns V1/PM x az/el.
+rfvars  = [('rf_az', (-135, 135)), ('rf_el', (-16.7, 50.2))]
+for ses in res['session_id'].unique():
+    fig, axes = plt.subplots(len(vms), 2 * len(areas), figsize=panel_figsize(2 * len(areas), len(vms)))
+    for i, vm in enumerate(vms):
+        r = res[(res['session_id'] == ses) & (res['vm'] == vm) & res['sig_null']]
+        for j, area in enumerate(areas):
+            ra = r[r['roi_name'] == area]
+            for k, (var, lim) in enumerate(rfvars):
+                ax = axes[i, 2 * j + k]
+                sc = ax.scatter(ra['yloc'], ra['xloc'], c=ra[var], cmap='gist_rainbow', vmin=lim[0], vmax=lim[1],
+                                s=2, edgecolor='none')
+                ax.set_xlim([0, 512])
+                ax.set_ylim([512, 0])
+                ax.set_xticks([])
+                ax.set_yticks([])
+                ax.set_facecolor('black')
+                ax.set_title('%s %s %s (n=%d)' % (vm, area, var[3:], len(ra)), fontsize=5)
+                if i == 0:
+                    fig.colorbar(sc, ax=ax, pad=0.02, fraction=0.05)
+    fig.suptitle(ses)
+    fig.tight_layout()
+    my_savefig(fig, os.path.join(savedir, 'rf_planes'), 'rf_plane_variants_%s' % ses)

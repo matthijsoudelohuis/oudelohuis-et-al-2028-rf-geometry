@@ -238,7 +238,7 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
 ax.set_ylim([0,0.25])
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# my_savefig(fig,savedir,'RRR_R2_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
+# my_savefig(fig,savedir,'RRR_R2_MatchMismatch_RF_%dsessions' % (nSessions))
 
 #%% Plot the results: 
 fig,axes = plt.subplots(1,narealabelpairs,figsize=panel_figsize(narealabelpairs,1),sharey=True,sharex=True)
@@ -264,7 +264,7 @@ for iapl, arealabelpair in enumerate(arealabelpairs):
 axes[0].set_ylabel('Rank')
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-my_savefig(fig,savedir,'RRR_Rank_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
+my_savefig(fig,savedir,'RRR_Rank_MatchMismatch_RF_%dsessions' % (nSessions))
 
 
 #%%  Show percentage difference between match and mismatch:
@@ -283,7 +283,7 @@ ax_nticks(ax,4)
 sns.despine(fig=fig,top=True,right=True,offset=3)	
 ax.set_xticks(range(narealabelpairs))
 ax.set_xticklabels(arealabelpairs,rotation=45,ha='right')
-my_savefig(fig,savedir,'R2_Ratio_MatchMismatch_RF_%dsessions' % (nSessions),formats = ['png'])
+my_savefig(fig,savedir,'R2_Ratio_MatchMismatch_RF_%dsessions' % (nSessions))
 
 
 #%% 

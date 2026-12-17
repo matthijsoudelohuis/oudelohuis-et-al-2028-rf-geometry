@@ -105,4 +105,4 @@ bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=para
 #%% Plot radial tuning:
 fig = plot_corr_radial_tuning_projs(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,
                                              areapairs,layerpairs,projpairs,min_counts=100)
-my_savefig(fig,savedir,'RadialTuning_Areas_Projs_SP_%s' % (params['corr_type_SP']),formats = ['png'])
+my_savefig(fig,savedir,'RadialTuning_Areas_Projs_SP_%s' % (params['corr_type_SP']))

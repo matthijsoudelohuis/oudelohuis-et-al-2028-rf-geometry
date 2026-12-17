@@ -185,7 +185,7 @@ ax.set_xticks(bincenters[::2],bincenters[::2].astype(int),rotation=45)
 ax.set_ylim([0,0.05])
 ax.set_xlim([0,np.max(bincenters)])
 plt.tight_layout()
-# my_savefig(fig, savedir, 'NC_deltaOri_tuningperc_SP', formats = ['png'])
+# my_savefig(fig, savedir, 'NC_deltaOri_tuningperc_SP')
 # plt.savefig(os.path.join(savedir,'PairwiseCorrelations','NC_deltaOri_V1_tuningperc' + '.png'), format = 'png')
 
 
@@ -222,7 +222,7 @@ bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=para
 fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,
                                              areapairs,layerpairs,projpairs,min_counts=500)
 
-# my_savefig(fig,savedir,'RadialTuning_Areas_SP_%s' % (params['corr_type_SP']),formats = ['png'])
+# my_savefig(fig,savedir,'RadialTuning_Areas_SP_%s' % (params['corr_type_SP']))
 
 
 
@@ -371,7 +371,7 @@ for iap,areapair in enumerate(areapairs):
         ax.text(0.4,0.2-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
                 transform=ax.transAxes)
 
-my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (params['corr_type_SP']), formats = ['png'])
+my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (params['corr_type_SP']))
 
 #%% Show radial tuning for each delta ori:
 fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_posf_oris,deltaoris,	
@@ -386,56 +386,33 @@ centerthr           = [params['centerthr']]*4
 
 #%% Show spatial maps per delta ori for the mean correlation
 ilp = 0
-fig = plot_2D_mean_corr_dori(bin_2d_mean_oris[:,:,:,:,[ilp],:],bin_2d_count_oris[:,:,:,:,[ilp],:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap='magma')
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_mean_SP' % (params['corr_type_SP']), formats = ['png'])
+fig = plot_2D_mean_corr_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap='magma')
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_mean_SP' % (params['corr_type_SP']))
 
 #%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap=cm_red)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_posf_SP' % (params['corr_type_SP']), formats = ['png'])
+fig = plot_2D_mean_corr_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap=cm_red)
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_posf_SP' % (params['corr_type_SP']))
 
 #%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_negf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=min_counts,gaussian_sigma=params['gaussian_sigma'],cmap=cm_blue)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_negf_SP' % (params['corr_type_SP']), formats = ['png'])
+fig = plot_2D_mean_corr_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap=cm_blue)
+my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_negf_SP' % (params['corr_type_SP']))
 
 #%% Compute collinear selectivity index:
 # csi_cent_mean_oris =  collinear_selectivity_index(bin_angle_cent_mean_oris_ses,bincenters_angle)
-ilp = 0
-csi_surr_mean_oris =  collinear_selectivity_index(bin_angle_surr_mean_oris_ses[:,:,:,:,[ilp],:],
-                                                  bincenters_angle,bin_angle_surr_count_oris_ses[:,:,:,:,[ialp],:],min_counts=1000)    
+csi_surr_mean_oris =  collinear_selectivity_index(bin_angle_surr_mean_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 
 # csi_cent_posf_oris =  collinear_selectivity_index(bin_angle_cent_posf_oris_ses,bincenters_angle)
-csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,min_counts=0)   
+csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 
 # csi_cent_negf_oris =  collinear_selectivity_index(bin_angle_cent_negf_oris_ses,bincenters_angle)
-csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,min_counts=0)   
+csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 
 # Plot the CSI values as function of delta ori for the three different areapairs
 fig = plot_csi_deltaori_areas_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_%s_SP' % (params['corr_type_SP']), formats = ['png'])
-
-#%%
-ilp = 0
-rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses[:,:,:,:,[ilp],:],bincenters_dist,centerthr=20)
-rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses[:,:,:,:,[ilp],:],bincenters_dist,centerthr=20)
-rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses[:,:,:,:,[ilp],:],bincenters_dist,centerthr=20)
-fig = plot_csi_deltaori_areas_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,areapairs)
-my_savefig(fig,savedir,'RAI_areapairs_%s_SP' % (params['corr_type_SP']), formats = ['png'])
-
-#%%
-rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses,bincenters_dist,centerthr=20)
-rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses,bincenters_dist,centerthr=20)
-rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses,bincenters_dist,centerthr=20)
-fig = plot_csi_deltaori_areas_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,areapairs)
-
-#%%
-rai_mean_oris  = retinotopic_alignment_index(bin_dist_mean_oris,bincenters_dist,centerthr=20)
-rai_posf_oris  = retinotopic_alignment_index(bin_dist_posf_oris,bincenters_dist,centerthr=20)
-rai_negf_oris  = retinotopic_alignment_index(bin_dist_negf_oris,bincenters_dist,centerthr=20)
-fig = plot_csi_deltaori_areas(rai_mean_oris,rai_posf_oris,rai_negf_oris,deltaoris,areapairs)
-# fig.savefig(os.path.join(savedir,'Radial_RAI_areas_%s_SP' % (params['corr_type_SP']) + '.png'), format = 'png')
+my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_%s_SP' % (params['corr_type_SP']))
 
 #%%
 idx_areapair = 3

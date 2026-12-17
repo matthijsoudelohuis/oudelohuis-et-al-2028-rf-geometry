@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Tuning-dependent RF geometry of within-area noise correlations in GR sessions (V1-V1 and PM-PM): 2D delta RF maps
-rotated to the preferred orientation (collinear vs orthogonal axis), radial and angular profiles, RAI and CSI for
+rotated to the preferred orientation (collinear vs orthogonal axis), radial and angular profiles, CSI for
 mean, positive and negative correlations, per delta ori, and the effect of temporal binning.
 Data: the GR dataset (01a: tuning, layers, RFs) with the noise correlations (per direction, then averaged) and the pair
 geometry precomputed by 01b (load_pairwise).
@@ -295,8 +295,8 @@ gaussian_sigma = 1.2  # local override of params['gaussian_sigma']
 min_counts = 1000  # local override of params['min_counts']
 
 #%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=params['centerthr'],min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap='magma')
+fig = plot_2D_mean_corr_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=params['centerthr'],gaussian_sigma=gaussian_sigma,cmap='magma')
 # fig.savefig(os.path.join(savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_mean' % (nSessions,params['corr_type']) + '.png'), format = 'png')
 
 #%% Show angular tuning of center area (matched RF) for each delta ori:
@@ -317,8 +317,8 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
 
 
 #%% Show spatial maps per delta ori for the fraction positive 
-fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=params['centerthr'],min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_red)
+fig = plot_2D_mean_corr_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=params['centerthr'],gaussian_sigma=gaussian_sigma,cmap=cm_red)
 my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_posf' % (nSessions, params['corr_type']))
 
 #%% Show angular tuning of center area (matched RF) for each delta ori:
@@ -337,8 +337,8 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
 my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_GR%dsessions_%s_posf' % (nSessions, params['corr_type']))
 
 #%% Show spatial maps per delta ori for the fraction negative 
-fig = plot_2D_mean_corr_dori(bin_2d_negf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=params['centerthr'],min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
+fig = plot_2D_mean_corr_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=params['centerthr'],gaussian_sigma=gaussian_sigma,cmap=cm_blue)
 my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_GR%dsessions_%s_negf' % (nSessions, params['corr_type']))
 
 # #%% Show angular tuning of center area (matched RF) for each delta ori:
@@ -390,44 +390,6 @@ fig = plot_csi_deltaori_areas(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_neg
 
 # fig = plot_csi_deltaori_areas(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
 # # fig.savefig(os.path.join(savedir,'Collinear_CSI_Surr_areas_GR%dsessions__%s' % (nSessions,params['corr_type']) + '.png'), format = 'png')
-
-#%%
-rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,
-                                                centerthr=params['centerthr'])
-rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,
-                                                centerthr=params['centerthr'])
-rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,
-                                                centerthr=params['centerthr'])
-fig = plot_csi_deltaori_areas_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,areapairs)
-
-#%%
-rai_mean_oris  = retinotopic_alignment_index(bin_dist_mean_oris,bincenters_dist,bin_dist_count_oris,min_counts=min_counts,
-                                            centerthr=params['centerthr'])
-rai_posf_oris  = retinotopic_alignment_index(bin_dist_posf_oris,bincenters_dist,bin_dist_count_oris,min_counts=min_counts,
-                                            centerthr=params['centerthr'])
-rai_negf_oris  = retinotopic_alignment_index(bin_dist_negf_oris,bincenters_dist,bin_dist_count_oris,min_counts=min_counts,
-                                            centerthr=params['centerthr'])
-fig = plot_csi_deltaori_areas(rai_mean_oris,rai_posf_oris,rai_negf_oris,deltaoris,areapairs)
-# fig.savefig(os.path.join(savedir,'Radial_RAI_areas_%s_SP' % (params['corr_type']) + '.png'), format = 'png')
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 #%% ##############################################################################################################
 # Effect of temporal binning

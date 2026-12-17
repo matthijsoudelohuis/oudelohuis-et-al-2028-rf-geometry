@@ -351,16 +351,11 @@ bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weigh
 min_counts = 10  # local override of params['min_counts']
 for iap in range(len(areapairs)):
     for ilp in range(len(layerpairs)):
-        bindata     = bin_2d_mean_oris[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        bincounts   = bin_2d_count_oris[:,:,:,[iap],:,:]
-        bincounts   = bincounts[:,:,:,:,[ilp],:]
-        fig = plot_2D_mean_corr_projs_dori(bindata,bincounts,bincenters_2d,deltaoris,
-                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',
-                                           min_counts=min_counts,gaussian_sigma=gaussian_sigma)
+        fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,ilp=ilp,
+                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',gaussian_sigma=gaussian_sigma)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'Collinear_DeltaRF_2D_projs_%s_%s_%s_%s_mean' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 #%% Angular tuning of surround:
 for iap in range(len(areapairs)):
@@ -373,7 +368,7 @@ for iap in range(len(areapairs)):
                     deltaoris,areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'Angular_Tuning_Surround_projs_%s_%s_%s_%s_mean' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 #%% Radial tuning:
 for iap in range(len(areapairs)):
@@ -386,36 +381,26 @@ for iap in range(len(areapairs)):
                     min_counts=min_counts,areapairs=[areapairs[iap]],layerpairs=layerpairs,projpairs=projpairs)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'Radial_Tuning_projs_%s_%s_%s_%s_mean' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 
 #%% Show spatial maps per delta ori for the positive correlation
 for iap in range(len(areapairs)):
     for ilp in range(len(layerpairs)):
-        bindata     = bin_2d_posf_oris[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        bincounts   = bin_2d_count_oris[:,:,:,[iap],:,:]
-        bincounts   = bincounts[:,:,:,:,[ilp],:]
-        fig = plot_2D_mean_corr_projs_dori(bindata,bincounts,bincenters_2d,deltaoris,
-                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap=cm_red,
-                                           min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma)
+        fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,ilp=ilp,
+                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap=cm_red,gaussian_sigma=gaussian_sigma)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'Collinear_DeltaRF_2D_projs_%s_%s_%s_%s_posf' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 #%% Show spatial maps per delta ori for the negative correlation
 for iap in range(len(areapairs)):
     for ilp in range(len(layerpairs)):
-        bindata     = bin_2d_negf_oris[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        bincounts   = bin_2d_count_oris[:,:,:,[iap],:,:]
-        bincounts   = bincounts[:,:,:,:,[ilp],:]
-        fig = plot_2D_mean_corr_projs_dori(bindata,bincounts,bincenters_2d,deltaoris,
-                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap=cm_blue,
-                                           min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma)
+        fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,ilp=ilp,
+                                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap=cm_blue,gaussian_sigma=gaussian_sigma)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'Collinear_DeltaRF_2D_projs_%s_%s_%s_%s_negf' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 #%% Compute collinear selectivity index:
 min_counts = 250  # local override of params['min_counts']
@@ -439,33 +424,7 @@ for iap in range(len(areapairs)):
         fig = plot_csi_deltaori_projs_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,projpairs)
         fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
         filename = 'CSI_projs_%s_%s_%s_%s' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
-
-#%% Compute collinear selectivity index:
-min_counts = 250  # local override of params['min_counts']
-centerthr = 15  # local override of params['centerthr']
-for iap in range(len(areapairs)):
-    for ilp in range(len(layerpairs)):
-        bindata     = bin_dist_mean_oris_ses[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        bincounts   = bin_dist_count_oris_ses[:,:,:,[iap],:,:]
-        bincounts   = bincounts[:,:,:,:,[ilp],:]
-
-        rai_surr_mean_oris =  retinotopic_alignment_index(bindata,bincenters_dist,bincounts,min_counts=min_counts,centerthr=centerthr)    
-        
-        bindata     = bin_dist_posf_oris_ses[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        rai_surr_posf_oris =  retinotopic_alignment_index(bindata,bincenters_dist,bincounts,min_counts=min_counts,centerthr=centerthr)    
-        
-        bindata     = bin_dist_negf_oris_ses[:,:,:,[iap],:,:]
-        bindata     = bindata[:,:,:,:,[ilp],:]
-        rai_surr_negf_oris =  retinotopic_alignment_index(bindata,bincenters_dist,bincounts,min_counts=min_counts,centerthr=centerthr)    
-
-        # Plot the CSI values as function of delta ori for the three different areapairs
-        fig = plot_rai_deltaori_projs_ses(rai_surr_mean_oris,rai_surr_posf_oris,rai_surr_negf_oris,deltaoris,projpairs)
-        fig.suptitle(areapairs[iap] + ' ' + layerpairs[ilp])
-        filename = 'RAI_projs_%s_%s_%s_%s' % (protocol,params['corr_type'],areapairs[iap],layerpairs[ilp].replace('/',''))
-        my_savefig(fig,os.path.join(savedir,'Projs'),filename,formats=['png'])
+        my_savefig(fig,os.path.join(savedir,'Projs'),filename)
 
 #%%
 # print(np.sum(bin_2d_count_oris_ses,axis=(0,2,3,4,5,6)))

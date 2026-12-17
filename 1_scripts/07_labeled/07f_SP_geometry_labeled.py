@@ -200,9 +200,9 @@ protocol = 'SP'
 
 #%% Show spatial maps per delta ori for the mean correlation
 iap = 0
-fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,
+fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,
                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',
-                                   centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma)
+                                   centerthr=centerthr,gaussian_sigma=gaussian_sigma)
 fig.suptitle(areapairs[iap])
 my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_DeltaRF_2D_projs_%s_%s_%s_mean' % (protocol, params['corr_type_SP'], areapairs[iap]))
 
@@ -224,8 +224,8 @@ fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin
 my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_%s_%s_mean' % (protocol, params['corr_type_SP'], areapairs[iap]))
 
 # %% Show spatial maps per delta ori for the fraction positive 
-# fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-#                         projpairs=projpairs,centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma,cmap=cm_red)
+# fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,areapairs=areapairs,layerpairs=layerpairs,
+#                         projpairs=projpairs,centerthr=centerthr,gaussian_sigma=gaussian_sigma,cmap=cm_red)
 # fig.suptitle(areapairs[iap])
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_posf' % (params['corr_type_SP'],areapairs[iap]) + '.png'), format = 'png')
 
@@ -247,8 +247,8 @@ my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_%
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_Radial_Tuning_projs_%s_posf' % (params['corr_type_SP']) + '.png'), format = 'png')
 
 # #%% Show spatial maps per delta ori for the fraction negative 
-# fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-#                         projpairs=projpairs,centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma,cmap=cm_blue)
+# fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,areapairs=areapairs,layerpairs=layerpairs,
+#                         projpairs=projpairs,centerthr=centerthr,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
 # fig.suptitle(areapairs[iap])
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_negf' % (params['corr_type_SP'],areapairs[iap]) + '.png'), format = 'png')
 
@@ -276,15 +276,14 @@ my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_%
 #%% Compute collinear selectivity index:
 # csi_cent_mean_oris =  collinear_selectivity_index(bin_angle_cent_mean_oris_ses,bincenters_angle)
 iap = 0
-csi_surr_mean_oris =  collinear_selectivity_index(bin_angle_surr_mean_oris_ses[:,:,:,[iap],:,:],
-                                                  bincenters_angle,bin_angle_surr_count_oris_ses[:,:,:,[iap],:,:],min_counts=200)    
+csi_surr_mean_oris =  collinear_selectivity_index(bin_angle_surr_mean_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 # csi_cent_posf_oris =  collinear_selectivity_index(bin_angle_cent_posf_oris_ses,bincenters_angle)
-csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,min_counts=0)   
+csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 
 # csi_cent_negf_oris =  collinear_selectivity_index(bin_angle_cent_negf_oris_ses,bincenters_angle)
-csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,min_counts=0)   
+csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
 
 # Plot the CSI values as function of delta ori for the three different areapairs
-fig = plot_csi_deltaori_projs_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,projpairs)
+fig = plot_csi_deltaori_projs_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,projpairs,iap=iap)
 fig.suptitle(areapairs[iap])
-my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_projs_%s_%s' % (params['corr_type_SP'],areapairs[iap]), formats = ['png'])
+my_savefig(fig,savedir,'Collinear_CSI_Surr_areas_projs_%s_%s' % (params['corr_type_SP'],areapairs[iap]))

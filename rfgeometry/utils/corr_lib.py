@@ -8,6 +8,7 @@ Matthijs Oude Lohuis, 2023, Champalimaud Center
 import os
 import copy
 import numpy as np
+import warnings
 import pandas as pd
 from scipy.stats import binned_statistic,binned_statistic_2d
 from skimage.measure import block_reduce
@@ -2762,8 +2763,37 @@ def plot_2D_mean_corr(bin_2d,bin_2d_count,bincenters_2d,areapairs=' ',layerpairs
     return fig
 
 
-def plot_2D_mean_corr_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs=' ',layerpairs=' ',projpairs=' ',
-                      gaussian_sigma=0.8,centerthr=20,min_counts=50,cmap='hot',perclim=2):
+def session_mean_map(data_ses,count_ses,min_counts=None,min_sessions=1,gaussian_sigma=0):
+    """Mean 2D map over sessions (axis 0 of data_ses, count_ses: sessions x bins x bins), each session weighing the
+    same: in each session bins with fewer than min_counts pairs (default params['min_counts']) are left out. The
+    mean is smoothed (gaussian_sigma, bins; empty bins filled with the map mean for the smoothing) and set to NaN
+    where fewer than min_sessions sessions contribute. Returns the map and the number of sessions per bin."""
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    data_ses    = np.array(data_ses,dtype=float)
+    data_ses[~(np.asarray(count_ses) >= min_counts)] = np.nan
+    nses        = np.sum(~np.isnan(data_ses),axis=0)
+    if not np.any(nses >= min_sessions):
+        return np.full(data_ses.shape[1:],np.nan), nses
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', category=RuntimeWarning)        # bins without any session
+        data    = np.nanmean(data_ses,axis=0)
+    if gaussian_sigma:
+        data[np.isnan(data)] = np.nanmean(data)
+        data    = gaussian_filter(data,sigma=[gaussian_sigma,gaussian_sigma])
+    data[nses<min_sessions] = np.nan
+    return data, nses
+
+
+def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,areapairs=' ',layerpairs=' ',projpairs=' ',
+                      ilp=0,ipp=0,gaussian_sigma=0.8,centerthr=20,min_counts=None,min_sessions=1,cmap='hot',perclim=2):
+    """2D (rotated) delta RF maps per delta ori (columns) and area pair (rows), averaged over sessions.
+
+    bin_2d_ses, bin_2d_count_ses: per session, as returned by bin_corr_deltarf_ses with deltaoris=...:
+    (deltaoris, sessions, bins, bins, areapairs, layerpairs, projpairs). Shown: layer pair ilp and projection pair
+    ipp (default the first, e.g. the only one when layerpairs=' '). In each session, bins with fewer than min_counts
+    pairs (default params['min_counts']) are left out; the map is the mean over sessions (each session weighs the
+    same), shown where at least min_sessions sessions contribute.
+    """
     #Definitions of azimuth, elevation and delta RF 2D space:
     delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
     # delta_el,delta_az   = np.meshgrid(bincenters_2d,bincenters_2d)
@@ -2779,16 +2809,15 @@ def plot_2D_mean_corr_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs
     fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(areapairs)))
     if len(areapairs)==1:
         axes = axes[np.newaxis,:]
-    ilp = 0
-    ipp = 0 
     for iap,areapair in enumerate(areapairs):
         vmin = vmax = np.nan
         for idOri,deltaori in enumerate(deltaoris):
             ax                                              = axes[iap,idOri]
-            data                                            = copy.deepcopy(bin_2d[idOri,:,:,iap,ilp,ipp])
-            data[np.isnan(data)]                            = np.nanmean(data)
-            data                                            = gaussian_filter(data,sigma=[gaussian_sigma,gaussian_sigma])
-            data[bin_2d_count[idOri,:,:,iap,ilp,ipp]<min_counts]     = np.nan
+            data, _ = session_mean_map(bin_2d_ses[idOri,:,:,:,iap,ilp,ipp],bin_2d_count_ses[idOri,:,:,:,iap,ilp,ipp],
+                                       min_counts=min_counts,min_sessions=min_sessions,gaussian_sigma=gaussian_sigma)
+            if np.all(np.isnan(data)):
+                ax.set_axis_off()
+                continue
             # ax.imshow(data,vmin=np.nanpercentile(data,5),vmax=np.nanpercentile(data,95),cmap=cmap)
             # ax.pcolor(delta_az,delta_el,data,vmin=np.nanpercentile(data,5),vmax=np.nanpercentile(data,95),cmap=cmap)
 
@@ -2821,8 +2850,15 @@ def plot_2D_mean_corr_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs
     plt.tight_layout()
     return fig
 
-def plot_2D_mean_corr_projs_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,areapairs=' ',layerpairs=' ',projpairs=' ',
-                      gaussian_sigma=0.8,centerthr=20,min_counts=50,cmap='hot',perclim=2):
+def plot_2D_mean_corr_projs_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,areapairs=' ',layerpairs=' ',projpairs=' ',
+                      iap=0,ilp=0,gaussian_sigma=0.8,centerthr=20,min_counts=None,min_sessions=1,cmap='hot',perclim=2):
+    """2D (rotated) delta RF maps per delta ori (columns) and projection pair (rows), averaged over sessions.
+
+    bin_2d_ses, bin_2d_count_ses: per session, as returned by bin_corr_deltarf_ses with deltaoris=...:
+    (deltaoris, sessions, bins, bins, areapairs, layerpairs, projpairs). Shown: area pair iap and layer pair ilp
+    (default the first). In each session, bins with fewer than min_counts pairs (default params['min_counts']) are
+    left out; the map is the mean over sessions (session_mean_map), shown where at least min_sessions contribute.
+    """
     #Definitions of azimuth, elevation and delta RF 2D space:
     delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
 
@@ -2831,15 +2867,14 @@ def plot_2D_mean_corr_projs_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,are
 
     ndeltaoris          = len(deltaoris)
     fig,axes    = plt.subplots(len(projpairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(projpairs)))
-    ilp = 0
-    iap = 0 
     for ipp,projpair in enumerate(projpairs):
         for idOri,deltaori in enumerate(deltaoris):
             ax                                              = axes[ipp,idOri]
-            data                                            = copy.deepcopy(bin_2d[idOri,:,:,iap,ilp,ipp])
-            data[np.isnan(data)]                            = np.nanmean(data)
-            data                                            = gaussian_filter(data,sigma=[gaussian_sigma,gaussian_sigma])
-            data[bin_2d_count[idOri,:,:,iap,ilp,ipp]<min_counts]     = np.nan
+            data, _ = session_mean_map(bin_2d_ses[idOri,:,:,:,iap,ilp,ipp],bin_2d_count_ses[idOri,:,:,:,iap,ilp,ipp],
+                                       min_counts=min_counts,min_sessions=min_sessions,gaussian_sigma=gaussian_sigma)
+            if np.all(np.isnan(data)):
+                ax.set_axis_off()
+                continue
 
             vmin = np.nanpercentile(data,perclim)
             vmax = np.nanpercentile(data,100-perclim)
@@ -2883,17 +2918,34 @@ def plot_2D_mean_corr_projs_dori(bin_2d,bin_2d_count,bincenters_2d,deltaoris,are
 
 
 # Compute collinear selectivity index:
-def collinear_selectivity_index(data,bincenters_angle,counts,min_counts=50):
-    dim                 = np.where(np.array(data.shape) == len(bincenters_angle))[0][0]
-    
-    data = copy.deepcopy(data)
-    data[counts<min_counts] = np.nan
+def collinear_selectivity_index(data,bincenters_angle,counts,min_counts=None,axis=None,method='diff'):
+    """Collinear selectivity of the angular (surround) bins, along the angle axis of data: method 'diff' (default):
+    collinear - perpendicular, in the units of data (e.g. correlation), linear and averaging across sessions without
+    bias; 'index': (collinear - perpendicular) / (collinear + perpendicular), clipped to [-1, 1] (depends on the
+    overall level, unstable and sign-flipped when the values are near zero or negative). Angle axis (e.g. axis=2 for (deltaoris, sessions, angles, areapairs, layerpairs, projpairs) from
+    bin_corr_deltarf_ses). Bins with fewer than min_counts pairs (default params['min_counts']) are left out. If
+    axis is None, the only axis with len(bincenters_angle) entries is used (an error if there are several)."""
+    min_counts          = params['min_counts'] if min_counts is None else min_counts
+    if axis is None:
+        cand            = np.where(np.array(data.shape) == len(bincenters_angle))[0]
+        if len(cand) != 1:
+            raise ValueError('angle axis is ambiguous (axes %s have %d entries): give axis=' % (cand, len(bincenters_angle)))
+        axis            = cand[0]
+    dim                 = axis
+
+    data = np.array(data,dtype=float)
+    data[~(np.asarray(counts) >= min_counts)] = np.nan
 
     collineardata       = np.nanmean(np.take(data,np.where(np.mod(bincenters_angle,np.pi)<=np.pi/4)[0],axis=dim),axis=dim)
     perpendiculardata   = np.nanmean(np.take(data,np.where(np.mod(bincenters_angle,np.pi)>np.pi/4)[0],axis=dim),axis=dim)
 # 
-    CSI                 = (collineardata - perpendiculardata) / (collineardata + perpendiculardata)
-    CSI                 = np.clip(CSI,a_min=-1,a_max=1)
+    if method == 'diff':
+        CSI             = collineardata - perpendiculardata
+    elif method == 'index':
+        CSI             = (collineardata - perpendiculardata) / (collineardata + perpendiculardata)
+        CSI             = np.clip(CSI,a_min=-1,a_max=1)
+    else:
+        raise ValueError("method must be 'diff' or 'index'")
     # CSI[CSI<-1]         = np.nan
     # CSI[CSI>1]         = np.nan
     # CSI                 = np.clip(CSI,a_min=-1,a_max=1)
@@ -2920,14 +2972,26 @@ def collinear_selectivity_index(data,bincenters_angle,counts,min_counts=50):
 # return CSI
 
 # Compute retinotopic alignment index:
-def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,centerthr=20):
+def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center=None,surround=None):
+    """RAI = (center - surround) / (center + surround) of the binned correlation vs delta RF, along the delta RF
+    axis of data. center and surround are delta RF ranges (deg), by default params['geom_center'] and
+    params['geom_surround'] (the same ranges as the angular bins used for the CSI). Only bins that lie entirely
+    within a range are used (e.g. 10 deg bins: center 0-15 -> the 0-10 bin; surround 20-50 -> 20-30, 30-40, 40-50).
+    Bins with fewer than min_counts pairs are left out."""
+    center          = params['geom_center'] if center is None else center
+    surround        = params['geom_surround'] if surround is None else surround
     dim             = np.where(np.array(data.shape) == len(bincenters_dist))[0][0]
-    
+
     data = copy.deepcopy(data)
     data[counts<min_counts] = np.nan
 
-    centerdata      = np.nanmean(np.take(data,np.where(bincenters_dist<=centerthr)[0],axis=dim),axis=dim)
-    surrdata        = np.nanmean(np.take(data,np.where(bincenters_dist>=centerthr)[0],axis=dim),axis=dim)
+    halfwidth       = np.diff(bincenters_dist[:2])[0]/2
+    lo, hi          = bincenters_dist - halfwidth, bincenters_dist + halfwidth
+    incenter        = (lo >= center[0]) & (hi <= center[1])
+    insurround      = (lo >= surround[0]) & (hi <= surround[1])
+    assert np.any(incenter) and np.any(insurround), 'no delta RF bin lies entirely within the center or surround range'
+    centerdata      = np.nanmean(np.take(data,np.where(incenter)[0],axis=dim),axis=dim)
+    surrdata        = np.nanmean(np.take(data,np.where(insurround)[0],axis=dim),axis=dim)
 
     RAI             = (centerdata - surrdata) / (centerdata + surrdata)
     RAI             = np.clip(RAI,a_min=-1,a_max=1)
@@ -2936,11 +3000,11 @@ def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center
     return RAI
 
 
-def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
+def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs,ilp=0,ipp=0,ylabel='Collinear - perpendicular'):
+    # csi_*: (deltaoris, sessions, areapairs, layerpairs, projpairs); shown: layer pair ilp, projection pair ipp
     fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
+    axes     = np.atleast_1d(axes)
     clrs_areapairs = get_clr_area_pairs(areapairs)
-    ilp     = 0
-    ipp     = 0
     for iap,areapair in enumerate(areapairs):
         ax = axes[iap]
         nses = np.sum(~np.isnan(csi_mean[0,:,iap,ilp,ipp]))
@@ -2979,7 +3043,7 @@ def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         ax.set_xticks(deltaoris[::2])
         ax.set_xlabel('Delta Ori (deg)')
         if iap==0:
-            ax.set_ylabel('Angular CSI')
+            ax.set_ylabel(ylabel)
         # ax.set_ylim([-1,1])
         # ax.set_ylim([-0.5,0.5])
         # ax.set_ylim([-0.25,0.25])
@@ -2994,7 +3058,7 @@ def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
-def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
+def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs,ylabel='Collinear - perpendicular'):
     fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
     clrs_areapairs = get_clr_area_pairs(areapairs)
     ilp     = 0
@@ -3007,7 +3071,7 @@ def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         ax.set_xticks(deltaoris[::2])
         ax.set_xlabel('Delta Ori (deg)')
         if iap==0:
-            ax.set_ylabel('Angular CSI')
+            ax.set_ylabel(ylabel)
 
         # ax.set_ylim([-1,1])
         # ax.set_ylim([-0.5,0.5])
@@ -3023,10 +3087,10 @@ def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs):
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
-def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
+def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs,iap=0,ilp=0,ylabel='Collinear - perpendicular'):
+    # csi_*: (deltaoris, sessions, areapairs, layerpairs, projpairs); shown: area pair iap, layer pair ilp
     fig,axes = plt.subplots(1,len(projpairs),figsize=panel_figsize(len(projpairs),1),sharex=True,sharey=True)
-    iap = 0
-    ilp = 0
+    axes     = np.atleast_1d(axes)
     clrs_projpairs = get_clr_labelpairs(projpairs)
 
     for ipp,projpair in enumerate(projpairs):
@@ -3056,8 +3120,8 @@ def plot_csi_deltaori_projs_ses(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
         ax.set_xticks(deltaoris[::2])
         ax.set_xlabel('Delta Ori (deg)')
         if ipp==0:
-            ax.set_ylabel('Angular CSI')
-        ax.set_ylim([-.3,.3])
+            ax.set_ylabel(ylabel)
+        # ax.set_ylim([-.3,.3])
         # ax.set_ylim([-0.5,0.5])
         # ax.set_xticks(deltaoris[::2])
         ax.axhline(0,linestyle='--',color='k')
@@ -3127,7 +3191,7 @@ def plot_rai_deltaori_projs_ses(rai_mean,rai_pos,rai_neg,deltaoris,projpairs):
         sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
 
-def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
+def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs,ylabel='Collinear - perpendicular'):
     fig,axes = plt.subplots(1,len(projpairs),figsize=panel_figsize(len(projpairs),1),sharex=True,sharey=True)
     iap = 0
     ilp = 0
@@ -3141,9 +3205,9 @@ def plot_csi_deltaori_projs(csi_mean,csi_pos,csi_neg,deltaoris,projpairs):
         ax.set_xticks(deltaoris[::2])
         ax.set_xlabel('Delta Ori (deg)')
         if ipp==0:
-            ax.set_ylabel('Angular CSI')
+            ax.set_ylabel(ylabel)
         # ax.set_ylim([-1,1])
-        ax.set_ylim([-0.5,0.5])
+        # ax.set_ylim([-0.5,0.5])
         # ax.set_xticks(deltaoris[::2])
         ax.axhline(0,linestyle='--',color='k')
         l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)

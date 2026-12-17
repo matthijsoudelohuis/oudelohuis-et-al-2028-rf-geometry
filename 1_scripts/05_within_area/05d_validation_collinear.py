@@ -247,7 +247,7 @@ ax.set_facecolor('grey')
 
 filename = '%s_%ddeg_%s_rotated%d_%s' % (areapair,centerori,params['corr_type'],rotate_prefori,
                                          sessions[ises].session_id)
-my_savefig(fig,savedir,filename,formats=['png'])
+my_savefig(fig,savedir,filename)
 
 
 

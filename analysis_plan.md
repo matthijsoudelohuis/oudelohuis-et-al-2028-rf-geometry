@@ -78,8 +78,12 @@ carries weight; they come before any of the laminar/projection refinements (sect
 - ΔRF = vector from the source neuron's RF center to the target neuron's RF center (deg; + az right, + el up).
 - Rotated ΔRF: rotated by the source neuron's preferred orientation → x = collinear axis, y = orthogonal axis.
 - Δori = difference in preferred orientation (0–90°) or direction (0–180°) between the two neurons.
-- RAI = (center − surround)/(center + surround), center = ΔRF < `params['centerthr']` (20°).
-- CSI = (collinear − perpendicular)/(collinear + perpendicular), surround only (four 90° sectors).
+- Center vs surround (matched vs distant RFs): near (`params['deltarf_near']`) vs far (`params['deltarf_far']`)
+  per session, in `05b`/`05c`, `06a`, `07b`/`07c`. The RAI (center − surround)/(center + surround) is no longer
+  computed in the geometry scripts, which study the surround only (it depends only on |ΔRF|, as the near/far
+  measures).
+- CSI = collinear − perpendicular (correlation units; `method='index'` gives the old normalized (c − p)/(c + p)),
+  surround only (four 90° sectors).
 - Correlation types: `noise_corr` (GR/GN: trial residuals after removing stimulus means, averaged over
   stimuli), spontaneous correlation (SP: trace correlation of the unfiltered traces in 0.5 s bins), each also split into positive and
   negative pairs.

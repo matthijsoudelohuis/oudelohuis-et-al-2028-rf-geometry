@@ -176,8 +176,8 @@ bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weigh
 min_counts = 250  # local override of params['min_counts']
 
 #%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_mean_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        centerthr=15,projpairs=projpairs,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap='magma')
+fig = plot_2D_mean_corr_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        centerthr=15,projpairs=projpairs,gaussian_sigma=gaussian_sigma,cmap='magma')
 my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_%dsessions_%s_mean' % (protocol, nSessions, params['corr_type']))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
@@ -191,8 +191,8 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
 my_savefig(fig,savedir,'Radial_Tuning_areas_%s_%s_%dsessions_mean' % (protocol, params['corr_type'], nSessions))
 
 #%% Show spatial maps per delta ori for the fraction positive 
-fig = plot_2D_mean_corr_dori(bin_2d_posf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_red)
+fig = plot_2D_mean_corr_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,gaussian_sigma=gaussian_sigma,cmap=cm_red)
 my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_%dsessions_%s_posf' % (protocol, nSessions, params['corr_type']))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
@@ -206,8 +206,8 @@ fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_
 my_savefig(fig,savedir,'Radial_Tuning_areas_%s_%s_%dsessions_posf' % (protocol, params['corr_type'], nSessions))
 
 #%% Show spatial maps per delta ori for the fraction negative 
-fig = plot_2D_mean_corr_dori(bin_2d_negf_oris,bin_2d_count_oris,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,min_counts=min_counts,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
+fig = plot_2D_mean_corr_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
 my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_%dsessions_%s_negf' % (protocol, nSessions, params['corr_type']))
 
 #%% Show angular tuning of surround area (mismatched RF) for each delta ori:
@@ -219,15 +219,6 @@ my_savefig(fig,savedir,'Collinear_Tuning_Surr_areas_%s_%s_%dsessions_negf' % (pr
 fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_negf_oris,deltaoris,	
                            areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
 my_savefig(fig,savedir,'Radial_Tuning_areas_%s_%s_%dsessions_negf' % (protocol, params['corr_type'], nSessions))
-
-#%%
-min_counts = 250  # local override of params['min_counts']
-centerthr = 15  # local override of params['centerthr']
-rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,centerthr=centerthr)
-rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,centerthr=centerthr)
-rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses,bincenters_dist,bin_dist_count_oris_ses,min_counts=min_counts,centerthr=centerthr)
-fig = plot_csi_deltaori_areas_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,areapairs)
-my_savefig(fig,savedir,'RAI_areas_%s_%s_%dsessions' % (protocol, params['corr_type'], nSessions))
 
 #%% Compute collinear selectivity index:
 min_counts = 250  # local override of params['min_counts']

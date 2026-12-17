@@ -48,14 +48,15 @@ rawdatadir      = None          # None: get_rawdata_drive per animal; or set e.g
 overwrite       = False         # recompute sessions that already have a result file
 
 # Variants. Response window: from t_resp_start to ISI + t_resp_stop_isi s after frame onset (the current
-# pipeline uses 0 to ISI + 0.3 s). Baseline window (s) is subtracted when not None; rectify sets negative
+# pipeline uses 0 to ISI + 0.3 s), or to t_resp_stop s if given (spks: 0-0.8 s, from the evoked spks time course:
+# V1 peaks at 0.15-0.35 s, PM at ~0.5 s, both mostly back to baseline by ~1 s). Baseline window (s) is subtracted when not None; rectify sets negative
 # responses to 0 (current pipeline). Add variants here (e.g. other windows, or 'Fc' = F - 0.7 * Fneu).
 variants = {
     'F_orig': dict(signal='F',    t_resp_start=0.0, t_resp_stop_isi=0.3, t_base=(-5, 0), rectify=True,
                    maps=['pooled'], fit='orig'),
     'F':      dict(signal='F',    t_resp_start=0.0, t_resp_stop_isi=0.3, t_base=(-5, 0), rectify=True,
                    maps=['pooled', 'on', 'off'], fit='robust'),
-    'spks':   dict(signal='spks', t_resp_start=0.1, t_resp_stop_isi=0.2, t_base=None,    rectify=False,
+    'spks':   dict(signal='spks', t_resp_start=0.0, t_resp_stop=0.8,     t_base=None,    rectify=False,
                    maps=['pooled', 'on', 'off'], fit='robust'),
     # 'Fc':   dict(signal='Fc',   t_resp_start=0.0, t_resp_stop_isi=0.3, t_base=(-5, 0), rectify=True,
     #              maps=['pooled', 'on', 'off'], fit='robust'),
@@ -228,7 +229,8 @@ for animal_id, sessiondate in session_list:
             if v['signal'] not in signals:
                 signals[v['signal']] = load_signal(plane_folder, v['signal'])[:, frame_idx == 1].T
             sig     = signals[v['signal']]
-            resp    = frame_responses(sig, ts_plane, RF_timestamps, (v['t_resp_start'], isi + v['t_resp_stop_isi']),
+            t_stop  = v['t_resp_stop'] if 't_resp_stop' in v else isi + v['t_resp_stop_isi']
+            resp    = frame_responses(sig, ts_plane, RF_timestamps, (v['t_resp_start'], t_stop),
                                       v['t_base'], v['rectify'])
 
             # Fits on all frames and on both halves, per map:

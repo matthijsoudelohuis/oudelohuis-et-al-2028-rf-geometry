@@ -24,6 +24,7 @@ params = dict(
     filter_nearby   = True,
     radius          = 50,       # distance in um to look for nearby (labeled) cells
     minnneurons     = 10,       # minimum number of neurons in labeled or unlabeled population to include session
+    noise_thr       = 20,       # max celldata['noise_level'] of included neurons (was also 'maxnoiselevel')
 
     # ---- Layers ----
     # Depth (um) splitting superficial 'L2/3' from deep 'L5' (assign_layer2). NB: scripts used 250 (GR) and
@@ -37,17 +38,18 @@ params = dict(
     rf_outlier_thr_V1 = 20,     # deg, max deviation of a neuron's RF from its neighbours (exclude_outlier_rf)
     rf_outlier_thr_PM = 40,
     r2_thr          = 0.1,      # RF fit R2 to include a neuron in delta RF pair analyses (rf_r2_thr is for smoothing)
-    noise_thr       = 20,       # max celldata['noise_level'] of included neurons (was also 'maxnoiselevel')
+
+    # ---- Delta anatomical distance ----
+    min_dist        = 15,       # um, min anatomical distance of a pair (excludes overlapping ROIs / neuropil)
+    binresolution   = 10,       # deg, bin size of the (rotated) delta RF maps and radial profiles
 
     # ---- Delta RF geometry ----
-    centerthr       = 20,       # deg, radius of the 'center' (matched RF) region for RAI and the circle in 2D map plots
-    geom_center     = (0, 15),  # deg, delta RF range of the 'center' of the spatial geometry (angular center bins)
-    geom_surround   = (20, 50), # deg, delta RF range of the 'surround' of the spatial geometry (angular surround bins, CSI)
+    centerthr       = 20,       # deg, radius of the circle drawn in 2D map plots (RAI and CSI use geom_center/geom_surround)
+    geom_center     = (0, 15),  # deg, delta RF range of the 'center' of the spatial geometry (angular center bins, RAI)
+    geom_surround   = (20, 50), # deg, delta RF range of the 'surround' of the spatial geometry (angular surround bins, CSI, RAI)
     deltarf_near    = (0, 15),  # deg, matched-RF pairs: 0 <= delta RF <= 15 (near end of delta RF decay)
     deltarf_far     = (30, 50), # deg, distant-RF pairs: 30 <= delta RF <= 50 (far plateau of delta RF decay)
     deltarf_max     = 75,       # deg, max delta RF included in binned analyses (extend for PM, see analysis plan)
-    binresolution   = 10,       # deg, bin size of the (rotated) delta RF maps and radial profiles
-    min_dist        = 15,       # um, min anatomical distance of a pair (excludes overlapping ROIs / neuropil)
     min_counts      = 50,       # min number of pairs in a delta RF bin to show/use it
     gaussian_sigma  = 1,        # bins, smoothing of 2D delta RF heatmaps (display only)
     rotate_prefori  = True,     # rotate delta RF by the source neuron's preferred orientation (collinear maps)

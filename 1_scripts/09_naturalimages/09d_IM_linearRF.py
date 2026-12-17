@@ -561,7 +561,7 @@ sns.despine(fig=fig,top=True,right=True,offset=3)
 for ax in axes:
     ax.set_xticklabels(arealabelpairs,rotation=90)
 
-my_savefig(fig,savedir,'LinearRF_PairwiseCorrelations_Arealabelpairs_Slopes_%d' % nSessions,formats=['png'])
+my_savefig(fig,savedir,'LinearRF_PairwiseCorrelations_Arealabelpairs_Slopes_%d' % nSessions)
 
 
 #%% 
@@ -590,7 +590,7 @@ sns.despine(fig=fig,top=True,right=True,offset=3)
 # for ax in axes:
 ax.set_xticklabels(arealabelpairs,rotation=90)
 
-my_savefig(fig,savedir,'LinearRF_PairwiseCorrelation_Arealabelpairs_%d' % nSessions,formats=['png'])
+my_savefig(fig,savedir,'LinearRF_PairwiseCorrelation_Arealabelpairs_%d' % nSessions)
 
 
 
@@ -1000,7 +1000,7 @@ for iqrpopcoupling in range(npopcouplingquantiles):
 
 plt.suptitle('RFs for neurons with different population coupling levels')
 plt.tight_layout()
-my_savefig(fig,savedir,'RFs_by_popcoupling_%s' % sessions[sesidx].session_id, formats = ['png'])
+my_savefig(fig,savedir,'RFs_by_popcoupling_%s' % sessions[sesidx].session_id)
 
 #%% 
 fields = np.array(['RF_R2','rf_az_RRR','rf_el_RRR','rf_sx_RRR','rf_sy_RRR','rf_r2_RRR'])
@@ -1023,7 +1023,7 @@ for ifield in range(nfields):
             transform=ax.transAxes)
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-my_savefig(fig,savedir,'PopCouplingBy_RF_params_%s' % sessions[sesidx].session_id, formats = ['png'])
+my_savefig(fig,savedir,'PopCouplingBy_RF_params_%s' % sessions[sesidx].session_id)
 
 #%% 
 x = ses.celldata['pop_coupling']
@@ -1076,7 +1076,7 @@ ax.text(0.7,0.9,'r = %.2f' % r,
             transform=ax.transAxes)
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
-# my_savefig(fig,savedir,'PopCouplingBy_RF_params_%s' % sessions[sesidx].session_id, formats = ['png'])
+# my_savefig(fig,savedir,'PopCouplingBy_RF_params_%s' % sessions[sesidx].session_id)
 
 
 #%% 
@@ -1149,7 +1149,7 @@ for iqr in range(nquantiles):
         # ax.imshow(cRF[:,:,icell+iqrpopcoupling*nexamplecells],vmin=-0.5,vmax=0.5,cmap='RdBu')
 plt.suptitle('RFs estimated from trials with different population rates\n (same neurons)')
 plt.tight_layout()
-my_savefig(fig,savedir,'RFs_by_poprate_%s' % sessions[sesidx].session_id, formats = ['png'])
+my_savefig(fig,savedir,'RFs_by_poprate_%s' % sessions[sesidx].session_id)
 
 #%% 
 fig,axes = plt.subplots(1,1,figsize=panel_figsize(),sharey=True,sharex=True)
@@ -1166,7 +1166,7 @@ ax.set_ylabel('RF R2')
 # plt.suptitle('RFs estimated from trials with different population rates\n (same neurons)',fontsize=11)
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)
-my_savefig(fig,savedir,'RFs_quant_by_poprate_%s' % sessions[sesidx].session_id, formats = ['png'])
+my_savefig(fig,savedir,'RFs_quant_by_poprate_%s' % sessions[sesidx].session_id)
 
 
 
@@ -1327,7 +1327,7 @@ for iax,ises in enumerate(idx_ses):
 
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)
-my_savefig(fig,savedir,'Scatter_ReconR2_vs_poprate_sameIM_%dsessions' % (nSessions),formats=['png'])
+my_savefig(fig,savedir,'Scatter_ReconR2_vs_poprate_sameIM_%dsessions' % (nSessions))
 
 #%% Show the coefficients of the linear regression fits across sessions and coupling bins
 df = pd.DataFrame(coefdata.reshape((nSessions*ncouplingbins,len(coeflabels))),
@@ -1345,7 +1345,7 @@ for icoef,coef in enumerate(coeflabels):
     # ax.set_ylim([0,1])
 plt.tight_layout()
 sns.despine(fig=fig,top=True,right=True,offset=3)
-my_savefig(fig,savedir,'ReconR2_vs_popcoupling_sameIM_%dsessions' % (nSessions),formats=['png'])
+my_savefig(fig,savedir,'ReconR2_vs_popcoupling_sameIM_%dsessions' % (nSessions))
 
 #%% Compute correlation between population rate and reconstruction R2 for each image
 # to select a good example
@@ -1417,7 +1417,7 @@ ax.imshow(IMdata[:,:,idx_T[0]],cmap='gray')
 ax.set_title('Image %d' % IM)
 ax.set_xticks([])
 ax.set_yticks([])
-my_savefig(fig,savedir,'ExampleImage_%d' % (IM),formats=['png'])
+my_savefig(fig,savedir,'ExampleImage_%d' % (IM))
 
 fig,axes = plt.subplots(ncouplingbins,10,figsize=panel_figsize(10,ncouplingbins),sharex=True,sharey=True)
 for icp in range(ncouplingbins):
@@ -1440,7 +1440,7 @@ for icp in range(ncouplingbins):
         # ax.imshow(IMdata_hat[:,:,idx_T[imrep]],cmap='gray',vmin=0,vmax=1)
         ax.set_xticks([])
         ax.set_yticks([])
-my_savefig(fig,savedir,'ExampleImage_couplingbins_reconstruction_%d_%s' % (IM,ses.session_id),formats=['png'])
+my_savefig(fig,savedir,'ExampleImage_couplingbins_reconstruction_%d_%s' % (IM,ses.session_id))
 
 #%% 
 

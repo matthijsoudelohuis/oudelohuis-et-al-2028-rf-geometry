@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Tuning-dependent RF geometry of noise correlations in GR sessions per projection pair (unlabeled/labeled) and
-layer pair: non-rotated and rotated 2D delta RF maps, radial and angular profiles, CSI and RAI per delta ori, for
+layer pair: non-rotated and rotated 2D delta RF maps, radial and angular profiles, CSI per delta ori, for
 V1-PM and PM-V1 (feedforward and feedback motifs).
 """
 
@@ -549,9 +549,9 @@ gaussian_sigma = 1.2  # local override of params['gaussian_sigma']
 #%% Show spatial maps per delta ori for the mean correlation
 iap = 1
 # iap = 1
-fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,
+fig = plot_2D_mean_corr_projs_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,
                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,cmap='magma',
-                                   centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma)
+                                   centerthr=centerthr,gaussian_sigma=gaussian_sigma)
 fig.suptitle(areapairs[iap])
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_mean' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_mean_L23L23' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
@@ -576,8 +576,8 @@ my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_m
 
 
 #%% Show spatial maps per delta ori for the fraction positive 
-fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma,cmap=cm_red)
+fig = plot_2D_mean_corr_projs_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=gaussian_sigma,cmap=cm_red)
 fig.suptitle(areapairs[iap])
 # fig.savefig(os.path.join(savedir,'Projs','Collinear_DeltaRF_2D_projs_%s_%s_posf' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
 
@@ -599,8 +599,8 @@ fig = plot_corr_radial_tuning_projs_dori(bincenters_dist,bin_dist_count_oris,bin
 my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_Radial_Tuning_projs_%s_posf' % params['corr_type'])
 
 #%% Show spatial maps per delta ori for the fraction negative 
-fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris[:,:,:,[iap],:,:],bin_2d_count_oris[:,:,:,[iap],:,:],bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,min_counts=params['min_counts'],gaussian_sigma=gaussian_sigma,cmap=cm_blue)
+fig = plot_2D_mean_corr_projs_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,iap=iap,areapairs=areapairs,layerpairs=layerpairs,
+                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=gaussian_sigma,cmap=cm_blue)
 fig.suptitle(areapairs[iap])
 my_savefig(fig,os.path.join(savedir,'Projs'),'Collinear_DeltaRF_2D_projs_%s_%s_negf' % (params['corr_type'], areapairs[iap]))
 
@@ -638,24 +638,6 @@ fig = plot_csi_deltaori_projs_ses(csi_surr_mean_oris_ses[:,[iap],:,:],csi_surr_p
 #%%
 
 
-
-#%%
-iap = 0
-rai_mean_oris_ses  = retinotopic_alignment_index(bin_dist_mean_oris_ses[:,:,:,[iap],:,:],bincenters_dist,centerthr=15)
-rai_posf_oris_ses  = retinotopic_alignment_index(bin_dist_posf_oris_ses,bincenters_dist,centerthr=15)
-rai_negf_oris_ses  = retinotopic_alignment_index(bin_dist_negf_oris_ses,bincenters_dist,centerthr=15)
-fig = plot_csi_deltaori_projs_ses(rai_mean_oris_ses,rai_posf_oris_ses,rai_negf_oris_ses,deltaoris,projpairs)
-fig.suptitle(areapairs[iap])
-# fig.savefig(os.path.join(savedir,'Projs','RAI_projs_ses_%s_%s' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
-# fig.savefig(os.path.join(savedir,'Projs','RAI_projs_ses_%s_%s_L23L23' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
-
-#%%
-rai_mean_oris  = retinotopic_alignment_index(bin_dist_mean_oris[:,:,[iap],:,:],bincenters_dist,centerthr=20)
-rai_posf_oris  = retinotopic_alignment_index(bin_dist_posf_oris,bincenters_dist,centerthr=20)
-rai_negf_oris  = retinotopic_alignment_index(bin_dist_negf_oris,bincenters_dist,centerthr=20)
-fig = plot_csi_deltaori_projs(rai_mean_oris,rai_posf_oris,rai_negf_oris,deltaoris,projpairs)
-fig.suptitle(areapairs[iap])
-# fig.savefig(os.path.join(savedir,'Projs','RAI_projs_%s_%s' % (params['corr_type'],areapairs[iap]) + '.png'), format = 'png')
 
 #%% 
 fig,axes = plt.subplots(len(projpairs),len(areapairs),figsize=panel_figsize(len(areapairs),len(projpairs)))
