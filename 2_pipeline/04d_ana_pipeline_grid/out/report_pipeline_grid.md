@@ -1,6 +1,6 @@
 # Analysis choices for pairwise correlations: pipeline grid report
 
-*04c_run_pipeline_grid / 04d_ana_pipeline_grid / 05c_NC_FA_distance, December 2026*
+*04c_run_pipeline_grid / 04d_ana_pipeline_grid / 05a_NC_FA_delta_xy, December 2026*
 
 ## Question
 
@@ -68,7 +68,7 @@ comparisons from the previous default give the same picture (`ofat_effects.csv`,
 
 ### FA mode removal (05c)
 
-![](../../05c_NC_FA_distance/out/NC_vs_NC_FA_distance_deconv.png)
+![](../../05a_NC_FA_delta_xy/out/NC_vs_NC_FA_distance_deconv.png)
 
 Removing the first FA mode per area subtracts an almost distance-independent offset (GR ≈ 0.03, GN ≈ 0.02–0.025,
 SP ≈ 0.007 in V1 and 0.019 in PM). The absolute decay (near − far) stays the same or increases slightly
@@ -119,4 +119,4 @@ With F RFs the across-area co-tuned SP curve falls from +0.04 to −0.015 z (wit
 
 `2_pipeline/04d_ana_pipeline_grid/out/`: `ofat_<protocol>.png`, `curves_baseline_best_<protocol>.png`,
 `ofat_effects.csv`, `main_effects.csv`, `ranking_<protocol>.csv`; per-session effects in `store/session_effects.pkl`.
-`2_pipeline/05c_NC_FA_distance/out/`: FA comparison figures and `NC_vs_NC_FA_nearfar_deconv.csv`.
+`2_pipeline/05a_NC_FA_delta_xy/out/`: FA comparison figures and `NC_vs_NC_FA_nearfar_deconv.csv`.

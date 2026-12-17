@@ -113,7 +113,7 @@ comment. When a shared choice changes, change it in `params.py` and re-run `01a`
 
 Chosen from a systematic grid of preprocessing and selection choices, scored on three established results
 (within-area decay with distance and with ΔRF, across-area decay with ΔRF). Report:
-`2_pipeline/04d_ana_pipeline_grid/out/report_pipeline_grid.md` (scripts `04c`, `04d`, `05c`). Use these by default:
+`2_pipeline/04d_ana_pipeline_grid/out/report_pipeline_grid.md` (scripts `04c`, `04d`, `05a`). Use these by default:
 
 - **RF estimate: F** (soma fit), `params['rf_type'] = 'F'`. F gives clearly stronger and more reliable ΔRF effects
   than Fsmooth and Fneu, within and across areas (largest single factor). Fsmooth's `rf_r2_Fsmooth` is 1 for
@@ -155,8 +155,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `04_noise_correlations/` — validation of the pairwise correlations (computed by `01b`): stability across the
   session (`04a`), which single-cell properties drive a neuron's mean correlation (`04b`), and the pipeline grid
   of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above).
-- `05_within_area/` — V1–V1 and PM–PM pairs: correlation vs anatomical distance and ΔRF for GR+GN (`05a`) and SP
-  (`05b`, incl. behavior-related vs unrelated), with vs without the first FA mode (`05c`), validation of the rotated
+- `05_within_area/` — V1–V1 and PM–PM pairs: noise/trace correlation with vs without the first FA mode as a function
+  of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), validation of the rotated
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, RAI, CSI, per Δori) for GR, GN, SP
   (`05e`–`05g`).
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for GR+GN
