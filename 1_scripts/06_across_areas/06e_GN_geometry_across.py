@@ -332,9 +332,10 @@ csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,b
 csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,min_counts=min_counts)  
 
 # Plot the CSI values as function of delta ori for the three different areapairs
-fig = plot_csi_deltaori_areas_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-# fig = plot_csi_deltaori_areas_ses(csi_surr_mean_oris,csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-my_savefig(fig,savedir,'CSI_areas_%s_%s_%dsessions' % (protocol, params['corr_type'], nSessions))
+fig = plot_csi_mean_deltaori_areas_ses(csi_surr_mean_oris,deltaoris,areapairs)
+my_savefig(fig,savedir,'CSI_mean_areas_%s_%s_%dsessions' % (protocol, params['corr_type'], nSessions))
+fig = plot_csi_frac_deltaori_areas_ses(csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
+my_savefig(fig,savedir,'CSI_frac_areas_%s_%s_%dsessions' % (protocol, params['corr_type'], nSessions))
 
 
      #    ####### ######  ###    ######  ######  #######       #  #####  

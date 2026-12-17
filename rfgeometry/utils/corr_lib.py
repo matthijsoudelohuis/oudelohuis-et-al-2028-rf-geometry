@@ -2792,7 +2792,8 @@ def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,a
     (deltaoris, sessions, bins, bins, areapairs, layerpairs, projpairs). Shown: layer pair ilp and projection pair
     ipp (default the first, e.g. the only one when layerpairs=' '). In each session, bins with fewer than min_counts
     pairs (default params['min_counts']) are left out; the map is the mean over sessions (each session weighs the
-    same), shown where at least min_sessions sessions contribute.
+    same), shown where at least min_sessions sessions contribute. deltaoris=[None] for a single map without delta ori
+    split (add a leading axis of length 1 to the arrays).
     """
     #Definitions of azimuth, elevation and delta RF 2D space:
     delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
@@ -2806,9 +2807,7 @@ def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,a
 
     ndeltaoris          = len(deltaoris)
     # fig,axes    = plt.subplots(ndeltaoris,len(areapairs),figsize=(len(areapairs)*2,ndeltaoris*2))
-    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(areapairs)))
-    if len(areapairs)==1:
-        axes = axes[np.newaxis,:]
+    fig,axes    = plt.subplots(len(areapairs),ndeltaoris,figsize=panel_figsize(ndeltaoris,len(areapairs)),squeeze=False)
     for iap,areapair in enumerate(areapairs):
         vmin = vmax = np.nan
         for idOri,deltaori in enumerate(deltaoris):
@@ -2833,7 +2832,7 @@ def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,a
             ax.pcolor(delta_az,delta_el,data,vmin=vmin,vmax=vmax,cmap=cmap)
             # ax.pcolor(delta_az,delta_el,data,vmin=np.nanpercentile(bin_2d,10),vmax=np.nanpercentile(bin_2d,95),cmap=cmap)
             ax.set_facecolor('grey')
-            ax.set_title('%s-%s deg' % (areapair, deltaori),c=clrs_areapairs[iap])
+            ax.set_title(areapair if deltaori is None else '%s-%s deg' % (areapair, deltaori),c=clrs_areapairs[iap])
             ax.set_xlim([-deglim,deglim])
             ax.set_ylim([-deglim,deglim])
             ax.set_ylabel(u'Δ deg Orthogonal')
@@ -3000,63 +2999,61 @@ def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center
     return RAI
 
 
-def plot_csi_deltaori_areas_ses(csi_mean,csi_pos,csi_neg,deltaoris,areapairs,ilp=0,ipp=0,ylabel='Collinear - perpendicular'):
-    # csi_*: (deltaoris, sessions, areapairs, layerpairs, projpairs); shown: layer pair ilp, projection pair ipp
+def _plot_csi_deltaori_areas_ses(series,deltaoris,areapairs,ilp=0,ipp=0,ylabel='Collinear - perpendicular'):
+    """CSI vs delta ori per area pair, mean +- SEM over sessions, one line per entry of series [(csi, label, color)].
+    csi: (deltaoris, sessions, areapairs, layerpairs, projpairs); shown: layer pair ilp, projection pair ipp.
+    Asterisks at a point: CSI != 0 across sessions (one-sample t-test); text in the upper left corner: first vs last
+    delta ori (paired t-test). All tests two-sided."""
     fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
     axes     = np.atleast_1d(axes)
-    clrs_areapairs = get_clr_area_pairs(areapairs)
+    clrs_areapairs = np.atleast_1d(get_clr_area_pairs(areapairs))     # a single area pair gives a string
     for iap,areapair in enumerate(areapairs):
         ax = axes[iap]
-        nses = np.sum(~np.isnan(csi_mean[0,:,iap,ilp,ipp]))
-
-        ax.errorbar(x=deltaoris,y=np.nanmean(csi_mean[:,:,iap,ilp,ipp],axis=1),
-                    yerr=np.nanstd(csi_mean[:,:,iap,ilp,ipp],axis=1) / np.sqrt(nses),label='mean',color='k')
-        ax.errorbar(x=deltaoris,y=np.nanmean(csi_pos[:,:,iap,ilp,ipp],axis=1),
-                    yerr=np.nanstd(csi_pos[:,:,iap,ilp,ipp],axis=1) / np.sqrt(nses),label='pos',color='r')
-        ax.errorbar(x=deltaoris,y=np.nanmean(csi_neg[:,:,iap,ilp,ipp],axis=1),
-                    yerr=np.nanstd(csi_neg[:,:,iap,ilp,ipp],axis=1) / np.sqrt(nses),label='neg',color='b')
-        for idOri,deltaori in enumerate(deltaoris):
-            h,p = stats.ttest_1samp(csi_mean[idOri,:,iap,ilp,ipp],0,nan_policy='omit')
-            if p<0.05:
-                ax.text(deltaori,np.nanmean(csi_mean[idOri,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='k')
-            h,p = stats.ttest_1samp(csi_pos[idOri,:,iap,ilp,ipp],0,nan_policy='omit')
-            if p<0.05:
-                ax.text(deltaori,np.nanmean(csi_pos[idOri,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='r')
-            h,p = stats.ttest_1samp(csi_neg[idOri,:,iap,ilp,ipp],0,nan_policy='omit')
-            if p<0.05:
-                ax.text(deltaori,np.nanmean(csi_neg[idOri,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='b')
-
-        # if len(deltaoris)==2:
-        h,p = stats.ttest_rel(csi_mean[0,:,iap,ilp,ipp],csi_mean[-1,:,iap,ilp,ipp],nan_policy='omit')
-        if p<0.05:
-            ax.text(np.mean(deltaoris),np.nanmean(csi_mean[:,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='k')
-        h,p = stats.ttest_rel(csi_pos[0,:,iap,ilp,ipp],csi_pos[-1,:,iap,ilp,ipp],nan_policy='omit')
-        if p<0.05:
-            ax.text(np.mean(deltaoris),np.nanmean(csi_pos[:,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='r')
-        h,p = stats.ttest_rel(csi_neg[0,:,iap,ilp,ipp],csi_neg[-1,:,iap,ilp,ipp],nan_policy='omit')
-        if p<0.05:
-            ax.text(np.mean(deltaoris),np.nanmean(csi_neg[:,:,iap,ilp,ipp])+0.01,get_sig_asterisks(p),color='b')
-
-        # ax.plot(deltaoris,csi_mean[:,iap,ilp,ipp],label='mean',color='k')
-        # ax.plot(deltaoris,csi_pos[:,iap,ilp,ipp],label='pos',color='r',linestyle='-')
-        # ax.plot(deltaoris,csi_neg[:,iap,ilp,ipp],label='neg',color='b',linestyle='-')
+        for csi,label,clr in series:
+            data    = csi[:,:,iap,ilp,ipp]                       # (deltaoris, sessions)
+            nses    = np.sum(~np.isnan(data),axis=1)
+            mean    = np.nanmean(data,axis=1)
+            sem     = np.nanstd(data,axis=1,ddof=1) / np.sqrt(nses)        # same SEM as the t-tests
+            ax.errorbar(x=deltaoris,y=mean,yerr=sem,label=label,color=clr)
+            for idOri,deltaori in enumerate(deltaoris):
+                h,p = stats.ttest_1samp(data[idOri],0,nan_policy='omit')
+                if p<0.05:
+                    up  = mean[idOri] >= 0        # above the error bar for positive, below for negative values
+                    ax.text(deltaori,mean[idOri]+sem[idOri] if up else mean[idOri]-sem[idOri],get_sig_asterisks(p),
+                            color=clr,ha='center',va='bottom' if up else 'top')
+            h,p = stats.ttest_rel(data[0],data[-1],nan_policy='omit')
+            if p<0.05:      # first vs last delta ori: as text in the corner, not at a data point
+                iser = [s[1] for s in series].index(label)
+                ax.text(0.02,0.98-0.08*iser,'%g vs %g deg: %s' % (deltaoris[0],deltaoris[-1],get_sig_asterisks(p)),
+                        color=clr,ha='left',va='top',transform=ax.transAxes)
         ax.set_xticks(deltaoris[::2])
         ax.set_xlabel('Delta Ori (deg)')
         if iap==0:
             ax.set_ylabel(ylabel)
-        # ax.set_ylim([-1,1])
-        # ax.set_ylim([-0.5,0.5])
-        # ax.set_ylim([-0.25,0.25])
-        # ax.set_xticks(deltaoris[::2])
         ax.axhline(0,linestyle='--',color='k')
-        # l = ax.legend(frameon=False,loc='lower right',fontsize=7,ncol=3,handlelength=0,handletextpad=0)
-        l = ax.legend(frameon=False,loc='upper right',ncol=3,handlelength=0,handletextpad=0)
-        for i,text in enumerate(l.get_texts()):
-            text.set_color(ax.lines[i].get_color())
-        ax.set_title(areapair,color=clrs_areapairs[iap])
-        plt.tight_layout()
-        sns.despine(fig=fig,top=True,right=True,offset=3)
+        if len(series)>1:
+            l = ax.legend(frameon=False,loc='best',ncol=len(series),handlelength=0,handletextpad=0)
+            for text,handle,(_,_,clr) in zip(l.get_texts(),l.legend_handles,series):
+                text.set_color(clr)
+                handle.set_visible(False)
+        ax.set_title('%s (n=%d)' % (areapair,np.sum(np.any(~np.isnan(series[0][0][:,:,iap,ilp,ipp]),axis=0))),
+                     color=clrs_areapairs[iap])
+    plt.tight_layout()
+    sns.despine(fig=fig,top=True,right=True,offset=3)
     return fig
+
+def plot_csi_mean_deltaori_areas_ses(csi_mean,deltaoris,areapairs,ilp=0,ipp=0,
+                                     ylabel='Collinear - perpendicular\n(mean corr.)'):
+    """CSI of the mean correlation vs delta ori per area pair, mean +- SEM over sessions (n sessions in the title).
+    csi_mean: (deltaoris, sessions, areapairs, layerpairs, projpairs)."""
+    return _plot_csi_deltaori_areas_ses([(csi_mean,'mean','k')],deltaoris,areapairs,ilp=ilp,ipp=ipp,ylabel=ylabel)
+
+def plot_csi_frac_deltaori_areas_ses(csi_pos,csi_neg,deltaoris,areapairs,ilp=0,ipp=0,
+                                     ylabel='Collinear - perpendicular\n(frac. pos./neg. corr.)'):
+    """CSI of the fraction of significantly positive and negative correlations vs delta ori per area pair,
+    mean +- SEM over sessions. csi_pos, csi_neg: (deltaoris, sessions, areapairs, layerpairs, projpairs)."""
+    return _plot_csi_deltaori_areas_ses([(csi_pos,'pos','r'),(csi_neg,'neg','b')],deltaoris,areapairs,
+                                        ilp=ilp,ipp=ipp,ylabel=ylabel)
 
 def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs,ylabel='Collinear - perpendicular'):
     fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)

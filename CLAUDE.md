@@ -41,10 +41,14 @@ Raw/processed data is **not** in the repo; it lives on machine-specific drives r
 - Session data on disk: `<DATA_FOLDER>/<protocol>/<animal_id>/<sessiondate>/` with `sessiondata.csv`,
   `trialdata.csv`, `celldata.csv`, `behaviordata.csv`, `videodata.csv`, `dFdata.csv`/`deconvdata.csv`,
   `Ftsdata.csv`, `Fchan2data.csv` (and `IMrfdata.csv` for RFs estimated from natural images, written by
-  `09c_run_fit_rf_IM.py` — the only script that writes into the data folder).
+  `09c_run_fit_rf_IM.py` — the only analysis script that writes into the data folder; besides the `00_preprocessing`
+  scripts, which build it, incl. the v2 RF columns of `celldata.csv` from `00b`).
 - `celldata` already holds per-neuron RF fits from sparse noise (`rf_az_F, rf_el_F, rf_sx_F, rf_sy_F, rf_r2_F`
   and the `Fneu`/`Fsmooth` variants), `roi_name` (area), `depth`, `labeled` (`lab`/`unl`), `arealabel`,
-  `noise_level`, `cell_id`.
+  `noise_level`, `cell_id`. RF version 2 (`rfgeometry/preprocessing/locate_rf_v2.py`, run from `00b`; robust fit,
+  block-center coordinates, December 2026) replaces these columns in place and adds `rf_r2thr_*`, `rf_sig_*`
+  (r2 above the session's shuffle-null threshold, p < 0.01), `rf_split_*` (split-half center distance, deg) and
+  `rf_outlier_F`; the v1 values stay as `rf_*_v1` (e.g. `rf_az_F_v1`). Sessions not yet rerun have only v1.
 
 ## Core architecture: the `Session` object
 
@@ -179,7 +183,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   sparse-noise RFs; test of the FF/FB motifs on natural images.
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
-  confounds, legacy cells of the old cell-properties script). Kept for reference only: not maintained, not run,
+  confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning
+  threshold sections). Kept for reference only: not maintained, not run,
   not imported.
 
 New scripts get the next free letter in their step (`06g_...`); a new step gets the next two-digit number.

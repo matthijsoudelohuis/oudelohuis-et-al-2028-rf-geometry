@@ -9,6 +9,7 @@ import os
 from rfgeometry.loaddata.get_data_folder import *
 
 from rfgeometry.preprocessing.locate_rf import locate_rf_session
+from rfgeometry.preprocessing.locate_rf_v2 import locate_rf_session_v2, update_celldata_rf_v2
 
 # animal_ids          = ['LPE12223'] #If empty than all animals in folder will be processed
 # animal_ids          = ['LPE12013'] #If empty than all animals in folder will be processed
@@ -49,6 +50,10 @@ for animal_id in animal_ids: #for each animal
         # gen_red_images(rawdatadir,animal_id,sessiondate)
         # proc_labeling_session(rawdatadir,animal_id,sessiondate,saveoverlay=True,showcells=False,overlap_threshold=0.5,gcamp_proj='max_proj')
 
-        locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],savemaps=False,method='2dgauss')
+        # locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'],savemaps=False,method='2dgauss')  # v1
+        # RF v2 (robust fit, block-center coordinates, shuffle-null significance, split halves; see locate_rf_v2):
+        thr = locate_rf_session_v2(rawdatadir,animal_id,sessiondate,signals=['F','Fneu'])
+        if thr is not None:  # then into celldata.csv of all protocols of this session, with Fsmooth
+            update_celldata_rf_v2(rawdatadir,animal_id,sessiondate)
         # locate_rf_session(rawdatadir,animal_id,sessiondate,signals=['F','Fneu','Favg','Fblock'],savemaps=False,method='ttest')
         # preprocess_smoothRF(rawdatadir,animal_id,sessiondate,rf_type='Fneu')
