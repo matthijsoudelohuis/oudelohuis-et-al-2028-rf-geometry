@@ -90,6 +90,8 @@ def my_savefig(fig,figdir,filename,formats=['png','pdf']):
 
 def shaded_error(x,y,yerror=None,ax=None,center='mean',error='std',color='black',
                  alpha=0.25,linewidth=.6,linestyle='-',label=None):
+    # y: samples (e.g. sessions) x points. center: 'mean' or 'median'.
+    # error: 'std', 'sem', or 'mad' (median absolute deviation from the median, unscaled; use with center='median').
     x = np.array(x)
     y = np.array(y)
 
@@ -112,7 +114,8 @@ def shaded_error(x,y,yerror=None,ax=None,center='mean',error='std',color='black'
             # N = np.shape(y)[0]
             N = np.sum(~np.isnan(y),axis=0)
             yerror = np.nanstd(y,axis=0) / np.sqrt(N)
-
+        elif error=='mad':
+            yerror = np.nanmedian(np.abs(y - np.nanmedian(y,axis=0)),axis=0)
         else:
             print('Unknown error type')
     else:

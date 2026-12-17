@@ -174,4 +174,87 @@ for _, rw in isostats.iterrows():
           % (rw.stimset, rw.area, rw.iso, rw.ortho, rw.iso_minus_ortho, rw['sem'], rw.n_paired,
              format_pval(rw.p_iso_vs_ortho)))
 
+#%% ##############################################################################################################
+# Delta RF effect per grating direction: is the matched - distant RF difference the same for every direction?
+# Noise correlations per direction (the 01b noise_corr is the average over these 16), GR sessions, same neuron and pair
+# filters as above (RF fit r2, tuned, min_dist), all delta ori pooled. Repeated-measures ANOVA over sessions.
+# ##############################################################################################################
+#%% Per session, area and direction: mean noise correlation of matched- and distant-RF pairs
+from statsmodels.stats.anova import AnovaRM
+
+sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])
+directions  = np.sort(sessions[0].trialdata['Orientation'].unique())
+in_range    = lambda x, lohi: (x >= lohi[0]) & (x <= lohi[1])         # bounds inclusive (params)
+dir_rows    = []
+for ses in tqdm(sessions, desc='Noise correlations per direction'):
+    load_pairwise([ses], protocol='GR', corr_fields=[], pair_fields=['distmat_xyz', 'distmat_rf_' + params['rf_type']])
+    cd      = ses.celldata
+    gosi    = cd['gOSI'].to_numpy(dtype=float)
+    keep    = (cd['rf_r2_' + params['rf_type']] > params['r2_thr']).to_numpy().copy()
+    if params['tuned_thr'] > 1:
+        keep &= gosi > np.nanpercentile(gosi, 100 - params['tuned_thr'])
+    idx     = np.where(keep)[0]
+    area    = cd['roi_name'].to_numpy()[idx]
+    i, j    = np.triu_indices(len(idx), k=1)
+    drf     = ses.distmat_rf[np.ix_(idx, idx)][i, j]
+    dist    = ses.distmat_xyz[np.ix_(idx, idx)][i, j]
+    trial_dir = ses.trialdata['Orientation'].to_numpy()
+    for d in directions:
+        tr  = trial_dir == d
+        if tr.sum() < params['noise_min_trials']:
+            continue
+        with np.errstate(invalid='ignore', divide='ignore'):
+            corr = np.corrcoef(ses.respmat[idx][:, tr])[i, j]      # noise correlation within one direction
+        for a in areas:
+            pa  = (area[i] == a) & (area[j] == a) & (dist >= params['min_dist']) & np.isfinite(corr)
+            nm  = pa & in_range(drf, params['deltarf_near'])
+            fm  = pa & in_range(drf, params['deltarf_far'])
+            ok  = (nm.sum() >= params['min_counts']) & (fm.sum() >= params['min_counts'])
+            dir_rows.append(dict(session_id=ses.session_id, area=a, direction=d,
+                                 matched=corr[nm].mean() if ok else np.nan, distant=corr[fm].mean() if ok else np.nan,
+                                 n_matched=nm.sum(), n_distant=fm.sum()))
+    for f in ['distmat_xyz', 'distmat_rf_' + params['rf_type'], 'distmat_rf']:
+        delattr(ses, f)
+del sessions
+dirdf = pd.DataFrame(dir_rows)
+dirdf['matched_minus_distant'] = dirdf['matched'] - dirdf['distant']
+
+#%% Repeated-measures ANOVA per area: matched - distant RF ~ direction (sessions as subjects, complete sessions only)
+anova_rows = []
+for a in areas:
+    da      = dirdf[dirdf['area'] == a]
+    W       = da.pivot(index='session_id', columns='direction', values='matched_minus_distant').dropna()
+    long    = W.reset_index().melt(id_vars='session_id', var_name='direction', value_name='y')
+    res     = AnovaRM(long, depvar='y', subject='session_id', within=['direction']).fit().anova_table
+    anova_rows.append(dict(area=a, n_ses=len(W), F=res['F Value'].iloc[0], df_num=res['Num DF'].iloc[0],
+                           df_den=res['Den DF'].iloc[0], p=res['Pr > F'].iloc[0]))
+anova_df = pd.DataFrame(anova_rows)
+print('Matched (%g-%g deg) - distant (%g-%g deg) RF noise correlation per grating direction, repeated-measures ANOVA:'
+      % (params['deltarf_near'] + params['deltarf_far']))
+for _, rw in anova_df.iterrows():
+    print('  %s: F(%d, %d) = %.2f, %s (n=%d sessions)' % (rw.area, rw.df_num, rw.df_den, rw.F, format_pval(rw.p), rw.n_ses))
+
+#%% Figure: matched - distant RF per direction (mean +- SEM over sessions), per area
+fig, axes = plt.subplots(1, len(areas), figsize=panel_figsize(len(areas), 1), sharey=True)
+for ia, a in enumerate(areas):
+    ax  = axes[ia]
+    clr = get_clr_area_pairs(['V1-V1', 'PM-PM'])[ia]
+    W   = dirdf[dirdf['area'] == a].pivot(index='session_id', columns='direction', values='matched_minus_distant')
+    ax.plot(directions, W.to_numpy().T, color=clr, alpha=0.2, lw=0.4)
+    shaded_error(directions, W.to_numpy(), error='sem', ax=ax, color=clr)
+    ax.axhline(0, color='k', lw=0.5, ls=':')
+    rw  = anova_df[anova_df['area'] == a].iloc[0]
+    ax.set_title('%s (n=%d)\nF(%d,%d) = %.2f, %s' % (a, len(W), rw.df_num, rw.df_den, rw.F, format_pval(rw.p)),
+                 color=clr)
+    ax.set_xticks(directions[::4])
+    ax.set_xlabel('Grating direction (deg)')
+axes[0].set_ylabel('Matched - distant RF noise corr.\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far']))
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'NC_matched_distant_per_direction_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
+dirdf.to_csv(os.path.join(savedir, 'NC_matched_distant_per_direction_V1_PM_%s_%s.csv'
+                          % (params['rf_type'], params['calciumversion'])), index=False)
+anova_df.to_csv(os.path.join(savedir, 'NC_matched_distant_per_direction_anova_%s_%s.csv'
+                             % (params['rf_type'], params['calciumversion'])), index=False)
+
 # %%
