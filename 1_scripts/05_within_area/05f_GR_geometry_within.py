@@ -128,6 +128,40 @@ my_savefig(fig,savedir,'Collinear_CSI_mean_Surr_areas_%s_GR' % (params['corr_typ
 # fig = plot_csi_frac_deltaori_areas_ses(csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
 # my_savefig(fig,savedir,'Collinear_CSI_frac_Surr_areas_%s_GR' % (params['corr_type']))
 
+#%% ##############################################################################################################
+# Harmonic decomposition of the rotated delta RF maps per Δori (rfgeometry.utils.geom_lib; validated on model maps
+# in 05d): per session, area pair and Δori, corr = ring(r) + A2(r) cos 2theta + B2(r) sin 2theta + A1(r) sin theta
+# fitted on the individual pairs per 5 deg |delta RF| bin (same pair filters and rotation as the maps above), so the
+# angular terms are estimated at matched |delta RF| and not biased by uneven delta RF sampling. A2 > 0: collinear >
+# perpendicular (4/pi * surround A2 = the sector CSI at matched |delta RF|); B2: oblique, a control (~0); A1 > 0: ahead >
+# behind along the source's motion axis. Surround terms tested against 0 across sessions (one-sample t-tests, corrected
+# over Δori x terms with params['multcomp_method']).
+# Within area each pair enters twice (both neurons as source, weight 1/2): A2 and B2 are damped by cos(delta ori) and are
+# 0 by construction at delta ori 90.
+# ##############################################################################################################
+from rfgeometry.utils.geom_lib import (fit_harmonic_sessions, harmonic_surround_tests, plot_harmonic_maps,
+                                       plot_harmonic_vs_sector, plot_harmonic_profile)
+
+redges      = np.arange(0, 55, 5)
+hres        = fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=bincenters_2d,
+                                    corr_type=params['corr_type'], rf_type=params['rf_type'], r2_thr=params['r2_thr'],
+                                    tuned_thr=params['tuned_thr'])
+pcorr       = harmonic_surround_tests(hres, areapairs, deltaoris)
+
+#%% Harmonic (matched |delta RF|) vs sector CSI per Δori, and the other surround terms
+fig = plot_harmonic_vs_sector(csi_surr_mean_oris[:, :, :, 0, 0], hres, deltaoris, areapairs, dlabel='Δ pref ori (deg)')
+my_savefig(fig, savedir, 'Harmonic_CSI_vs_sector_deltaori_%s_GR' % params['corr_type'])
+
+#%% A2(r) per Δori: where in |delta RF| the collinear / perpendicular structure lies
+fig = plot_harmonic_profile(hres, redges, deltaoris, areapairs, term='A2', dlabel='Δori')
+my_savefig(fig, savedir, 'Harmonic_A2_profile_deltaori_%s_GR' % params['corr_type'])
+
+#%% Observed vs harmonic-fitted maps per Δori, ring and angular coefficients vs |delta RF| (asterisks: surround tests)
+for iap, areapair in enumerate(areapairs):
+    fig = plot_harmonic_maps(hres, bin_2d_mean_oris_ses[..., 0, 0], bin_2d_count_oris_ses[..., 0, 0], bincenters_2d, redges, deltaoris, iap, areapair,
+                             pcorr=pcorr, dlabel='Δori')
+    my_savefig(fig, savedir, 'Harmonic_maps_deltaori_%s_%s_GR' % (areapair, params['corr_type']))
+
 #%% Co-tuned vs orthogonally tuned pairs: surround CSI (collinear - perpendicular, mean correlation) per session for
 # pairs with delta ori <= 22.5 (co-tuned) and >= 67.5 deg (orthogonal), pairs pooled within each range. Hypothesis
 # (association field): co-tuned pairs are more correlated along the collinear axis. Two-sided tests across sessions

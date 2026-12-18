@@ -16,6 +16,7 @@ params = dict(
     filter_hp_SP    = 0.01,     # high-pass cutoff (Hz) some older scripts apply to SP traces. NOT applied in the datasets
     trace_corr_binwidth = 0.5,  # s, traces are averaged in bins of this width before computing trace correlations
     noise_min_trials = 10,      # min. trials per stimulus condition for it to enter the per-condition noise corr/cov
+    vm_nboot        = 100,      # bootstrap samples (trials resampled per direction) for the double von Mises tuning fit (01a)
 
     # ---- Session and neuron selection ----
     areas           = ['V1','PM'],

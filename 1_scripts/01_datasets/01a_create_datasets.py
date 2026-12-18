@@ -1,7 +1,7 @@
 """
 Builds the GR, GN and SP datasets (lists of Session objects) that all later analyses load, in a dF and a deconv
 version (deconvolved activity divided by each neuron's meanF), without high-pass filtering. GR and GN keep the
-trial response matrix with behavior, tuning and layers; SP keeps the full traces with behavior and the tuning of
+trial response matrix with behavior, tuning (GR also a double von Mises fit with bootstrap, vm_* columns) and layers; SP keeps the full traces with behavior and the tuning of
 the same-day GR session (GN if there is no GR session). Saves to 2_pipeline/01a_create_datasets/store (load with load_dataset).
 """
 
@@ -11,7 +11,7 @@ from tqdm import tqdm
 
 from rfgeometry.loaddata.session_info import filter_sessions, report_sessions
 from rfgeometry.loaddata.datasets import save_dataset, exclude_sessions
-from rfgeometry.utils.tuning import compute_tuning_wrapper, ori_remapping
+from rfgeometry.utils.tuning import compute_tuning_wrapper, ori_remapping, VM_FIELDS
 from rfgeometry.utils.layer_lib import assign_layer2
 from rfgeometry.utils.params import params
 
@@ -20,7 +20,7 @@ example_sessions = {'GR': 'LPE10919_2023_11_06',
                     'GN': 'LPE11998_2024_05_02',
                     'SP': 'LPE11086_2024_01_05'}
 
-tuning_metrics  = ['OSI', 'gOSI', 'DSI', 'tuning_var', 'pref_ori']
+tuning_metrics  = ['OSI', 'gOSI', 'DSI', 'tuning_var', 'pref_ori'] + VM_FIELDS  # VM_FIELDS: von Mises fit (GR only)
 
 def add_layers(sessions):
     """Assign L2/3 vs L5 by depth and build the combined area/layer(/label) columns."""
@@ -47,7 +47,7 @@ def load_trial_sessions(protocol, calciumversion, only_session_id=None):
         if calciumversion == 'deconv':  # respmat is a mean over a window, so dividing it equals dividing the traces
             ses.respmat = normalize_meanF(ses.respmat.T, ses).T
     sessions = ori_remapping(sessions)
-    sessions = compute_tuning_wrapper(sessions)
+    sessions = compute_tuning_wrapper(sessions, fit_vonmises=True)    # GR: + double von Mises fit with bootstrap
     sessions = add_layers(sessions)
     return sessions
 
@@ -72,7 +72,7 @@ def load_tuning_session(session_id, calciumversion):
             tsessions[0].load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
                                       calciumversion=calciumversion)
             tsessions = ori_remapping(tsessions)
-            tsessions = compute_tuning_wrapper(tsessions)
+            tsessions = compute_tuning_wrapper(tsessions, fit_vonmises=True)
             return tsessions[0], protocol
     return None, None
 

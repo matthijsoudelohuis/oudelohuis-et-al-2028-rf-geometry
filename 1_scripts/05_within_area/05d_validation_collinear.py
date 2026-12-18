@@ -17,6 +17,7 @@ from rfgeometry.loaddata.session_info import filter_sessions
 from rfgeometry.utils.corr_lib import *
 from rfgeometry.utils.tuning import compute_tuning_wrapper,ori_remapping
 from rfgeometry.utils.layer_lib import assign_layer2
+from rfgeometry.utils.geom_lib import harmonic_map, fit_harmonic
 
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
@@ -373,3 +374,132 @@ for iap,areapair in enumerate(areapairs):
 sns.despine(fig=fig,top=True,right=True,offset=3)
 plt.tight_layout()
 my_savefig(fig,savedir,'Hist_Delta_Az_El_areapairs')
+
+#%% ##############################################################################################################
+# Harmonic (polar) decomposition of the rotated delta RF map (B1): model maps
+# corr(r, theta) = ring(r) + A2(r) cos(2 theta) + B2(r) sin(2 theta) + A1(r) sin(theta)
+# r = |delta RF|, theta = angle of the rotated delta RF from the collinear axis (x = delta az rotated, along the
+# source's preferred orientation; y = motion axis, + = ahead of the source along its preferred direction).
+# ring: isotropic radial profile (decay, Mexican hat); A2 > 0: collinear > perpendicular at that r (A2 < 0:
+# perpendicular); B2: oblique (diagonal) structure, expected 0 for orientation geometry (a built-in control);
+# A1 > 0: ahead > behind along the motion axis (direction maps only). Each coefficient is a function of r, so the
+# center and the surround can carry different geometry. The sector CSI (collinear - perpendicular, |theta| <= 45
+# vs > 45 deg) of a pure A2 term equals 4/pi * the mean of A2(r) over the surround.
+
+def rp_decay(a, lam, b=0):           # exponential decay with |delta RF|
+    return lambda r: a * np.exp(-r / lam) + b
+def rp_gauss(a, s):                  # center gaussian
+    return lambda r: a * np.exp(-r**2 / (2 * s**2))
+def rp_annulus(a, r0, w):            # surround ring at r0, width w
+    return lambda r: a * np.exp(-(r - r0)**2 / (2 * w**2))
+def rp_center(a, rc):                # anisotropy in the center: 0 at r = 0 (angle undefined), peak a at rc
+    return lambda r: a * (r / rc) * np.exp(1 - r / rc)
+def rp_sum(*fs):
+    return lambda r: sum(f(r) for f in fs)
+rp_zero = lambda r: 0 * r
+
+decay = rp_decay(0.04, 10, 0.005)
+hm_configs = {
+    'Isotropic decay':                      dict(ring=decay),
+    'Mexican hat':                          dict(ring=rp_sum(rp_gauss(0.05, 8), rp_annulus(-0.01, 28, 10))),
+    'Co-axial center':                      dict(ring=decay, A2=rp_center(0.02, 8)),
+    'Collinear surround':                   dict(ring=decay, A2=rp_annulus(0.01, 32, 8)),
+    'Perpendicular surround':               dict(ring=decay, A2=rp_annulus(-0.01, 32, 8)),
+    'Co-axial center,\nperpendicular surround': dict(ring=decay, A2=rp_sum(rp_center(0.02, 8), rp_annulus(-0.01, 32, 8))),
+    'Oblique surround (B2, control)':       dict(ring=decay, B2=rp_annulus(0.01, 32, 8)),
+    'Ahead surround (A1, direction)':       dict(ring=decay, A1=rp_annulus(0.01, 32, 8)),
+    'Center suppression, perpendicular\n+ ahead surround': dict(ring=rp_sum(rp_gauss(-0.015, 8), rp_annulus(0.006, 30, 10)),
+                                                         A2=rp_annulus(-0.008, 32, 8), A1=rp_annulus(0.006, 32, 8)),
+}
+
+lim         = 50
+xg          = np.arange(-lim, lim + 1, 1.0)
+X, Y        = np.meshgrid(xg, xg)
+R           = np.hypot(X, Y)
+TH          = np.arctan2(Y, X)
+surr        = (R >= params['geom_surround'][0]) & (R <= params['geom_surround'][1])
+colsector   = np.abs(np.cos(TH)) >= np.cos(np.pi / 4)
+circ        = np.linspace(0, 2 * np.pi, 200)
+
+rr          = np.linspace(0, lim, 200)
+hm_legend   = {'ring': ('k',        'ring(r): isotropic, same at all angles (decay, Mexican hat)'),
+               'A2':   ('tab:red',  'A2(r)·cos 2θ: > 0 collinear > perpendicular, < 0 perpendicular > collinear'),
+               'B2':   ('tab:grey', 'B2(r)·sin 2θ: oblique (diagonal) structure, expected 0 (control)'),
+               'A1':   ('tab:blue', 'A1(r)·sin θ: > 0 ahead > behind along the motion axis (direction maps only)')}
+
+# One map + coefficient pair per configuration, two configurations per row
+npercol     = 2
+nrows       = int(np.ceil(len(hm_configs) / npercol))
+fig, axes   = plt.subplots(nrows, 2 * npercol, figsize=panel_figsize(2 * npercol, nrows))
+for icfg, (name, cfg) in enumerate(hm_configs.items()):
+    axm, axp = axes[icfg // npercol, 2 * (icfg % npercol)], axes[icfg // npercol, 2 * (icfg % npercol) + 1]
+    Z       = harmonic_map(X, Y, **cfg)
+    Z[R > lim] = np.nan
+    vmax    = np.nanmax(np.abs(Z))
+    im      = axm.pcolormesh(xg, xg, Z, cmap='RdBu_r', vmin=-vmax, vmax=vmax, shading='nearest', rasterized=True)
+    for rad in params['geom_surround']:
+        axm.plot(rad * np.cos(circ), rad * np.sin(circ), color='k', linestyle=':', linewidth=0.5)
+    axm.plot([-lim, lim], [0, 0], color='grey', linewidth=0.3)
+    axm.plot([0, 0], [-lim, lim], color='grey', linewidth=0.3)
+    csi     = np.nanmean(Z[surr & colsector]) - np.nanmean(Z[surr & ~colsector])
+    axm.set_title('%s\nsector CSI %.4f' % (name, csi))
+    axm.set_aspect('equal')
+    axm.set_xticks([-50, 0, 50]); axm.set_yticks([-50, 0, 50])
+    axm.set_xlabel('Collinear Δ RF (deg)')
+    axm.set_ylabel('Motion axis Δ RF (deg)\n(+ = ahead)')
+    fig.colorbar(im, ax=axm, shrink=0.6, ticks=[-vmax, 0, vmax], format='%.3f')
+
+    for term, (clr, _) in hm_legend.items():
+        axp.plot(rr, cfg[term](rr) if term in cfg else 0 * rr, color=clr, label=term)
+    axp.axhline(0, color='grey', linewidth=0.3)
+    axp.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+    axp.set_title('coefficients')
+    axp.set_xlabel('|Δ RF| (deg)')
+    axp.set_ylabel('Coefficient (corr)')
+    sns.despine(ax=axp, top=True, right=True, offset=3)
+for ax in axes.flat[2 * len(hm_configs):]:
+    ax.axis('off')
+handles     = [plt.Line2D([], [], color=clr) for clr, _ in hm_legend.values()]
+fig.legend(handles, [lab for _, lab in hm_legend.values()], loc='lower right', bbox_to_anchor=(0.98, 0.03),
+           frameon=False, title='corr(r, θ) = ring + A2 cos 2θ + B2 sin 2θ + A1 sin θ\nθ from the collinear axis, '
+           'grey band = surround', title_fontsize=6)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Harmonic_model_maps_profiles')
+
+#%% Recovery under uneven delta RF sampling: harmonic fit vs sector CSI
+# Pairs are sampled from an anisotropic delta RF distribution (more spread along the motion axis than along the
+# collinear axis), so within the surround the perpendicular sector holds pairs at larger |delta RF|. With a purely
+# isotropic decay the sector CSI is then > 0, while the harmonic fit (ring terms per |delta RF| bin + cos/sin
+# terms per bin, fitted jointly) recovers A2 = 0. The ring uses a slow (PM-like) decay that is still steep in the
+# surround, where the bias is largest. fit_harmonic and harmonic_map are in rfgeometry/utils/geom_lib.py.
+
+rng         = np.random.default_rng(0)
+npairs      = 40000
+noise_sd    = 0.05
+redges      = np.arange(0, 55, 5)
+rcent       = (redges[:-1] + redges[1:]) / 2
+fig, axes   = plt.subplots(1, 3, figsize=panel_figsize(3, 1))
+for ax, name in zip(axes, ['Isotropic decay', 'Collinear surround', 'Perpendicular surround']):
+    cfg     = dict(hm_configs[name], ring=rp_decay(0.06, 20, 0.005))    # slow decay: steep in the surround
+    dx, dy  = rng.normal(0, 12, npairs), rng.normal(0, 30, npairs)      # anisotropic sampling
+    r, th   = np.hypot(dx, dy), np.arctan2(dy, dx)
+    y       = harmonic_map(dx, dy, **cfg) + rng.normal(0, noise_sd, npairs)
+    insurr  = (r >= params['geom_surround'][0]) & (r <= params['geom_surround'][1])
+    iscol   = np.abs(np.cos(th)) >= np.cos(np.pi / 4)
+    csi_sector = y[insurr & iscol].mean() - y[insurr & ~iscol].mean()
+    fit     = fit_harmonic(r, th, y, redges)
+    insurrb = (rcent >= params['geom_surround'][0]) & (rcent <= params['geom_surround'][1])
+    csi_fit = 4 / np.pi * fit['A2'][insurrb].mean()
+    ax.plot(rr, cfg.get('A2', rp_zero)(rr), color='tab:red', label='A2 true')
+    ax.plot(rcent, fit['A2'], 'o', color='tab:red', markersize=2, label='A2 fit')
+    ax.plot(rcent, fit['B2'], 'o', color='tab:grey', markersize=2, label='B2 fit')
+    ax.axhline(0, color='grey', linewidth=0.3)
+    ax.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+    ax.set_title('%s\nsector CSI %.4f, fit 4/π·A2 %.4f' % (name, csi_sector, csi_fit))
+    ax.set_xlabel('|Δ RF| (deg)')
+    ax.set_ylim([-0.02, 0.02])
+axes[0].set_ylabel('A2 (corr)')
+axes[0].legend(frameon=False)
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Harmonic_fit_recovery_uneven_sampling')

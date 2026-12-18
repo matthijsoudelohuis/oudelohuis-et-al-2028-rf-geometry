@@ -49,6 +49,11 @@ Raw/processed data is **not** in the repo; it lives on machine-specific drives r
   block-center coordinates, December 2026) replaces these columns in place and adds `rf_r2thr_*`, `rf_sig_*`
   (r2 above the session's shuffle-null threshold, p < 0.01), `rf_split_*` (split-half center distance, deg) and
   `rf_outlier_F`; the v1 values stay as `rf_*_v1` (e.g. `rf_az_F_v1`). Sessions not yet rerun have only v1.
+- GR tuning in the datasets (01a, `tuning.compute_tuning_wrapper(fit_vonmises=True)`) also has a double von Mises fit
+  (peaks 180° apart, shared width): `vm_pref_dir` (larger peak), `vm_pref_ori`, `vm_amp_pref/null`, `vm_DSI` (from the
+  amplitudes), `vm_width` (HWHM), `vm_r2`, `vm_r2_cv` (even/odd trials), and bootstrap reliability
+  (`params['vm_nboot']`): `vm_pref_ori_sd` (axial, not affected by 180° flips), `vm_pref_dir_sd`, `vm_dir_consistency`.
+  SP datasets get these only after a rebuild of SP with the current 01a.
 
 ## Core architecture: the `Session` object
 
@@ -164,10 +169,13 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   per area pair (`02a`), cortical magnification (`02b`), RF size V1 vs PM (`02c`), RF locations on the screen and
   V1–PM sampling overlap (`02d`), RF jitter relative to the neuropil RF vs fit r² (`02e`).
 - `03_tuning/` — `03a_tuning_overview`: orientation tuning of V1 and PM neurons from the datasets (preferred
-  orientation, OSI/gOSI/DSI/tuning variance per area, layer and label, fraction tuned, GN preferred speed).
+  orientation, OSI/gOSI/DSI/tuning variance per area, layer and label, fraction tuned, GN preferred speed);
+  `03b_vonmises_validation`: the double von Mises fit of GR direction tuning (`vm_*` columns, see below).
 - `04_noise_correlations/` — validation of the pairwise correlations (computed by `01b`): stability across the
   session (`04a`), which single-cell properties drive a neuron's mean correlation (`04b`), and the pipeline grid
-  of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above).
+  of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above), and the
+  tuning grid (`04e_run_tuning_grid`, `04f_ana_tuning_grid`: co-tuned within-area CSI for argmax vs von Mises
+  preferred direction, for rotation and Δori separately, and tuning-quality filters).
 - `05_within_area/` — V1–V1 and PM–PM pairs: noise/trace correlation with vs without the first FA mode as a function
   of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), correlation vs ΔRF
   per Δori for GR and SP (`05c`), validation of the rotated
@@ -228,7 +236,9 @@ hard-coded drive paths.
   `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `01b`). Change
   with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
-  `pair_lib.py` (pairwise anatomical distance, ΔRF), `rf_lib.py` (RF smoothing/outliers/filters near labeled
+  `pair_lib.py` (pairwise anatomical distance, ΔRF), `geom_lib.py` (per-pair harmonic decomposition of the rotated
+  ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF
+  sampling; validated on model maps in `05d`; used in 05e/05f/06b/06c/06e), `rf_lib.py` (RF smoothing/outliers/filters near labeled
   cells), `tuning.py` (tuning metrics, `ori_remapping`), `RRRlib.py`/`regress_lib.py` (reduced-rank regression
   of behavior), `filter_lib.py`, `layer_lib.py` (`assign_layer2`), `psth.py`, `gain_lib.py`, `shuffle_lib.py`, `plot_lib.py` (shared colors and
   styling — import `*`; `panel_figsize`, `my_savefig`), `params.py`.

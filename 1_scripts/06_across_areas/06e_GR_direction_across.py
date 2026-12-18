@@ -139,3 +139,51 @@ my_savefig(fig, savedir, 'AheadBehind_Surr_deltadir_areas_%s_GR' % params['corr_
 
 fig = plot_csi_mean_deltaori_areas_ses(csi_dirs, deltadirs, areapairs, xlabel='Delta pref. dir (deg)')
 my_savefig(fig, savedir, 'Collinear_CSI_mean_Surr_deltadir_areas_%s_GR' % params['corr_type'])
+
+#%% ##############################################################################################################
+# Harmonic decomposition of the rotated delta RF maps per Δdir (rfgeometry.utils.geom_lib; validated on model maps
+# in 05d): per session, area pair and Δdir, corr = ring(r) + A2(r) cos 2theta + B2(r) sin 2theta + A1(r) sin theta
+# fitted on the individual pairs per 5 deg |delta RF| bin (same pair filters and rotation as the maps above), so the
+# angular terms are estimated at matched |delta RF| and not biased by uneven delta RF sampling. A2 > 0: collinear >
+# perpendicular (4/pi * surround A2 = the sector CSI at matched |delta RF|); B2: oblique, a control (~0); A1 > 0: ahead >
+# behind along the source's motion axis. Surround terms tested against 0 across sessions (one-sample t-tests, corrected
+# over Δdir x terms with params['multcomp_method']).
+# Across areas (directed V1-PM / PM-V1) each pair enters once, with a defined source: no damping with delta ori.
+# Rotation by the preferred direction, pairs split by delta preferred direction (delta_pref_dir), DSI filter on both
+# neurons as in the maps above. A1 is the main term here: compared with the sector ahead - behind (90 deg sectors), which
+# for a pure A1 sin(theta) term equals 4*sqrt(2)/pi * A1.
+# ##############################################################################################################
+from rfgeometry.utils.geom_lib import (fit_harmonic_sessions, harmonic_surround_tests, plot_harmonic_maps,
+                                       plot_harmonic_vs_sector, plot_harmonic_profile)
+
+redges      = np.arange(0, 55, 5)
+hres        = fit_harmonic_sessions(sessions, areapairs, deltadirs, redges, bincenters_2d=bincenters_2d,
+                                    corr_type=params['corr_type'], rf_type=params['rf_type'], r2_thr=params['r2_thr'],
+                                    tuned_thr=params['tuned_thr'],
+                                    dsi_thr=dsi_thr, dsi_filter='both', dpref_field='delta_pref_dir')
+pcorr       = harmonic_surround_tests(hres, areapairs, deltadirs)
+
+#%% Harmonic (matched |delta RF|) vs sector CSI per Δdir, and the other surround terms
+fig = plot_harmonic_vs_sector(csi_dirs[:, :, :, 0, 0], hres, deltadirs, areapairs, dlabel='Δ pref dir (deg)')
+my_savefig(fig, savedir, 'Harmonic_CSI_vs_sector_deltadir_%s_GR' % params['corr_type'])
+
+#%% Harmonic (matched |delta RF|) vs sector ahead - behind in the surround per delta dir
+fig = plot_harmonic_vs_sector(ab_surr[:, :, :, 0, 0], hres, deltadirs, areapairs, dlabel='Δ pref dir (deg)',
+                              sector_label='sector ahead - behind', harm_key='a1', harm_scale=4 * np.sqrt(2) / np.pi,
+                              harm_label='harmonic 4√2/π·A1', ylabel='Ahead - behind, surround (corr)')
+my_savefig(fig, savedir, 'Harmonic_AheadBehind_vs_sector_deltadir_%s_GR' % params['corr_type'])
+
+#%% A1(r) per delta dir: where in |delta RF| the ahead / behind asymmetry lies
+fig = plot_harmonic_profile(hres, redges, deltadirs, areapairs, term='A1', dlabel='Δdir', ylabel='A1 (corr; >0 ahead)')
+my_savefig(fig, savedir, 'Harmonic_A1_profile_deltadir_%s_GR' % params['corr_type'])
+
+#%% A2(r) per Δdir: where in |delta RF| the collinear / perpendicular structure lies
+fig = plot_harmonic_profile(hres, redges, deltadirs, areapairs, term='A2', dlabel='Δdir')
+my_savefig(fig, savedir, 'Harmonic_A2_profile_deltadir_%s_GR' % params['corr_type'])
+
+#%% Observed vs harmonic-fitted maps per Δdir, ring and angular coefficients vs |delta RF| (asterisks: surround tests)
+for iap, areapair in enumerate(areapairs):
+    fig = plot_harmonic_maps(hres, res['mean'][1][..., 0, 0], res['mean'][2][..., 0, 0], bincenters_2d, redges, deltadirs, iap, areapair,
+                             pcorr=pcorr, dlabel='Δdir')
+    my_savefig(fig, savedir, 'Harmonic_maps_deltadir_%s_%s_GR' % (areapair, params['corr_type']))
+
