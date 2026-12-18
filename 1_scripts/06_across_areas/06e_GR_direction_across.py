@@ -42,7 +42,6 @@ sessions            = load_pairwise(sessions, protocol='GR', corr_fields=[params
                                     pair_fields=['distmat_xy'])
 report_sessions(sessions)
 
-
 #%% Pair selection shared by the sections below: directed across-area pairs, RF fit r2, tuning and direction
 # selectivity (DSI) filters.
 areapairs           = ['V1-PM', 'PM-V1']
@@ -50,8 +49,8 @@ layerpairs          = ' '
 projpairs           = ' '
 
 deltadirs           = np.arange(0, 180 + 1, 22.5)        # delta preferred direction, 0 = same, 180 = opposite
-params['tuned_thr'] = 0.025
-dsi_thr             = 0.2       # DSI of included neurons (median DSI in GR is about 0.3)
+params['tuned_thr'] = 0.01
+dsi_thr             = 0       # DSI of included neurons (median DSI in GR is about 0.3)
 binkwargs   = dict(areapairs=areapairs, layerpairs=layerpairs, projpairs=projpairs, corr_type=params['corr_type'],
                    binresolution=params['binresolution'], rotate_prefori=params['rotate_prefori'], r2_thr=params['r2_thr'],
                    rf_type=params['rf_type'], tuned_thr=params['tuned_thr'], dsi_thr=dsi_thr)

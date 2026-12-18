@@ -7,23 +7,17 @@ RF sessions.
 
 import os
 from rfgeometry.loaddata.get_data_folder import *
-
 from rfgeometry.preprocessing.locate_rf import locate_rf_session
 from rfgeometry.preprocessing.locate_rf_v2 import locate_rf_session_v2, update_celldata_rf_v2
 
 # animal_ids          = ['LPE12223'] #If empty than all animals in folder will be processed
 # animal_ids          = ['LPE12013'] #If empty than all animals in folder will be processed
-# animal_ids          = [ 'LPE11086',
-#  'LPE10919',
-#  'LPE12223',
-#  'LPE12385']
 animal_ids          = [] #If empty than all animals in folder will be processed
 date_filter         = []
 # date_filter         = ['2023_04_12']
-# date_filter         = ['2024_05_07']
 # date_filter        = ['2023_10_12']
 # animal_ids          = ['LPE09665', 'LPE11495', 'LPE11998', 'LPE12013'] #If empty than all animals in folder will be processed
-animal_ids          = ['LPE11997'] #If empty than all animals in folder will be processed
+# animal_ids          = ['LPE11997'] #If empty than all animals in folder will be processed
 
 protocols           = ['RF']
 
