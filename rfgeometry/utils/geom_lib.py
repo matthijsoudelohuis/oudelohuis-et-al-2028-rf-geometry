@@ -15,6 +15,8 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
+from tqdm import tqdm
+from matplotlib.colors import Normalize, TwoSlopeNorm
 from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
@@ -382,4 +384,445 @@ def plot_harmonic_profile(hres, redges, dvals, areapairs, term='A2', dlabel='Δo
     axes[0, 0].legend(frameon=False, fontsize=5)
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
+    return fig
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Alternative map constructions (05h GR / 05i SP within area, 06f across areas): instead of the session-mean correlation per rotated
+# delta RF bin, a difference of two maps built on comparable delta RF sampling:
+#   (1) tuned vs untuned neurons (above vs below a percentile of a tuning measure per area), both rotated by their own
+#       preferred direction: untuned neurons have a noisy preferred direction, so their map carries the delta RF
+#       sampling and the isotropic structure but little tuning-related geometry;
+#   (2) observed vs a preferred direction shuffle (within area, among the neurons that enter the pairs):
+#       'target': each source keeps its own preferred direction, so every pair keeps its rotated delta RF (the maps
+#                 sample exactly the same rotated delta RFs); only the target's preference is permuted, which destroys
+#                 delta ori. Null of a delta ori group = a random subset of all pairs with the same rotated geometry.
+#       'all':    preferences permuted across neurons (null (b) of analysis_plan 0.4): unrotated delta RFs and the
+#                 preference distribution kept, the relation between a neuron's RF position and its tuning destroyed.
+#                 The null map is what RF sampling (e.g. an offset between the V1 and PM RF populations) and the
+#                 preference distribution alone produce after rotation.
+# All per pair (extract_pairs with rotate_prefori=False, rotated here), so the shuffles do not re-extract the pairs.
+# ----------------------------------------------------------------------------------------------------------------------
+def map_bins(binresolution=None, binlim=None):
+    """Bin edges and centers of the 2D delta RF maps, as in corr_lib.bin_corr_deltarf_ses (binresolution default
+    params['binresolution'], binlim default params['deltarf_max'])."""
+    binresolution   = params['binresolution'] if binresolution is None else binresolution
+    binlim          = params['deltarf_max'] if binlim is None else binlim
+    binedges        = np.arange(-binlim, binlim, binresolution) + binresolution / 2
+    return binedges, binedges[:-1] + binresolution / 2
+
+
+def rotate_pairs(d_az, d_el, pref_src):
+    """Rotate the delta RF of each pair (target - source) by the source's preferred direction (deg), identical to
+    bin_corr_deltarf_ses: returns x (collinear axis) and y (motion axis, + = ahead)."""
+    theta   = np.deg2rad(360 - np.asarray(pref_src, dtype=float))
+    c, s    = np.cos(theta), np.sin(theta)
+    return s * d_el + c * d_az, c * d_el - s * d_az
+
+
+def delta_pref_pairs(pref_a, pref_b, direction=False):
+    """Difference in preferred orientation (0-90 deg) or, with direction, preferred direction (0-180 deg), as
+    loaddata.pairwise.compute_delta_pref."""
+    d   = np.asarray(pref_a, dtype=float) - np.asarray(pref_b, dtype=float)
+    return np.abs(np.mod(d + 180, 360) - 180) if direction else np.abs(np.mod(d + 90, 180) - 90)
+
+
+def group_mask(dori, group):
+    """Pairs in a delta ori group: None = all pairs, a value, or an inclusive [min, max] range."""
+    if group is None:
+        return np.ones(len(dori), dtype=bool)
+    lo, hi  = (group, group) if np.isscalar(group) else group
+    return (dori >= lo - 1e-6) & (dori <= hi + 1e-6)
+
+
+def group_label(group):
+    return 'all' if group is None else ('%g' % group if np.isscalar(group) else '%g-%g' % tuple(group))
+
+
+def bin_pairs_2d(x, y, val, w, binedges):
+    """Weighted sum of val and summed weights per 2D bin: (ny, nx) arrays, rows = y (motion axis), columns = x
+    (collinear), like the maps of bin_corr_deltarf_ses."""
+    nb      = len(binedges) - 1
+    ix      = np.searchsorted(binedges, x, side='right') - 1
+    iy      = np.searchsorted(binedges, y, side='right') - 1
+    ok      = (ix >= 0) & (ix < nb) & (iy >= 0) & (iy < nb)
+    flat    = iy[ok] * nb + ix[ok]
+    s       = np.bincount(flat, weights=(w * val)[ok], minlength=nb * nb).reshape(nb, nb)
+    n       = np.bincount(flat, weights=w[ok], minlength=nb * nb).reshape(nb, nb)
+    return s, n
+
+
+def sector_csi_pairs(x, y, val, w, surround=None, min_counts=None):
+    """Surround sector CSI from pairs, as collinear_selectivity_index on the bin_corr_deltarf_ses angular surround bins:
+    four 90 deg sectors centered on +collinear, ahead, -collinear, behind, in |delta RF| within surround (default
+    params['geom_surround']); mean of the collinear sectors - mean of the perpendicular sectors; sectors with fewer than
+    min_counts (weighted) pairs left out."""
+    surround    = params['geom_surround'] if surround is None else surround
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    r           = np.hypot(x, y)
+    sel         = (r >= surround[0]) & (r <= surround[1])
+    # sector assignment exactly as the angular bins of bin_corr_deltarf_ses (same handling of the 45 deg borders):
+    # collinear = sectors 0 and 2, perpendicular = 1 and 3
+    phi         = np.mod(np.arctan2(x[sel], y[sel]) + np.pi / 2, 2 * np.pi)
+    phi         = np.mod(phi + np.pi / 4, 2 * np.pi) - np.pi / 4
+    k           = np.clip(np.floor((phi + np.pi / 4) / (np.pi / 2)).astype(int), 0, 3)
+    s           = np.bincount(k, weights=(w * val)[sel], minlength=4)
+    n           = np.bincount(k, weights=w[sel], minlength=4)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        m       = s / n
+    m[n < min_counts] = np.nan
+    col, perp   = m[[0, 2]], m[[1, 3]]
+    if not (np.isfinite(col).any() and np.isfinite(perp).any()):
+        return np.nan
+    return np.nanmean(col) - np.nanmean(perp)
+
+
+def _session_pairs(ses, areapairs, **pairkwargs):
+    """Unrotated pairs per area pair (extract_pairs, rotate_prefori=False) with a finite preferred direction for both
+    neurons; None for an area pair the session does not have."""
+    pref    = ses.celldata['pref_ori'].to_numpy(dtype=float)
+    out     = []
+    for areapair in areapairs:
+        if areapair != ' ' and not np.isin(areapair.split('-'), ses.celldata['roi_name'].unique()).all():
+            out.append(None)
+            continue
+        P   = extract_pairs(ses, areapair, rotate_prefori=False, **pairkwargs)
+        ok  = np.isfinite(pref[P['src']]) & np.isfinite(pref[P['tgt']])
+        out.append({'d_az': P['x'][ok], 'd_el': P['y'][ok], 'corr': P['corr'][ok], 'w': P['w'][ok],
+                    'src': P['src'][ok], 'tgt': P['tgt'][ok]})
+    return out
+
+
+def _empty_maps(nG, nS, nb, nA):
+    return np.full((nG, nS, nb, nb, nA), np.nan), np.zeros((nG, nS, nb, nb, nA))
+
+
+def tuning_split_maps(sessions, areapairs, groups, split_field='tuning_var', split_perc=50, direction_dori=False,
+                      redges=None, binedges=None, **pairkwargs):
+    """Rotated delta RF maps of pairs of two tuned neurons vs pairs of two untuned neurons: per session and area, the
+    neurons with an RF fit (r2 > r2_thr) and a preferred direction are split at the split_perc percentile of
+    celldata[split_field] ('tuned' above, 'untuned' at or below). Every pair is rotated by its source's preferred
+    direction, delta ori groups (group_mask) from celldata['pref_ori'] (orientation, or direction with
+    direction_dori). pairkwargs go to extract_pairs (corr_type, rf_type, r2_thr, ...; tuned_thr is set to 0).
+    Returns a dict with, per class ('tuned', 'untuned'): map / cnt (groups, sessions, ny, nx, areapairs; mean
+    correlation and weighted pair count per bin), csi (sector CSI) and hcsi (harmonic 4/pi A2 at matched |delta RF|,
+    redges default 0:5:55) (groups, sessions, areapairs), npairs; plus bincenters and the split thresholds."""
+    binedges        = map_bins()[0] if binedges is None else binedges
+    redges          = np.arange(0, 55, 5) if redges is None else redges
+    r2_thr          = params['r2_thr'] if pairkwargs.get('r2_thr') is None else pairkwargs['r2_thr']
+    rf_type         = params['rf_type'] if pairkwargs.get('rf_type') is None else pairkwargs['rf_type']
+    pairkwargs      = {**pairkwargs, 'tuned_thr': 0}
+    nG, nS, nA, nb  = len(groups), len(sessions), len(areapairs), len(binedges) - 1
+    classes         = ('tuned', 'untuned')
+    res             = {'bincenters': binedges[:-1] + np.diff(binedges) / 2, 'groups': groups, 'classes': classes,
+                       'thr': np.full((nS, 2), np.nan)}
+    for cl in classes:
+        res[cl]     = dict(zip(('map', 'cnt'), _empty_maps(nG, nS, nb, nA)))
+        for k in ('csi', 'hcsi', 'npairs'):
+            res[cl][k] = np.full((nG, nS, nA), np.nan)
+
+    for ises, ses in enumerate(sessions):
+        cd          = ses.celldata
+        pref        = cd['pref_ori'].to_numpy(dtype=float)
+        field       = cd[split_field].to_numpy(dtype=float)
+        elig        = np.asarray(cd['rf_r2_' + rf_type] > r2_thr) & np.isfinite(pref) & np.isfinite(field)
+        member      = {cl: np.zeros(len(cd), dtype=bool) for cl in classes}
+        for ia, area in enumerate(params['areas']):
+            inarea  = elig & np.asarray(cd['roi_name'] == area)
+            if inarea.sum() < 10:
+                continue
+            thr     = np.percentile(field[inarea], split_perc)
+            res['thr'][ises, ia] = thr
+            member['tuned']   |= inarea & (field > thr)
+            member['untuned'] |= inarea & (field <= thr)
+
+        for iap, P in enumerate(_session_pairs(ses, areapairs, **pairkwargs)):
+            if P is None:
+                continue
+            x, y    = rotate_pairs(P['d_az'], P['d_el'], pref[P['src']])
+            dori    = delta_pref_pairs(pref[P['src']], pref[P['tgt']], direction=direction_dori)
+            for cl in classes:
+                incl    = member[cl][P['src']] & member[cl][P['tgt']]
+                for ig, g in enumerate(groups):
+                    m   = incl & group_mask(dori, g)
+                    if m.sum() < 10 * params['min_counts']:
+                        continue
+                    s, n = bin_pairs_2d(x[m], y[m], P['corr'][m], P['w'][m], binedges)
+                    with np.errstate(invalid='ignore'):
+                        res[cl]['map'][ig, ises, :, :, iap] = s / n
+                    res[cl]['cnt'][ig, ises, :, :, iap]    = n
+                    res[cl]['csi'][ig, ises, iap]          = sector_csi_pairs(x[m], y[m], P['corr'][m], P['w'][m])
+                    r, th = np.hypot(x[m], y[m]), np.arctan2(y[m], x[m])
+                    fit = fit_harmonic(r, th, P['corr'][m], redges, weights=P['w'][m])
+                    res[cl]['hcsi'][ig, ises, iap]         = harmonic_csi(fit, redges)
+                    res[cl]['npairs'][ig, ises, iap]       = P['w'][m].sum()
+    return res
+
+
+def pref_shuffle_maps(sessions, areapairs, groups, nshuf=100, modes=('target', 'all'), direction_dori=False, seed=0,
+                      binedges=None, **pairkwargs):
+    """Observed rotated delta RF maps per delta ori group and the same maps under preferred direction shuffles (see the
+    section comment): per shuffle, celldata['pref_ori'] is permuted within each area among the neurons that enter any
+    of the area pairs; 'target' uses the permuted preference for the target only (delta ori), 'all' for the rotation
+    and delta ori. One permutation per shuffle and session, shared by the area pairs and modes. pairkwargs go to
+    extract_pairs (corr_type, rf_type, r2_thr, tuned_thr, ...).
+    Returns a dict: bincenters, groups, modes; obs: map / cnt (groups, sessions, ny, nx, areapairs) and csi (groups,
+    sessions, areapairs); per mode: map (pooled over shuffles: summed correlations / summed counts), cnt (mean count
+    per shuffle), csi (nshuf, groups, sessions, areapairs)."""
+    binedges        = map_bins()[0] if binedges is None else binedges
+    rng             = np.random.default_rng(seed)
+    nG, nS, nA, nb  = len(groups), len(sessions), len(areapairs), len(binedges) - 1
+    res             = {'bincenters': binedges[:-1] + np.diff(binedges) / 2, 'groups': groups, 'modes': modes,
+                       'nshuf': nshuf, 'obs': dict(zip(('map', 'cnt'), _empty_maps(nG, nS, nb, nA)))}
+    res['obs']['csi'] = np.full((nG, nS, nA), np.nan)
+    for mode in modes:
+        res[mode]   = dict(zip(('map', 'cnt'), _empty_maps(nG, nS, nb, nA)))
+        res[mode]['csi'] = np.full((nshuf, nG, nS, nA), np.nan)
+
+    def _fill(dest, ig, ises, iap, x, y, corr, w, m, ishuf=None):
+        if m.sum() < 10 * params['min_counts']:
+            return None
+        s, n    = bin_pairs_2d(x[m], y[m], corr[m], w[m], binedges)
+        csi     = sector_csi_pairs(x[m], y[m], corr[m], w[m])
+        if ishuf is None:
+            with np.errstate(invalid='ignore'):
+                dest['map'][ig, ises, :, :, iap] = s / n
+            dest['cnt'][ig, ises, :, :, iap] = n
+            dest['csi'][ig, ises, iap]       = csi
+        else:
+            dest['csi'][ishuf, ig, ises, iap] = csi
+        return s, n
+
+    for ises, ses in enumerate(tqdm(sessions, desc='Preference shuffles')):
+        cd          = ses.celldata
+        pref        = cd['pref_ori'].to_numpy(dtype=float)
+        area        = cd['roi_name'].to_numpy()
+        pairs       = _session_pairs(ses, areapairs, **pairkwargs)
+        used        = np.zeros(len(cd), dtype=bool)
+        for P in pairs:
+            if P is not None:
+                used[P['src']] = True
+                used[P['tgt']] = True
+        # observed
+        for iap, P in enumerate(pairs):
+            if P is None:
+                continue
+            x, y    = rotate_pairs(P['d_az'], P['d_el'], pref[P['src']])
+            dori    = delta_pref_pairs(pref[P['src']], pref[P['tgt']], direction=direction_dori)
+            for ig, g in enumerate(groups):
+                _fill(res['obs'], ig, ises, iap, x, y, P['corr'], P['w'], group_mask(dori, g))
+        # shuffles: summed maps over shuffles per mode
+        acc         = {mode: (np.zeros((nG, nb, nb, nA)), np.zeros((nG, nb, nb, nA))) for mode in modes}
+        for ishuf in range(nshuf):
+            perm        = pref.copy()
+            for a in np.unique(area[used]):
+                idx     = np.nonzero(used & (area == a))[0]
+                perm[idx] = pref[rng.permutation(idx)]
+            for iap, P in enumerate(pairs):
+                if P is None:
+                    continue
+                for mode in modes:
+                    psrc    = pref[P['src']] if mode == 'target' else perm[P['src']]
+                    x, y    = rotate_pairs(P['d_az'], P['d_el'], psrc)
+                    dori    = delta_pref_pairs(psrc, perm[P['tgt']], direction=direction_dori)
+                    for ig, g in enumerate(groups):
+                        out = _fill(res[mode], ig, ises, iap, x, y, P['corr'], P['w'], group_mask(dori, g), ishuf)
+                        if out is not None:
+                            acc[mode][0][ig, :, :, iap] += out[0]
+                            acc[mode][1][ig, :, :, iap] += out[1]
+        for mode in modes:
+            s, n    = acc[mode]
+            with np.errstate(invalid='ignore'):
+                res[mode]['map'][:, ises] = np.where(n > 0, s / n, np.nan)
+            res[mode]['cnt'][:, ises] = n / nshuf
+    return res
+
+
+def session_diff(map_a, cnt_a, map_b, cnt_b, min_counts=None):
+    """Per-session difference map a - b, NaN where either has fewer than min_counts pairs (default
+    params['min_counts']); returns the difference and the smaller count, same shape as the inputs."""
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    cnt         = np.minimum(cnt_a, cnt_b)
+    d           = np.where((cnt_a >= min_counts) & (cnt_b >= min_counts), map_a - map_b, np.nan)
+    return d, cnt
+
+
+def plot_map_difference(maps, cnts, bincenters_2d, groups, labels, title='', deglim=60, gaussian_sigma=None, perclim=2):
+    """Rows: map a, map b (session means) and a - b (session mean of the per-session differences); columns: delta ori
+    groups. maps, cnts: [a, b], each (groups, sessions, ny, nx) for one area pair. Bins with fewer than
+    params['min_counts'] pairs in a session are left out; maps smoothed for display with gaussian_sigma (default
+    params['gaussian_sigma']). Every map has its own color scale and colorbar, from its perclim to 100 - perclim
+    percentile; row 3 (a - b) is diverging with white = 0 when the range spans 0, else sequential (Reds / Blues). Dashed: the surround ring
+    (params['geom_surround']); dotted: the 45 deg sector borders of the CSI."""
+    from rfgeometry.utils.corr_lib import session_mean_map
+    gaussian_sigma = params['gaussian_sigma'] if gaussian_sigma is None else gaussian_sigma
+    nG          = len(groups)
+    fig, axes   = plt.subplots(3, nG, figsize=panel_figsize(nG, 3), squeeze=False)
+    X, Y        = np.meshgrid(bincenters_2d, bincenters_2d)
+    outside     = np.hypot(X, Y) > deglim
+    for ig, g in enumerate(groups):
+        d, dc       = session_diff(maps[0][ig], cnts[0][ig], maps[1][ig], cnts[1][ig])
+        mab         = [session_mean_map(maps[i][ig], cnts[i][ig], gaussian_sigma=gaussian_sigma)[0] for i in range(2)]
+        md, _       = session_mean_map(d, dc, gaussian_sigma=gaussian_sigma)
+        for irow, (M, cmap, lab) in enumerate([(mab[0], 'magma', labels[0]), (mab[1], 'magma', labels[1]),
+                                               (md, 'RdBu_r', '%s - %s' % tuple(labels))]):
+            ax      = axes[irow, ig]
+            M       = np.where(outside, np.nan, M)
+            vals    = M[np.isfinite(M)]
+            lims    = np.percentile(vals, [perclim, 100 - perclim]) if len(vals) else (0, 1)
+            if irow < 2:
+                norm = Normalize(vmin=lims[0], vmax=lims[1])
+            elif lims[0] < 0 < lims[1]:     # difference with both signs: diverging, white = 0
+                norm = TwoSlopeNorm(vmin=lims[0], vcenter=0, vmax=lims[1])
+            else:                           # one sign only: sequential (white would not mean 0)
+                cmap, norm = ('Reds' if lims[0] >= 0 else 'Blues_r'), Normalize(vmin=lims[0], vmax=lims[1])
+            im      = ax.pcolormesh(bincenters_2d, bincenters_2d, M, cmap=cmap, norm=norm, shading='nearest')
+            ax.set_facecolor('grey')
+            ax.set_aspect('equal')
+            ax.set_xlim([-deglim, deglim]); ax.set_ylim([-deglim, deglim])
+            ax.set_xticks([-deglim, 0, deglim]); ax.set_yticks([-deglim, 0, deglim])
+            for rad in params['geom_surround']:
+                ax.add_patch(plt.Circle((0, 0), rad, color='white', fill=False, linestyle='--', linewidth=0.4))
+            for sx, sy in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
+                ax.plot([0, sx * deglim], [0, sy * deglim], color='white', linestyle=':', linewidth=0.4)
+            ax.set_title('Δori %s: %s' % (group_label(g), lab), fontsize=5)
+            cb      = plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+            cb.ax.tick_params(labelsize=4)
+    axes[-1, 0].set_xlabel('Collinear Δ RF (deg)')
+    axes[-1, 0].set_ylabel('Motion axis Δ RF (deg)')
+    fig.suptitle(title)
+    plt.tight_layout()
+    return fig
+
+
+def plot_csi_difference(csi_a, csi_b, groups, areapairs, labels, ylabel='Surround CSI (corr)'):
+    """Per area pair: CSI of a and b (mean +- SEM over sessions) per delta ori group (top) and the paired difference
+    a - b (bottom) with the paired t-test p per group (uncorrected). csi_a, csi_b: (groups, sessions, areapairs).
+    Returns the figure and a DataFrame of the tests."""
+    gl          = [group_label(g) for g in groups]
+    xg          = np.arange(len(groups))
+    nA          = len(areapairs)
+    fig, axes   = plt.subplots(2, nA, figsize=panel_figsize(nA, 2), sharex=True, squeeze=False)
+    rows        = []
+    for iap, areapair in enumerate(areapairs):
+        ax      = axes[0, iap]
+        for data, lab, clr, o in [(csi_a, labels[0], 'k', -0.1), (csi_b, labels[1], 'grey', 0.1)]:
+            m, se, _, _ = mean_sem_t(data[:, :, iap])
+            ax.errorbar(xg + o, m, se, color=clr, marker='o', markersize=2, label=lab)
+        ax.axhline(0, color='grey', linewidth=0.3)
+        ax.set_title(areapair)
+        ax.legend(frameon=False, fontsize=5)
+        ax      = axes[1, iap]
+        d       = csi_a[:, :, iap] - csi_b[:, :, iap]
+        m, se, t, n = mean_sem_t(d)
+        ax.errorbar(xg, m, se, color='k', marker='o', markersize=2)
+        for ig in range(len(groups)):
+            ok  = np.isfinite(d[ig])
+            ax.plot(np.full(ok.sum(), xg[ig]) + 0.15, d[ig][ok], '.', color='grey', markersize=1.5)
+            p   = stats.ttest_1samp(d[ig][ok], 0).pvalue if ok.sum() > 2 else np.nan
+            rows.append(dict(areapair=areapair, group=gl[ig], label_a=labels[0], label_b=labels[1],
+                             csi_a=np.nanmean(csi_a[ig, :, iap]), csi_b=np.nanmean(csi_b[ig, :, iap]),
+                             diff=m[ig], sem=se[ig], t=t[ig], n=n[ig], p=p))
+        ax.axhline(0, color='grey', linewidth=0.3)
+        for r in rows[-len(groups):]:
+            if np.isfinite(r['p']):
+                ax.text(gl.index(r['group']), ax.get_ylim()[1], _stars(r['p']), ha='center', va='top', fontsize=6)
+        ax.set_xticks(xg)
+        ax.set_xticklabels(gl, rotation=45)
+        ax.set_xlabel('Δ pref ori group (deg)')
+    axes[0, 0].set_ylabel(ylabel)
+    axes[1, 0].set_ylabel('%s - %s' % tuple(labels))
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    plt.tight_layout(rect=(0, 0, 1, 0.93))     # room for a suptitle set by the caller
+    return fig, pd.DataFrame(rows)
+
+
+ISO_ORTHO_CLRS = {'iso-tuned': '#2166ac', 'ortho-tuned': '#e08214'}      # blue vs orange (no red/green pairs)
+
+
+def csi_iso_ortho_tests(csi, classes, cats, areapairs, method=None):
+    """Tests of surround CSIs per area pair: csi[cl] (cats, sessions, areapairs) for each class cl (e.g. tuned,
+    untuned) and delta ori category (e.g. iso-, ortho-tuned). Families, each corrected over its tests per area pair
+    (method, default params['multcomp_method']): 'vs 0' (one-sample t, every class x category), 'iso vs ortho' (paired
+    t across sessions, per class) and 'tuned vs untuned' (paired t, per category; only with two classes). Returns a
+    DataFrame with mean, sem, n, t, p and p_corr per test."""
+    method  = params['multcomp_method'] if method is None else method
+    rows    = []
+    for iap, areapair in enumerate(areapairs):
+        fam = []
+        for cl in classes:
+            for ic, cat in enumerate(cats):
+                a = csi[cl][ic, :, iap]
+                a = a[np.isfinite(a)]
+                r = stats.ttest_1samp(a, 0) if len(a) > 2 else None
+                fam.append(dict(test='vs 0', comparison='%s %s' % (cl, cat), mean=np.mean(a) if len(a) else np.nan,
+                                sem=stats.sem(a) if len(a) > 1 else np.nan, n=len(a),
+                                t=r.statistic if r else np.nan, p=r.pvalue if r else np.nan))
+        pairs = [('iso vs ortho', '%s: %s - %s' % (cl, cats[0], cats[1]), csi[cl][0, :, iap], csi[cl][1, :, iap])
+                 for cl in classes]
+        if len(classes) == 2:
+            pairs += [('tuned vs untuned', '%s: %s - %s' % (cat, classes[0], classes[1]), csi[classes[0]][ic, :, iap],
+                       csi[classes[1]][ic, :, iap]) for ic, cat in enumerate(cats)]
+        for test, comp, a, b in pairs:
+            d = (a - b)[np.isfinite(a - b)]
+            r = stats.ttest_1samp(d, 0) if len(d) > 2 else None
+            fam.append(dict(test=test, comparison=comp, mean=np.mean(d) if len(d) else np.nan,
+                            sem=stats.sem(d) if len(d) > 1 else np.nan, n=len(d),
+                            t=r.statistic if r else np.nan, p=r.pvalue if r else np.nan))
+        df  = pd.DataFrame(fam).assign(areapair=areapair)
+        df['p_corr'] = np.nan
+        for test, g in df.groupby('test'):
+            ok = g['p'].notna()
+            if ok.any():
+                df.loc[g.index[ok], 'p_corr'] = multipletests(g['p'][ok], method=method)[1]
+        rows.append(df)
+    return pd.concat(rows, ignore_index=True)[['areapair', 'test', 'comparison', 'mean', 'sem', 'n', 't', 'p', 'p_corr']]
+
+
+def plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CSI (corr)', clrs=None):
+    """Horizontal surround CSI plot, one panel per area pair: x = CSI (< 0 perpendicular, > 0 collinear enhanced),
+    rows = delta ori categories (cats, e.g. iso- and ortho-tuned, colors clrs), within a row one marker per class
+    (classes[0] filled, classes[1] open), mean +- SEM over sessions with the sessions as dots. Asterisks: CSI vs 0
+    (p_corr of tests from csi_iso_ortho_tests); the iso vs ortho and tuned vs untuned tests are written in the panel."""
+    clrs    = ISO_ORTHO_CLRS if clrs is None else clrs
+    nA      = len(areapairs)
+    offs    = np.linspace(0.15, -0.15, len(classes)) if len(classes) > 1 else [0]
+    fig, axes = plt.subplots(1, nA, figsize=panel_figsize(nA, 1.3), squeeze=False)
+    for iap, areapair in enumerate(areapairs):
+        ax  = axes[0, iap]
+        T   = tests[tests['areapair'] == areapair]
+        for ic, cat in enumerate(cats):
+            yrow = len(cats) - 1 - ic
+            for icl, cl in enumerate(classes):
+                a   = csi[cl][ic, :, iap]
+                a   = a[np.isfinite(a)]
+                if not len(a):
+                    continue
+                y   = yrow + offs[icl]
+                ax.plot(a, y + np.random.default_rng(icl).uniform(-0.04, 0.04, len(a)), '.', color=clrs[cat],
+                        alpha=0.35, markersize=2, markeredgewidth=0)
+                ax.errorbar(np.mean(a), y, xerr=stats.sem(a) if len(a) > 1 else 0, color=clrs[cat], marker='o',
+                            markersize=3.5, markerfacecolor=clrs[cat] if icl == 0 else 'white', capsize=0, linewidth=0.8)
+                p   = T.loc[(T['test'] == 'vs 0') & (T['comparison'] == '%s %s' % (cl, cat)), 'p_corr']
+                if len(p) and np.isfinite(p.iloc[0]) and _stars(p.iloc[0]):
+                    ax.text(1.02, y, _stars(p.iloc[0]), transform=ax.get_yaxis_transform(), color=clrs[cat],
+                            va='center', ha='left', fontsize=6)
+        ax.axvline(0, color='grey', linewidth=0.4, linestyle='--')
+        ax.set_yticks(range(len(cats)))
+        ax.set_yticklabels(cats[::-1])
+        for lab in ax.get_yticklabels():
+            lab.set_color(clrs[lab.get_text()])
+        ax.set_ylim(-0.6, len(cats) - 0.4)
+        lo, hi = ax.get_xlim()
+        lim = max(abs(lo), abs(hi))
+        ax.set_xlim(-lim, lim)
+        ax.set_xlabel('%s\n← perpendicular   collinear →' % xlabel)
+        txt = ['%s: p=%.3g' % (r['comparison'], r['p_corr']) for _, r in T[T['test'] != 'vs 0'].iterrows()]
+        ax.set_title('%s\n%s' % (areapair, '\n'.join(txt)), fontsize=5)
+        if iap == 0 and len(classes) > 1:
+            from matplotlib.lines import Line2D
+            ax.legend([Line2D([], [], color='k', marker='o', markersize=3.5, markerfacecolor=f, linestyle='none')
+                       for f in ('k', 'white')], classes, frameon=False, fontsize=5, loc='lower left')
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    plt.tight_layout(rect=(0, 0, 1, 0.93))     # room for a suptitle set by the caller
     return fig

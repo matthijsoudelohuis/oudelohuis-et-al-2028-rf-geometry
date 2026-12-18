@@ -1,0 +1,33 @@
+stimset,comparison,measure,values,n_ses,mean,sd,t
+Grating Stimuli,Within V1,mean (all dRF),lab,20,0.004602880321179913,0.0027447624760163674,7.499631301716306
+Grating Stimuli,Within V1,mean (all dRF),unl,20,0.004853058431053615,0.002582051273053827,8.405540713976471
+Grating Stimuli,Within V1,mean (all dRF),lab - unl,20,-0.0002501781098737023,0.001311755475192258,-0.852926129510561
+Grating Stimuli,Within V1,matched - distant,lab,20,0.004794727081072346,0.0031077411268514727,6.899761112148331
+Grating Stimuli,Within V1,matched - distant,unl,20,0.004573967397107906,0.0018139763545363015,11.276554957537487
+Grating Stimuli,Within V1,matched - distant,lab - unl,20,0.0002207596839644391,0.002305013017892723,0.4283131211876133
+Grating Stimuli,Within V1,split-half r (curve vs dRF),lab,20,0.9300652991639207,,
+Grating Stimuli,Within V1,split-half r (curve vs dRF),lab - unl,20,-0.664779492241988,,
+Grating Stimuli,Within PM,mean (all dRF),lab,20,0.007294057771871347,0.006442433160087056,5.063307171197595
+Grating Stimuli,Within PM,mean (all dRF),unl,20,0.007213762951710318,0.005696774849607478,5.663016271287335
+Grating Stimuli,Within PM,mean (all dRF),lab - unl,20,8.029482016103125e-05,0.0023460053915602,0.15306416325137356
+Grating Stimuli,Within PM,matched - distant,lab,20,0.004541294512762051,0.004789665160471042,4.2402309540085135
+Grating Stimuli,Within PM,matched - distant,unl,20,0.004373885566373016,0.002733779800688636,7.155152327741675
+Grating Stimuli,Within PM,matched - distant,lab - unl,20,0.00016740894638903422,0.004007990428029807,0.18679574758940246
+Grating Stimuli,Within PM,split-half r (curve vs dRF),lab,20,0.9177742396793154,,
+Grating Stimuli,Within PM,split-half r (curve vs dRF),lab - unl,20,0.2909618829487053,,
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),lab,20,0.0028938819802587067,0.0028824615097365926,4.489854802821983
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),unl,20,0.00311479816001005,0.002551760809553647,5.458897554894291
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),lab - unl,20,-0.00022091617975134427,0.0011032818931490768,-0.8954802907960364
+Grating Stimuli,V1 -> PM (FF),matched - distant,lab,20,0.0016591445599377149,0.0028312023121814384,2.6207664528651677
+Grating Stimuli,V1 -> PM (FF),matched - distant,unl,20,0.0018016645302134377,0.0014039230103566535,5.739124342985206
+Grating Stimuli,V1 -> PM (FF),matched - distant,lab - unl,20,-0.00014251997027572307,0.00249296499073644,-0.2556669210132988
+Grating Stimuli,V1 -> PM (FF),split-half r (curve vs dRF),lab,20,0.8401397820791806,,
+Grating Stimuli,V1 -> PM (FF),split-half r (curve vs dRF),lab - unl,20,0.13932249531075222,,
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),lab,20,0.0030491543006029515,0.0027017721176822358,5.047143869323126
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),unl,20,0.00311479816001005,0.002551760809553647,5.458897554894291
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),lab - unl,20,-6.5643859407099e-05,0.0010008357796480194,-0.29332311039346426
+Grating Stimuli,PM -> V1 (FB),matched - distant,lab,20,0.002628895696009751,0.0032773653405568483,3.5872653007526134
+Grating Stimuli,PM -> V1 (FB),matched - distant,unl,20,0.0018016645302134377,0.0014039230103566535,5.739124342985206
+Grating Stimuli,PM -> V1 (FB),matched - distant,lab - unl,20,0.000827231165796313,0.0025862309952029857,1.4304562301340555
+Grating Stimuli,PM -> V1 (FB),split-half r (curve vs dRF),lab,20,0.9245198756122694,,
+Grating Stimuli,PM -> V1 (FB),split-half r (curve vs dRF),lab - unl,20,0.28967451389861376,,

@@ -423,6 +423,72 @@ def hist_corr_areas_labeling(sessions,corr_type='trace_corr',filternear=True,min
     return bincenters,histcorr,meancorr,varcorr,fraccorr
 
 
+def remove_fa_mode(R, areas, n_components=1):
+    """Remove from residuals R (neurons x samples, centered) the first n_components factors of a factor analysis
+    fitted separately per area (as 04c_run_pipeline_grid). Returns the cleaned copy."""
+    from sklearn.decomposition import FactorAnalysis
+    Rc = R.copy()
+    for area in np.unique(areas):
+        idx     = areas == area
+        X       = R[idx].T                                  # samples x neurons
+        keep    = X.std(axis=0) > 0                         # FA needs nonzero variance
+        if keep.sum() <= n_components:
+            continue
+        fa      = FactorAnalysis(n_components=n_components, random_state=0).fit(X[:, keep])
+        sub     = np.zeros_like(X)
+        sub[:, keep] = fa.transform(X[:, keep]) @ fa.components_
+        Rc[idx] = (X - sub).T
+    return Rc
+
+
+def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None):
+    """Noise correlations without the first FA mode(s), as 04c's noise_corr_condFA: per stimulus condition (GR:
+    direction, GN: center orientation x speed) the residuals (respmat minus the condition mean), the first
+    n_components FA factors removed per area (remove_fa_mode), correlations per condition, then averaged over the
+    conditions with >= min_trials trials (default params['noise_min_trials']), NaN ignored. Full N x N, float32."""
+    min_trials  = params['noise_min_trials'] if min_trials is None else min_trials
+    td          = ses.trialdata
+    if protocol == 'GR':
+        cond    = td['Orientation'].to_numpy()
+    elif protocol == 'GN':
+        cond    = (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
+    else:
+        raise ValueError('protocol must be GR or GN')
+    X           = np.asarray(ses.respmat, dtype=float)
+    areas       = ses.celldata['roi_name'].to_numpy()
+    N           = X.shape[0]
+    s, n        = np.zeros((N, N)), np.zeros((N, N), dtype=np.int32)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        for c in np.unique(cond):
+            idx = np.where(cond == c)[0]
+            if len(idx) < min_trials:
+                continue
+            R   = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
+            C   = np.corrcoef(remove_fa_mode(R, areas, n_components))
+            ok  = np.isfinite(C)
+            s[ok] += C[ok]
+            n   += ok
+        out     = (s / n).astype(np.float32)
+    np.fill_diagonal(out, np.nan)
+    return out
+
+
+def compute_trace_corr_fa(ses, n_components=1, binwidth=None):
+    """Trace correlations without the first FA mode(s), as 04c's trace_corr_FA: the traces (ses.calciumdata) averaged
+    in bins of binwidth s (default params['trace_corr_binwidth']; last incomplete bin dropped), centered, the first
+    n_components FA factors removed per area (remove_fa_mode), then correlated. Full N x N, float32, NaN diagonal."""
+    binwidth    = params['trace_corr_binwidth'] if binwidth is None else binwidth
+    nfr         = max(int(np.round(ses.sessiondata['fs'][0] * binwidth)), 1)
+    data        = np.asarray(ses.calciumdata, dtype=float).T            # neurons x time
+    nbins       = data.shape[1] // nfr
+    B           = data[:, :nbins * nfr].reshape(data.shape[0], nbins, nfr).mean(axis=2)
+    B           = B - B.mean(axis=1, keepdims=True)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        out     = np.corrcoef(remove_fa_mode(B, ses.celldata['roi_name'].to_numpy(), n_components)).astype(np.float32)
+    np.fill_diagonal(out, np.nan)
+    return out
+
+
 def filter_corr_p(r,n,p_thr=0.01):
     """Filter out non-significant correlations in a correlation matrix.
     Parameters
@@ -1218,7 +1284,7 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                     normalize=False,dsi_thr=0,dsi_filter='both',min_dist=None,filtersign=None,corr_thr=0.05,
                     rotate_prefori=False,deltaori=None,deltaoris=None,dpref_field='delta_pref',
                     centerori=None,centeroris=None,surroundori=None,
-                    shufflefield=None,center=None,surround=None):
+                    shufflefield=None,center=None,surround=None,min_ncells=10):
     """
     Binning pairwise correlations as a function of pairwise delta azimuth and elevation.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
@@ -1251,6 +1317,8 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
     (default) applies it to both neurons, 'source' only to the source (row) neuron. noise_thr (default None) filters
     on celldata['noise_level'] < noise_thr; None = no noise filter.
     dsi_thr: celldata['DSI'] > dsi_thr, for both neurons (dsi_filter='both', default) or the source only ('source').
+    min_ncells: a session's category (and delta ori selection) is binned only with more than min_ncells source and
+    more than min_ncells target neurons (default 10; lower it for small populations such as labeled neurons).
     dpref_field: the session attribute deltaori/deltaoris select on: 'delta_pref' / 'delta_pref_ori' (0-90 deg,
     orientation) or 'delta_pref_dir' (0-180 deg, direction; set by load_pairwise, NaN without direction tuning).
 
@@ -1473,7 +1541,7 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                         selfilter  = selfilter & (pref_ori == cori)[:,None]
                     dorifilters.append(None if (dori is None and cori is None) else selfilter)
 
-                minNcells = 10
+                minNcells = min_ncells
                 for iori, dorifilter in enumerate(dorifilters):
                     for (iap,ilp,ipp), catfilter in catfilters:
                         cellfilter  = catfilter if dorifilter is None else np.logical_and(catfilter, dorifilter)

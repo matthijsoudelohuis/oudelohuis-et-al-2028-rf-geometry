@@ -130,3 +130,19 @@ def load_pairwise(sessions, protocol, calciumversion=None, corr_fields=CORR_FIEL
         if delta_pref:
             add_delta_pref(ses)
     return sessions
+
+
+def load_noise_corr_fa(ses, protocol, calciumversion=None, as_field='noise_corr_FA'):
+    """Correlations without the first FA mode (1_scripts/07_labeled/07d_run_noisecorr_FA): noise correlations (per area
+    and condition) of a GR or GN session, or trace correlations (per area) of an SP session, in the row order of its
+    celldata (checked on cell_id); set as ses.<as_field> and returned."""
+    calciumversion = params['calciumversion'] if calciumversion is None else calciumversion
+    fname   = os.path.join(pipeline_dir('07d_run_noisecorr_FA', 'store', '%s_%s' % (protocol, calciumversion), create=False),
+                           '%s.npz' % ses.session_id)
+    if not os.path.exists(fname):
+        raise FileNotFoundError('%s not found: run 1_scripts/07_labeled/07d_run_noisecorr_FA.py first' % fname)
+    d       = np.load(fname)
+    assert np.array_equal(d['cell_id'], ses.celldata['cell_id'].to_numpy().astype(str)), 'cell order differs from 07d'
+    key     = 'trace_corr_FA' if protocol == 'SP' else 'noise_corr_FA'
+    setattr(ses, as_field, d[key])
+    return d[key]

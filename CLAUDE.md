@@ -46,9 +46,11 @@ Raw/processed data is **not** in the repo; it lives on machine-specific drives r
 - `celldata` already holds per-neuron RF fits from sparse noise (`rf_az_F, rf_el_F, rf_sx_F, rf_sy_F, rf_r2_F`
   and the `Fneu`/`Fsmooth` variants), `roi_name` (area), `depth`, `labeled` (`lab`/`unl`), `arealabel`,
   `noise_level`, `cell_id`. RF version 2 (`rfgeometry/preprocessing/locate_rf_v2.py`, run from `00b`; robust fit,
-  block-center coordinates, December 2026) replaces these columns in place and adds `rf_r2thr_*`, `rf_sig_*`
-  (r2 above the session's shuffle-null threshold, p < 0.01), `rf_split_*` (split-half center distance, deg) and
-  `rf_outlier_F`; the v1 values stay as `rf_*_v1` (e.g. `rf_az_F_v1`). Sessions not yet rerun have only v1.
+  block-center coordinates, December 2026; run for all GR/GN/SP sessions) is stored in `celldata.csv` **next to** v1
+  with a `_v2` suffix (`rf_az_F_v2`, …, plus `rf_r2thr_*_v2`, `rf_sig_*_v2` (r2 above the session's shuffle-null
+  threshold, p < 0.01), `rf_split_*_v2` (split-half center distance, deg), `rf_outlier_F_v2`); `rf_az_F` etc. on disk
+  are still v1. `01a` (`apply_rf_v2`) moves v2 into the standard names in the datasets (`rf_az_F`, `rf_sig_F`, …) and
+  keeps v1 as `rf_*_v1`, so analyses on the datasets use v2. Data loaded directly from the CSVs is v1 unless mapped.
 - GR tuning in the datasets (01a, `tuning.compute_tuning_wrapper(fit_vonmises=True)`) also has a double von Mises fit
   (peaks 180° apart, shared width): `vm_pref_dir` (larger peak), `vm_pref_ori`, `vm_amp_pref/null`, `vm_DSI` (from the
   amplitudes), `vm_width` (HWHM), `vm_r2`, `vm_r2_cv` (even/odd trials), and bootstrap reliability
@@ -180,16 +182,25 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   of anatomical distance (`05a`) and of ΔRF (`05b`) for GR, GN and SP (from the `04c` binned sums), correlation vs ΔRF
   per Δori for GR and SP (`05c`), validation of the rotated
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, surround CSI, per Δori) for SP (`05e`),
-  GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations.
+  GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations; alternative map constructions
+  (exploratory, GR `05h`, SP `05i`): tuned vs untuned neurons (median `tuning_var`), maps and sector/harmonic
+  CSI for iso-tuned (Δori 0–22.5) and ortho-tuned (67.5–90) pairs.
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), and the
   tuning-dependent geometry for SP (`06b`), GR (`06c`, with old sections for center orientation, delta direction and
   tuning threshold) and GN (`06d`), and the direction geometry for GR (`06e`: rotation by the preferred direction,
-  maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered).
-- `07_labeled/` — projection identity (unlabeled vs labeled, `unl-lab` etc.): correlation statistics per
-  projection pair (`07a`), correlation vs distance/ΔRF per projection pair for GR+GN and SP (`07b`, `07c`), the
-  geometry per projection and layer pair (feedforward/feedback motifs) for GR, GN, SP (`07d`–`07f`), and center
-  inhibition per Δori (`07g`).
+  maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
+  map constructions across areas (`06f`, GR or SP: tuned vs untuned and observed − preferred-direction-shuffle nulls).
+- `07_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
+  PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
+  within PM, V1→PM, PM→V1), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
+  Δori (`07a`, GR+GN and SP, like 05c/06a), the rotated 2D maps, surround CSI, harmonic terms, co-tuned vs orthogonal
+  and PM layers for SP (`07b`) and GR (`07c`, like 05e/06b and 05f/06c). Relaxed inclusion (local overrides: RF r² >
+  0.05, tuning_var > 0.01, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median
+  ~35 labeled neurons per session). Switches at the top: `CORR_VARIANT` (`noise_corr_FA` / `trace_corr_FA`: first FA
+  mode removed per area (and condition), full matrices from `07d_run_noisecorr_FA`, loaded with
+  `pairwise.load_noise_corr_fa`), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
+  significance); non-default choices write to `out/<variant>/`. The old 07 scripts are in `deprecated/`.
 - `08_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
   populations (`08a`), the covariance dimensions carrying the collinear structure (`08b`, sketch), CCA weight
   maps vs ΔRF (`08c`).
@@ -199,7 +210,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning
-  threshold sections). Kept for reference only: not maintained, not run,
+  threshold sections, the old 07a–07g labeled scripts). Kept for reference only: not maintained, not run,
   not imported.
 
 New scripts get the next free letter in their step (`06g_...`); a new step gets the next two-digit number.
@@ -238,7 +249,9 @@ hard-coded drive paths.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
   `pair_lib.py` (pairwise anatomical distance, ΔRF), `geom_lib.py` (per-pair harmonic decomposition of the rotated
   ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF
-  sampling; validated on model maps in `05d`; used in 05e/05f/06b/06c/06e), `rf_lib.py` (RF smoothing/outliers/filters near labeled
+  sampling; validated on model maps in `05d`; used in 05e/05f/06b/06c/06e; also the per-pair map constructions of
+  05h/05i/06f: tuned vs untuned split, iso/ortho CSI tests and plot, `pref_shuffle_maps` with 'target' (Δori destroyed, rotated ΔRF kept) and 'all'
+  (preference permuted across neurons) shuffles), `rf_lib.py` (RF smoothing/outliers/filters near labeled
   cells), `tuning.py` (tuning metrics, `ori_remapping`), `RRRlib.py`/`regress_lib.py` (reduced-rank regression
   of behavior), `filter_lib.py`, `layer_lib.py` (`assign_layer2`), `psth.py`, `gain_lib.py`, `shuffle_lib.py`, `plot_lib.py` (shared colors and
   styling — import `*`; `panel_figsize`, `my_savefig`), `params.py`.
@@ -271,8 +284,8 @@ hard-coded drive paths.
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
   `05d_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** The center vs surround effect (matched vs distant RFs) is measured in `05b`/`05c` (within area),
-  `06a` (across areas) and `07b`/`07c` (projection pairs) as near (`params['deltarf_near']`) vs far
-  (`params['deltarf_far']`) per session. The geometry scripts (`05e`–`05g`, `06b`–`06d`, `07d`–`07f`) study the
+  `06a` (across areas) and `07a` (labeled vs unlabeled) as near (`params['deltarf_near']`) vs far
+  (`params['deltarf_far']`) per session. The geometry scripts (`05e`–`05g`, `06b`–`06d`, `07b`–`07c`) study the
   surround only: CSI (collinear selectivity, `collinear_selectivity_index`) = collinear − perpendicular in the
   surround (`params['geom_surround']`, 20–50°), in correlation units (`method='diff'`, default; the normalized index
   (c − p)/(c + p), `method='index'`, depends on the overall correlation level, which differs between sessions and

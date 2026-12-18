@@ -33,6 +33,10 @@ carries weight; they come before any of the laminar/projection refinements (sect
          expected from that offset alone (rotate the observed ΔRF distribution by shuffled preferred
          orientations, null (b)/(c) in section 0.4) and compare.
    - [ ] Match the ΔRF distributions across orientation groups (subsample pairs) and check the effect remains.
+   - [ ] Difference maps instead of session-mean maps (`05h` GR / `05i` SP within, `06f` across, exploratory, December 2026):
+         tuned vs untuned neurons (median split of `tuning_var`, iso- vs ortho-tuned CSI), and (`06f`) observed −
+         preferred-direction shuffle null: 'target' shuffle (rotated ΔRFs identical, Δori destroyed) and 'all' shuffle (null (b) above). Validated
+         on planted structure; check which Δori-specific CSI effects survive the 'all' null.
 3. **Running vs stationary: related to visual flow?** Is it present during running and stationary periods, or
    only in one of them?
    - [ ] GR: split trials by running speed (`respmat_runspeed`, threshold e.g. 1 cm/s; match trial numbers) and
