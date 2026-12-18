@@ -71,7 +71,9 @@ for meas in ['co-tuned', 'diff']:
         ax.set_xticks(range(len(sources_order)), [x.replace(' | ', '\n') for x in sources_order], rotation=90)
         ax.set_yticks(range(len(filters_order)), filters_order)
         ax.set_title('%s %s' % (ap, cv))
-    fig.colorbar(im, ax=axes, shrink=0.5, label='t across sessions (CSI %s)' % meas)
+    fig.tight_layout(rect=(0, 0, 0.92, 1))
+    cax = fig.add_axes([0.94, 0.35, 0.012, 0.3])
+    fig.colorbar(im, cax=cax, label='t across sessions (CSI %s)' % meas)
     my_savefig(fig, savedir, 'tuning_grid_t_%s' % meas.replace('-', ''))
 
 #%% Marginal main effects: per session, average the co-tuned CSI over all other factors, then across sessions
@@ -92,15 +94,19 @@ for meas in ['co-tuned', 'diff']:
             m, se = per.mean(), per.std(ddof=1) / np.sqrt(per.notna().sum())
             ax.errorbar(range(len(levels)), m, se, color='k', marker='o', markersize=2)
             ax.axhline(0, color='k', linestyle=':')
-            ax.set_xticks(range(len(levels)), levels, rotation=45, ha='right')
+            ax.set_xticks(range(len(levels)))
+            ax.set_xticklabels(levels, rotation=45 if len(levels) > 2 else 0, ha='right' if len(levels) > 2 else 'center')
             if len(levels) == 2:
                 p = stats.ttest_rel(per[levels[0]], per[levels[1]], nan_policy='omit').pvalue
-                ax.set_title('%s %s\np=%.3f (paired)' % (ap, cv, p))
+                ax.set_title('%s %s: %s\np=%.3f (paired)' % (ap, cv, factor, p))
             else:
-                ax.set_title('%s %s' % (ap, cv))
+                ax.set_title('%s %s: %s' % (ap, cv, factor))
             if c == 0:
                 ax.set_ylabel('CSI %s' % meas)
     sns.despine(fig=fig, top=True, right=True, offset=3)
+    for ax in axes[:, -1]:                              # many filter levels: rotate (after despine, which resets them)
+        plt.setp(ax.get_xticklabels(), rotation=45, ha='right')
+    plt.tight_layout()
     my_savefig(fig, savedir, 'tuning_grid_main_effects_%s' % meas.replace('-', ''))
 
 def df_to_md(t):

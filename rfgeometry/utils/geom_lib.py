@@ -331,29 +331,33 @@ def plot_harmonic_vs_sector(sector, hres, dvals, areapairs, dlabel='Δ pref ori 
     off     = 0.06 * (dv.max() - dv.min()) / max(len(dv) - 1, 1)
     others  = [(k, c, l) for k, c, l in [('csi', 'tab:red', '4/π·A2 (collinear)'), ('b2', 'tab:purple', '4/π·B2 (oblique)'),
                                          ('a1', 'tab:blue', 'A1 (ahead)')] if k != harm_key]
-    fig, axes = plt.subplots(2, nAP, figsize=panel_figsize(nAP, 2), sharex=True, squeeze=False)
+    fig, axes = plt.subplots(2, nAP, figsize=panel_figsize(nAP, 2.6), sharex=True, squeeze=False)
     for iap, areapair in enumerate(areapairs):
         ax = axes[0, iap]
         for data, lab, clr, o in [(sector, sector_label, 'grey', -off), (harm_scale * hres[harm_key], harm_label, 'k', off)]:
             m, se, t, n = mean_sem_t(data[:, :, iap])
             ax.errorbar(dv + o, m, se, color=clr, marker='o', markersize=2,
-                        label='%s (t %s)' % (lab, ', '.join('%.1f' % v for v in t)))
+                        label='%s\nt: %s' % (lab, ' '.join('%.1f' % v for v in t)))
         ax.axhline(0, color='grey', linewidth=0.3)
         ax.set_title('%s (n=%d ses)' % (areapair, np.max(n)))
-        ax.legend(frameon=False, fontsize=5)
+        ax.legend(frameon=False, fontsize=4, loc='upper center', bbox_to_anchor=(0.5, -0.08))
         ax = axes[1, iap]
         for j, (k, clr, lab) in enumerate(others):
             m, se, t, n = mean_sem_t(hres[k][:, :, iap])
             ax.errorbar(dv + (2 * j - 1) * off, m, se, color=clr, marker='o', markersize=2,
-                        label='%s (t %s)' % (lab, ', '.join('%.1f' % v for v in t)))
+                        label='%s\nt: %s' % (lab, ' '.join('%.1f' % v for v in t)))
         ax.axhline(0, color='grey', linewidth=0.3)
         ax.set_xlabel(dlabel)
         ax.set_xticks(dv)
-        ax.legend(frameon=False, fontsize=5)
+        ax.set_xticklabels(['%g' % v for v in dv], rotation=45 if len(dv) > 5 else 0)
+        ax.legend(frameon=False, fontsize=4, loc='upper center', bbox_to_anchor=(0.5, -0.3))
     axes[0, 0].set_ylabel(ylabel)
     axes[1, 0].set_ylabel('Surround coefficient (corr)')
     sns.despine(fig=fig, top=True, right=True, offset=3)
-    plt.tight_layout()
+    if len(dv) > 5:                                     # despine resets the tick label rotation
+        for ax in axes[1, :]:
+            plt.setp(ax.get_xticklabels(), rotation=45)
+    plt.tight_layout(h_pad=3)
     return fig
 
 
