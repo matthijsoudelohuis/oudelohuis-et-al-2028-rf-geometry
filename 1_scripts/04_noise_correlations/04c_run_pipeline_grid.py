@@ -176,7 +176,7 @@ def pair_geometry(ses, iu):
 
 def neuron_filter(cd, name, rf):
     if name == 'none':          return np.ones(len(cd), bool)
-    if name == 'noise':         return (cd['noise_level'] < params['noise_thr']).to_numpy()
+    if name == 'noise':         return (cd['noise_level'] < 20).to_numpy()   # grid option; the former params['noise_thr']
     if name.startswith('r2_'):  return (cd['rf_r2_' + rf] > float(name[3:])).to_numpy()
     if name == 'tuning_var':    return (cd['tuning_var'] > tuning_var_thr).to_numpy()
     if name == 'OSI':

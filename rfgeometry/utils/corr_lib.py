@@ -92,6 +92,14 @@ def compute_trace_correlation(sessions,uppertriangular=True,binwidth=1,compute_c
         assert np.all(sessions[ises].trace_corr[~idx_triu] < 1)
     return sessions    
 
+def noise_ok(celldata, noise_thr=None):
+    """Boolean per neuron: noise_level < noise_thr, or all True when noise_thr is None (no noise filter, the default
+    since December 2026)."""
+    if noise_thr is None:
+        return np.ones(len(celldata), dtype=bool)
+    return np.asarray(celldata['noise_level'] < noise_thr)
+
+
 def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_stationary=False,remove_method=None,remove_rank=0,
                                      compute_cov=False,min_trials=None):
     # computing the pairwise correlation of activity that is shared due to mean response (signal correlation)
@@ -303,7 +311,7 @@ def compute_signal_noise_correlation(sessions,uppertriangular=True,filter_statio
 #     # ###  #####     #        #####  ####### #     # #     # 
 
 def hist_corr_areas_labeling(sessions,corr_type='trace_corr',filternear=True,minNcells=10, 
-                        areapairs=' ',layerpairs=' ',projpairs=' ',noise_thr=100,valuematching=None,
+                        areapairs=' ',layerpairs=' ',projpairs=' ',noise_thr=None,valuematching=None,
                         zscore=False,binres=0.01):
     # areas               = ['V1','PM']
     # redcells            = [0,1]
@@ -366,8 +374,8 @@ def hist_corr_areas_labeling(sessions,corr_type='trace_corr',filternear=True,min
                 el              = sessions[ises].celldata['rf_el_' + rf_type].to_numpy()
                 az              = sessions[ises].celldata['rf_az_' + rf_type].to_numpy()
                 
-                delta_el        = el[:,None] - el[None,:]
-                delta_az        = az[:,None] - az[None,:]
+                delta_el        = el[None,:] - el[:,None]
+                delta_az        = az[None,:] - az[:,None]
 
                 delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
                 rffilter        = delta_rf<50
@@ -377,7 +385,7 @@ def hist_corr_areas_labeling(sessions,corr_type='trace_corr',filternear=True,min
             for iap,areapair in enumerate(areapairs):
                 for ilp,layerpair in enumerate(layerpairs):
                     for ipp,projpair in enumerate(projpairs):
-                        signalfilter    = np.meshgrid(sessions[ises].celldata['noise_level']<noise_thr,sessions[ises].celldata['noise_level']<noise_thr)
+                        signalfilter    = np.meshgrid(noise_ok(sessions[ises].celldata,noise_thr),noise_ok(sessions[ises].celldata,noise_thr))
                         signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                         areafilter      = filter_2d_areapair(sessions[ises],areapair)
@@ -488,9 +496,6 @@ def mean_corr_areas_labeling(sessions,corr_type='trace_corr',absolute=False,
                                 idx_source = np.logical_and(idx_source,sessions[ises].celldata['redcell']==xRed)
                                 idx_target = np.logical_and(idx_target,sessions[ises].celldata['redcell']==yRed)
 
-                                idx_source = np.logical_and(idx_source,sessions[ises].celldata['noise_level']<20)
-                                idx_target = np.logical_and(idx_target,sessions[ises].celldata['noise_level']<20)
-
                                 # if 'rf_p_F' in sessions[ises].celldata:
                                 #     idx_source = np.logical_and(idx_source,sessions[ises].celldata['rf_p_F']<0.001)
                                     # idx_target = np.logical_and(idx_target,sessions[ises].celldata['rf_p_F']<0.001)
@@ -540,7 +545,7 @@ def mean_corr_areas_labeling(sessions,corr_type='trace_corr',absolute=False,
 ######  ### #     #    #     # ####### #     # #     #    #####  #     #    #    
 
 def bin_corr_deltaxy(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='F',
-                    rotate_prefori=False,deltaori=None,noise_thr=100,onlysameplane=False,
+                    rotate_prefori=False,deltaori=None,noise_thr=None,onlysameplane=False,
                     binresolution=5,tuned_thr=0,absolute=False,normalize=False,dsi_thr=0,
                     filtersign=None,corr_thr=0.05,shufflefield=None):
     """
@@ -653,7 +658,7 @@ def bin_corr_deltaxy(sessions,method='mean',areapairs=' ',layerpairs=' ',projpai
             for iap,areapair in enumerate(areapairs):
                 for ilp,layerpair in enumerate(layerpairs):
                     for ipp,projpair in enumerate(projpairs):
-                        signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
+                        signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                         signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                         if tuned_thr:
@@ -1209,9 +1214,10 @@ def _deltaori_range(deltaori):
 
 
 def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='Fsmooth',
-                    r2_thr=0.2,noise_thr=100,filternear=False,binresolution=5,binlim=75,tuned_thr=0,absolute=False,
-                    normalize=False,dsi_thr=0,min_dist=None,filtersign=None,corr_thr=0.05,
-                    rotate_prefori=False,deltaori=None,deltaoris=None,centerori=None,centeroris=None,surroundori=None,
+                    r2_thr=0.2,noise_thr=None,filternear=False,binresolution=5,binlim=75,tuned_thr=0,tuned_filter='both',absolute=False,
+                    normalize=False,dsi_thr=0,dsi_filter='both',min_dist=None,filtersign=None,corr_thr=0.05,
+                    rotate_prefori=False,deltaori=None,deltaoris=None,dpref_field='delta_pref',
+                    centerori=None,centeroris=None,surroundori=None,
                     shufflefield=None,center=None,surround=None):
     """
     Binning pairwise correlations as a function of pairwise delta azimuth and elevation.
@@ -1228,16 +1234,25 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
     centeroris (a list of values) bins all of them in one pass, with a leading dimension (centeroris, sessions, ...),
     like deltaoris. centeroris can be combined with a single deltaori, not with deltaoris.
 
-    !! Sign convention (open check, see CLAUDE.md): delta_az/delta_el are SOURCE minus TARGET (row minus column),
-    i.e. the vector from the target RF to the source RF, the opposite of the documented convention (source -> target).
-    Collinear vs orthogonal, RAI, CSI and maps of symmetric pair categories are unaffected; the direction within an
-    axis (e.g. target ahead of vs behind the source along its preferred direction, V1-PM vs PM-V1) is reversed.
+    Sign convention: delta_az/delta_el are TARGET minus SOURCE (column minus row; row i = source), the vector from the
+    source RF to the target RF (fixed December 2026; before, the code used source minus target, which point-reflected
+    every map). With rotate_prefori the source's preferred orientation (bar axis) lies along delta azimuth (x,
+    collinear) and its preferred motion direction along +delta elevation (+y): a target RF ahead of the source along its
+    preferred direction is plotted at +y (upper half of the map), one behind it at -y. Checked with planted pairs for
+    pref 0, 45, 90, 180, 270 through bin_corr_deltarf_ses and plot_2D_mean_corr_dori (pcolor, x = delta az, y = delta
+    el, y up).
 
     Counts are numbers of unordered pairs: a pair that enters a category in both orders ((i,j) and (j,i), e.g. V1-V1)
     contributes weight 1/2 per order; directed categories (V1-PM vs PM-V1) count each pair once.
     min_dist (um), center and surround (deg ranges of delta RF for the angular center and surround bins) default to
     params['min_dist'], params['geom_center'] and params['geom_surround'].
     With rotate_prefori, neurons without a preferred orientation (NaN) are left out (their rotated delta RF is NaN).
+    tuned_thr: tuning_var > tuned_thr (< 1) or gOSI above the (100 - tuned_thr) percentile (> 1); tuned_filter 'both'
+    (default) applies it to both neurons, 'source' only to the source (row) neuron. noise_thr (default None) filters
+    on celldata['noise_level'] < noise_thr; None = no noise filter.
+    dsi_thr: celldata['DSI'] > dsi_thr, for both neurons (dsi_filter='both', default) or the source only ('source').
+    dpref_field: the session attribute deltaori/deltaoris select on: 'delta_pref' / 'delta_pref_ori' (0-90 deg,
+    orientation) or 'delta_pref_dir' (0-180 deg, direction; set by load_pairwise, NaN without direction tuning).
 
     Parameters
     ----------
@@ -1323,14 +1338,14 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 el              = celldata['rf_el_' + rf_type].to_numpy()
                 az              = celldata['rf_az_' + rf_type].to_numpy()
 
-                # delta_az[i,j] = az_i - az_j: row i is the source, column j the target (SOURCE minus TARGET, see
-                # the sign convention note in the docstring)
-                delta_el        = el[:,None] - el[None,:]
-                delta_az        = az[:,None] - az[None,:]
+                # delta_az[i,j] = az_j - az_i: row i is the source, column j the target (TARGET minus SOURCE, the
+                # vector from the source RF to the target RF; see the sign convention note in the docstring)
+                delta_el        = el[None,:] - el[:,None]
+                delta_az        = az[None,:] - az[:,None]
 
                 # Rotate delta azimuth and delta elevation by the pref ori of the source neuron (row): rotation by
                 # 360 - pref_ori of the vector (delta el, delta az), so that the source's preferred orientation (bar
-                # axis) lies along delta azimuth (collinear axis) and its motion direction along delta elevation
+                # axis) lies along delta azimuth (collinear axis) and its motion direction along +delta elevation
                 if rotate_prefori:
                     theta           = np.deg2rad(360 - celldata['pref_ori'].to_numpy(dtype=float))[:,None]
                     c, s            = np.cos(theta), np.sin(theta)
@@ -1382,16 +1397,20 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
                 rffilter        = np.logical_and(rffilter[0],rffilter[1])
                 
-                signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
+                signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                 signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                 if tuned_thr:
                     if tuned_thr<1:
-                        tuningfilter    = np.meshgrid(celldata['tuning_var']>tuned_thr,celldata['tuning_var']>tuned_thr)
+                        tuned       = np.asarray(celldata['tuning_var']>tuned_thr)
                     elif tuned_thr>1:
-                        tuningfilter    = np.meshgrid(celldata['gOSI']>np.nanpercentile(celldata['gOSI'],100-tuned_thr),
-                                                      celldata['gOSI']>np.nanpercentile(celldata['gOSI'],100-tuned_thr))
-                    tuningfilter    = np.logical_and(tuningfilter[0],tuningfilter[1])
+                        tuned       = np.asarray(celldata['gOSI']>np.nanpercentile(celldata['gOSI'],100-tuned_thr))
+                    if tuned_filter == 'source':    # rows are the source neurons
+                        tuningfilter    = np.repeat(tuned[:,None],len(tuned),axis=1)
+                    elif tuned_filter == 'both':
+                        tuningfilter    = np.outer(tuned,tuned)
+                    else:
+                        raise ValueError("tuned_filter must be 'both' or 'source'")
                 else: 
                     tuningfilter    = np.ones(np.shape(rffilter)).astype(bool)
 
@@ -1405,14 +1424,19 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                     surroundorifilter = np.ones(np.shape(rffilter)).astype(bool)
 
                 if dsi_thr:
-                    dsi_filter = np.meshgrid(celldata['DSI']>dsi_thr,celldata['DSI']>dsi_thr)
-                    dsi_filter = np.logical_and(dsi_filter[0],dsi_filter[1])
+                    dsi_ok      = np.asarray(celldata['DSI']>dsi_thr)
+                    if dsi_filter == 'source':      # rows are the source neurons
+                        dsifilter   = np.repeat(dsi_ok[:,None],len(dsi_ok),axis=1)
+                    elif dsi_filter == 'both':
+                        dsifilter   = np.outer(dsi_ok,dsi_ok)
+                    else:
+                        raise ValueError("dsi_filter must be 'both' or 'source'")
                 else:
-                    dsi_filter = np.ones(np.shape(rffilter)).astype(bool)
+                    dsifilter   = np.ones(np.shape(rffilter)).astype(bool)
 
                 # All filters that do not depend on the pair category or delta ori, combined once per session:
                 basefilter      = np.all((rffilter,signalfilter,tuningfilter,nearfilter,corrsignfilter,proxfilter,
-                                          nanfilter,dsi_filter,surroundorifilter),axis=0)
+                                          nanfilter,dsifilter,surroundorifilter),axis=0)
 
                 # Numerator: summed correlations for 'mean', number of significant pairs of the requested sign for
                 # 'frac' (multiplied by the pair weights below). Denominator: (weighted) number of pairs.
@@ -1443,7 +1467,7 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 for dori, cori in selections:
                     selfilter   = np.ones(np.shape(rffilter)).astype(bool)
                     if dori is not None:
-                        delta_pref = sessions[ises].delta_pref
+                        delta_pref = getattr(sessions[ises], dpref_field)
                         selfilter  = selfilter & (delta_pref >= dori[0]) & (delta_pref <= dori[1])
                     if cori is not None:
                         selfilter  = selfilter & (pref_ori == cori)[:,None]
@@ -1500,7 +1524,7 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
 
 
 def bin_corr_deltarf_ses_vkeep(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='Fsmooth',
-                    r2_thr=0.2,noise_thr=100,filternear=False,binresolution=5,tuned_thr=0,absolute=False,
+                    r2_thr=0.2,noise_thr=None,filternear=False,binresolution=5,tuned_thr=0,absolute=False,
                     normalize=False,dsi_thr=0,min_dist=15,filtersign=None,corr_thr=0.05,
                     rotate_prefori=False,deltaori=None,centerori=None,surroundori=None,shufflefield=None):
     """
@@ -1558,8 +1582,8 @@ def bin_corr_deltarf_ses_vkeep(sessions,method='mean',areapairs=' ',layerpairs='
                 el              = celldata['rf_el_' + rf_type].to_numpy()
                 az              = celldata['rf_az_' + rf_type].to_numpy()
                 
-                delta_el        = el[:,None] - el[None,:]
-                delta_az        = az[:,None] - az[None,:]
+                delta_el        = el[None,:] - el[:,None]
+                delta_az        = az[None,:] - az[:,None]
 
                 delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
                 
@@ -1604,7 +1628,7 @@ def bin_corr_deltarf_ses_vkeep(sessions,method='mean',areapairs=' ',layerpairs='
                 rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
                 rffilter        = np.logical_and(rffilter[0],rffilter[1])
                 
-                signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
+                signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                 signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                 if tuned_thr:
@@ -1679,7 +1703,7 @@ def bin_corr_deltarf_ses_vkeep(sessions,method='mean',areapairs=' ',layerpairs='
 
 
 def regress_cov_dim(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='Fsmooth',
-                    r2_thr=0.2,noise_thr=100,filternear=False,absolute=False,
+                    r2_thr=0.2,noise_thr=None,filternear=False,absolute=False,
                     normalize=False,min_dist=15,n_components=20,minpairs = 50):
     """
     
@@ -1740,8 +1764,8 @@ def regress_cov_dim(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',corr_typ
             el              = celldata['rf_el_' + rf_type].to_numpy()
             az              = celldata['rf_az_' + rf_type].to_numpy()
             
-            delta_el        = el[:,None] - el[None,:]
-            delta_az        = az[:,None] - az[None,:]
+            delta_el        = el[None,:] - el[:,None]
+            delta_az        = az[None,:] - az[:,None]
 
             delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
 
@@ -1761,7 +1785,7 @@ def regress_cov_dim(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',corr_typ
             rffilter        = np.logical_and(rffilter[0],rffilter[1])
             rffilter[np.isnan(delta_rf)] = np.nan
 
-            signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
+            signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
             signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
             # nanfilter       = np.all((~np.isnan(covdata),~np.isnan(delta_rf)),axis=0)
@@ -2999,7 +3023,8 @@ def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center
     return RAI
 
 
-def _plot_csi_deltaori_areas_ses(series,deltaoris,areapairs,ilp=0,ipp=0,ylabel='Collinear - perpendicular'):
+def _plot_csi_deltaori_areas_ses(series,deltaoris,areapairs,ilp=0,ipp=0,ylabel='Collinear - perpendicular',
+                                 xlabel='Delta Ori (deg)'):
     """CSI vs delta ori per area pair, mean +- SEM over sessions, one line per entry of series [(csi, label, color)].
     csi: (deltaoris, sessions, areapairs, layerpairs, projpairs); shown: layer pair ilp, projection pair ipp.
     Asterisks at a point: CSI != 0 across sessions (one-sample t-test); text in the upper left corner: first vs last
@@ -3027,7 +3052,7 @@ def _plot_csi_deltaori_areas_ses(series,deltaoris,areapairs,ilp=0,ipp=0,ylabel='
                 ax.text(0.02,0.98-0.08*iser,'%g vs %g deg: %s' % (deltaoris[0],deltaoris[-1],get_sig_asterisks(p)),
                         color=clr,ha='left',va='top',transform=ax.transAxes)
         ax.set_xticks(deltaoris[::2])
-        ax.set_xlabel('Delta Ori (deg)')
+        ax.set_xlabel(xlabel)
         if iap==0:
             ax.set_ylabel(ylabel)
         ax.axhline(0,linestyle='--',color='k')
@@ -3043,17 +3068,57 @@ def _plot_csi_deltaori_areas_ses(series,deltaoris,areapairs,ilp=0,ipp=0,ylabel='
     return fig
 
 def plot_csi_mean_deltaori_areas_ses(csi_mean,deltaoris,areapairs,ilp=0,ipp=0,
-                                     ylabel='Collinear - perpendicular\n(mean corr.)'):
+                                     ylabel='Collinear - perpendicular\n(mean corr.)',xlabel='Delta Ori (deg)'):
     """CSI of the mean correlation vs delta ori per area pair, mean +- SEM over sessions (n sessions in the title).
     csi_mean: (deltaoris, sessions, areapairs, layerpairs, projpairs)."""
-    return _plot_csi_deltaori_areas_ses([(csi_mean,'mean','k')],deltaoris,areapairs,ilp=ilp,ipp=ipp,ylabel=ylabel)
+    return _plot_csi_deltaori_areas_ses([(csi_mean,'mean','k')],deltaoris,areapairs,ilp=ilp,ipp=ipp,ylabel=ylabel,
+                                        xlabel=xlabel)
 
 def plot_csi_frac_deltaori_areas_ses(csi_pos,csi_neg,deltaoris,areapairs,ilp=0,ipp=0,
-                                     ylabel='Collinear - perpendicular\n(frac. pos./neg. corr.)'):
+                                     ylabel='Collinear - perpendicular\n(frac. pos./neg. corr.)',xlabel='Delta Ori (deg)'):
     """CSI of the fraction of significantly positive and negative correlations vs delta ori per area pair,
     mean +- SEM over sessions. csi_pos, csi_neg: (deltaoris, sessions, areapairs, layerpairs, projpairs)."""
     return _plot_csi_deltaori_areas_ses([(csi_pos,'pos','r'),(csi_neg,'neg','b')],deltaoris,areapairs,
-                                        ilp=ilp,ipp=ipp,ylabel=ylabel)
+                                        ilp=ilp,ipp=ipp,ylabel=ylabel,xlabel=xlabel)
+
+def plot_csi_cotuned_orthogonal(csi_grp,sessions,labels,clrs,dori_groups,ylabel='Collinear - perpendicular\n(mean corr.)'):
+    """Surround CSI of co-tuned vs orthogonally tuned pairs per session, one panel per label (area, layer pair, ...).
+
+    csi_grp: (2 groups, sessions, panels), e.g. collinear_selectivity_index of bin_corr_deltarf_ses with
+    deltaoris=list(dori_groups.values()). dori_groups: {'co-tuned': [min, max], 'orthogonal': [min, max]} (delta ori
+    ranges, for the labels). Sessions as grey lines, mean +- SEM over sessions with values in both groups. Two-sided
+    tests: each group != 0 (one-sample t-test), co-tuned vs orthogonal (paired t-test).
+    Returns the figure and a table of the per-session values."""
+    groups  = list(dori_groups)
+    table   = pd.DataFrame([{'session_id': ses.session_id, 'pairs': label,
+                             **{g: csi_grp[ig, ises, ipanel] for ig, g in enumerate(groups)}}
+                            for ipanel, label in enumerate(labels) for ises, ses in enumerate(sessions)])
+    fig, axes = plt.subplots(1, len(labels), figsize=panel_figsize(len(labels), 1), sharey=True)
+    axes    = np.atleast_1d(axes)
+    for ipanel, label in enumerate(labels):
+        ax  = axes[ipanel]
+        d   = table[table['pairs'] == label][groups].dropna()
+        co, orth = d[groups[0]].to_numpy(), d[groups[1]].to_numpy()
+        if len(d) < 2:
+            ax.set_title('%s (n=%d)' % (label, len(d)), color=clrs[ipanel], fontsize=6)
+            continue
+        _, p_co     = stats.ttest_1samp(co, 0)
+        _, p_orth   = stats.ttest_1samp(orth, 0)
+        _, p_diff   = stats.ttest_rel(co, orth)
+        ax.plot([0, 1], [co, orth], color='grey', lw=0.4, alpha=0.6)
+        ax.errorbar([0, 1], [co.mean(), orth.mean()], yerr=[stats.sem(co), stats.sem(orth)], color='k', marker='o', ms=3)
+        ax.axhline(0, linestyle='--', color='k')
+        ax.set_xticks([0, 1], ['%s\n(%s)' % (g, '-'.join('%g' % x for x in np.unique(r))) for g, r in dori_groups.items()])
+        ax.set_xlim([-0.5, 1.5])
+        ax.set_title('%s (n=%d)\nco p=%.3f, orth p=%.3f\nco vs orth p=%.3f' % (label, len(d), p_co, p_orth, p_diff),
+                     color=clrs[ipanel], fontsize=6)
+        print('%s (n=%d sessions): co-tuned CSI %.4f +- %.4f (p=%.3f), orthogonal %.4f +- %.4f (p=%.3f), '
+              'co vs orth: p=%.3f (two-sided)' % (label, len(d), co.mean(), stats.sem(co), p_co, orth.mean(),
+                                                 stats.sem(orth), p_orth, p_diff))
+    axes[0].set_ylabel(ylabel)
+    plt.tight_layout()
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    return fig, table
 
 def plot_csi_deltaori_areas(csi_mean,csi_pos,csi_neg,deltaoris,areapairs,ylabel='Collinear - perpendicular'):
     fig,axes = plt.subplots(1,len(areapairs),figsize=panel_figsize(len(areapairs),1),sharex=True,sharey=True)
@@ -3705,7 +3770,7 @@ def plot_center_surround_corr_areas_projs(binmean,binedges,centerthr=15,areapair
     
 
 def bin_2d_rangecorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='F',
-                            r2_thr = 0.2,noise_thr=100,filternear=False,binres_rf=5,binres_corr=0.01,min_dist=15):
+                            r2_thr = 0.2,noise_thr=None,filternear=False,binres_rf=5,binres_corr=0.01,min_dist=15):
     """
     Pairwise correlations binned across range of values and as a function of pairwise delta azimuth and elevation.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
@@ -3756,8 +3821,8 @@ def bin_2d_rangecorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' '
                 el              = celldata['rf_el_' + rf_type].to_numpy()
                 az              = celldata['rf_az_' + rf_type].to_numpy()
                 
-                delta_el        = el[:,None] - el[None,:]
-                delta_az        = az[:,None] - az[None,:]
+                delta_el        = el[None,:] - el[:,None]
+                delta_az        = az[None,:] - az[:,None]
 
                 delta_rf        = np.sqrt(delta_el**2 + delta_az**2)
 
@@ -3776,7 +3841,7 @@ def bin_2d_rangecorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' '
                             rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]>r2_thr,celldata['rf_r2_'  + rf_type]> r2_thr)
                             rffilter        = np.logical_and(rffilter[0],rffilter[1])
                             
-                            signalfilter    = np.meshgrid(celldata['noise_level']<=noise_thr,celldata['noise_level']<=noise_thr)
+                            signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                             signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                             areafilter      = filter_2d_areapair(sessions[ises],areapair)
@@ -3876,7 +3941,7 @@ def plot_2D_rangecorr_map(bincounts,bincenters_rf,bincenters_corr,areapairs=' ',
 
 
 def bin_1d_fraccorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='F',
-                            r2_thr=0.2,noise_thr=100,filternear=False,binres_rf=5,corr_thr=0.1,min_dist=0):
+                            r2_thr=0.2,noise_thr=None,filternear=False,binres_rf=5,corr_thr=0.1,min_dist=0):
     """
     Pairwise correlations binned across range of values and as a function of pairwise delta azimuth and elevation.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
@@ -3927,8 +3992,8 @@ def bin_1d_fraccorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',
                 el              = celldata['rf_el_' + rf_type].to_numpy()
                 az              = celldata['rf_az_' + rf_type].to_numpy()
                 
-                delta_el        = el[:,None] - el[None,:]
-                delta_az        = az[:,None] - az[None,:]
+                delta_el        = el[None,:] - el[:,None]
+                delta_az        = az[None,:] - az[:,None]
                 delta_rf        = np.sqrt(delta_el**2 + delta_az**2)
 
                 if filternear:
@@ -3944,7 +4009,7 @@ def bin_1d_fraccorr_deltarf(sessions,areapairs=' ',layerpairs=' ',projpairs=' ',
                             rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]>r2_thr,celldata['rf_r2_'  + rf_type]>r2_thr)
                             rffilter        = np.logical_and(rffilter[0],rffilter[1])
                             
-                            signalfilter    = np.meshgrid(celldata['noise_level']<=noise_thr,celldata['noise_level']<=noise_thr)
+                            signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                             signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
                             # signalfilter    = np.meshgrid(celldata['tuning_var']>0.05,celldata['tuning_var']>0.05)

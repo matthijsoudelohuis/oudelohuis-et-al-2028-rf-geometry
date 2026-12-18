@@ -304,7 +304,6 @@ def decvar_from_arealabel_wrapper(sessions,sbins,arealabels,var='noise',nmodelfi
                 idx_nearby = np.ones(len(ses.celldata),dtype=bool)
 
             idx_N       = np.all((ses.celldata['arealabel']==arealabel,
-                                    ses.celldata['noise_level']<20,	
                                     idx_nearby),axis=0)
 
             if np.sum(y_idx_T==0) >= nmintrialscond and np.sum(y_idx_T==1) >= nmintrialscond and np.sum(idx_N) >= nminneurons:
@@ -371,7 +370,6 @@ def decvar_hitmiss_from_arealabel_wrapper(sessions,sbins,arealabels,var='noise',
                     idx_nearby = np.ones(len(ses.celldata),dtype=bool)
                 # idx_nearby  = filter_nearlabeled(ses,radius=50)
                 idx_N       = np.all((ses.celldata['arealabel']==arealabel,
-                                        ses.celldata['noise_level']<20,	
                                         idx_nearby),axis=0)
 
                 if np.sum(y_idx_T==0) >= nmintrialscond and np.sum(y_idx_T==1) >= nmintrialscond and np.sum(idx_N) >= nminneurons:
@@ -423,7 +421,6 @@ def decvar_cont_from_arealabel_wrapper(sessions,sbins,arealabels,var='signal',nm
                 idx_nearby = np.ones(len(ses.celldata),dtype=bool)
                 
             idx_N       = np.all((ses.celldata['arealabel']==arealabel,
-                                    ses.celldata['noise_level']<20,	
                                     idx_nearby),axis=0)
             
             if len(y_idx_T) >= nmintrialscond and np.sum(idx_N) >= nminneurons:
@@ -479,7 +476,6 @@ def decvar_cont_hitmiss_from_arealabel_wrapper(sessions,sbins,arealabels,var='si
                     idx_nearby = np.ones(len(ses.celldata),dtype=bool)
                     
                 idx_N       = np.all((ses.celldata['arealabel']==arealabel,
-                                        ses.celldata['noise_level']<20,	
                                         idx_nearby),axis=0)
                 
                 if len(y_idx_T) >= nmintrialscond and np.sum(idx_N) >= nminneurons:

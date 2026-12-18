@@ -183,7 +183,6 @@ rotate_prefori      = params['rotate_prefori']
 # rf_type             = 'F'
 # corr_type           = 'noise_cov'
 # corr_type           = 'noise_corr'
-noise_thr           = 100  # local override of params['noise_thr']
 binresolution       = 5  # local override of params['binresolution']
 
 # Run function once to get dimensions of output data:
@@ -191,7 +190,7 @@ binresolution       = 5  # local override of params['binresolution']
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
 bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,method='mean',areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
                             corr_type=params['corr_type'],binresolution=binresolution,rotate_prefori=rotate_prefori,
-                            r2_thr=1,deltaori=None,rf_type=params['rf_type'],noise_thr=noise_thr,tuned_thr=params['tuned_thr'])
+                            r2_thr=1,deltaori=None,rf_type=params['rf_type'],tuned_thr=params['tuned_thr'])
 
 #Init output arrays:
 
@@ -205,7 +204,7 @@ bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,metho
  bin_angle_surr_count_oris_ses,_] = bin_corr_deltarf_ses(sessions,
                                                     method='mean',filtersign=None,areapairs=areapairs,layerpairs=layerpairs,
                                                     projpairs=projpairs,corr_type=params['corr_type'],binresolution=binresolution,rotate_prefori=rotate_prefori,
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=noise_thr,tuned_thr=params['tuned_thr'])
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],tuned_thr=params['tuned_thr'])
 
 [_,bin_2d_posf_oris_ses,_,
  bin_dist_posf_oris_ses,_,_,
@@ -213,7 +212,7 @@ bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,metho
  _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='pos',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,corr_type=params['corr_type'],
                                                     binresolution=binresolution,rotate_prefori=rotate_prefori,corr_thr=params['corr_thr'],
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=noise_thr,tuned_thr=params['tuned_thr'])
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],tuned_thr=params['tuned_thr'])
 
 [_,bin_2d_negf_oris_ses,_,
  bin_dist_negf_oris_ses,_,_,
@@ -221,7 +220,7 @@ bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,metho
  _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='neg',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,corr_type=params['corr_type'],
                                                     binresolution=binresolution,rotate_prefori=rotate_prefori,corr_thr=params['corr_thr'],
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=noise_thr,tuned_thr=params['tuned_thr'])
+                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],tuned_thr=params['tuned_thr'])
     
 #%%
 deltaoris           = np.array([0,90])

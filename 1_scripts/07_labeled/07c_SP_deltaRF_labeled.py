@@ -98,7 +98,7 @@ shufflefield        = None
 bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
 bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=params['corr_type_SP'],noise_thr=100,
+                        method='mean',filtersign=None,corr_type=params['corr_type_SP'],
                         binresolution=params['binresolution'],normalize=normalize,absolute=absolute,
                         shufflefield=shufflefield,r2_thr=0.1)
 

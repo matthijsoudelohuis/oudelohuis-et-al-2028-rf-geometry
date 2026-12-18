@@ -90,7 +90,12 @@ No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `01
 them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr`, `noise_corr` for GR/GN;
 `delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
 `params['rf_type']`). The covariances `trace_cov`, `noise_cov` (same data, variances on the diagonal) are stored
-too but only loaded on request. Use these rather than calling `compute_signal_noise_correlation` etc. in a script:
+too but only loaded on request. `load_pairwise` recomputes the tuning differences from the loaded `celldata['pref_ori']`
+(the stored `delta_pref` is from the dF dataset's tuning, which differs from deconv for ~15% of neurons; fixed
+December 2026, so earlier deconv Δori splits used the dF tuning): `delta_pref` = `delta_pref_ori` (0–90°) and
+`delta_pref_dir` (0–180°, preferred direction; NaN when the tuning comes from GN). `bin_corr_deltarf_ses` selects one with
+`dpref_field`; direction splits need a DSI filter (`dsi_thr`, `dsi_filter='source'|'both'`, like
+`tuned_filter`). Use these rather than calling `compute_signal_noise_correlation` etc. in a script:
 
 ```python
 from rfgeometry.loaddata.pairwise import load_pairwise, COV_FIELDS
@@ -106,7 +111,7 @@ the condition means; trace correlations/covariances use the whole session (stimu
 ### Parameters: `rfgeometry/utils/params.py`
 
 Shared choices live in `params` (import `from rfgeometry.utils.params import params`): drift-excluded sessions,
-calcium version, layer split depth, RF type and thresholds (`r2_thr`, `noise_thr`), ΔRF map
+calcium version, layer split depth, RF type and thresholds (`r2_thr`), ΔRF map
 settings (`binresolution`, `centerthr`, `geom_center`/`geom_surround`, `deltarf_near`/`deltarf_far` (matched vs distant RF pairs), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
 `tuned_thr`), correlation type (`corr_type` = `noise_corr` for GR/GN, `corr_type_SP` = `trace_corr` for SP) and
 threshold. Scripts use `params` directly where a
@@ -128,7 +133,8 @@ Chosen from a systematic grid of preprocessing and selection choices, scored on 
 - **Measure: correlations, not covariances.** GR/GN: noise correlations per stimulus condition (GR direction, GN
   orientation × speed), then averaged (the `01b` `noise_corr`). SP: trace correlations. Per-condition and pooled
   noise *covariances* are identical (equal trials per condition); raw trial correlations are worse.
-- **Neuron filter:** RF fit r² > `params['r2_thr']` (0.1) on the F fit for ΔRF analyses.
+- **Neuron filter:** RF fit r² > `params['r2_thr']` (0.1) on the F fit for ΔRF analyses. No filter on
+  `noise_level` (removed December 2026; `noise_thr` in `corr_lib` defaults to None = no filter).
 - **Within area:** analyse V1–V1 and PM–PM separately (or average per-area effects); never pool pairs across areas
   for a near/far or decay measure (PM pairs have larger ΔRF and other correlation levels).
 - **FA mode removal** (first factor per area, per condition) removes a nearly distance-independent offset; it
@@ -169,8 +175,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations.
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), and the
-  tuning-dependent geometry for SP (`06b`), GR (`06c`, incl. center orientation, tuning threshold, temporal binning)
-  and GN (`06d`).
+  tuning-dependent geometry for SP (`06b`), GR (`06c`, with old sections for center orientation, delta direction and
+  tuning threshold) and GN (`06d`), and the direction geometry for GR (`06e`: rotation by the preferred direction,
+  maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered).
 - `07_labeled/` — projection identity (unlabeled vs labeled, `unl-lab` etc.): correlation statistics per
   projection pair (`07a`), correlation vs distance/ΔRF per projection pair for GR+GN and SP (`07b`, `07c`), the
   geometry per projection and layer pair (feedforward/feedback motifs) for GR, GN, SP (`07d`–`07f`), and center
@@ -239,16 +246,16 @@ hard-coded drive paths.
   `ori_remapping` exactly once (the datasets already have it applied).
 - **RF coordinates.** + azimuth = right, + elevation = up (as seen by the mouse facing the screens).
   ΔRF is the vector from the source neuron's RF to the target neuron's RF.
-- **!! OPEN CHECK — the ΔRF sign in the code is REVERSED !!** `bin_corr_deltarf_ses` (and 05d) compute
-  `delta_az[i,j] = az_i − az_j` with row i the source, i.e. **source − target** (target → source), the opposite of
-  the convention above. Nothing downstream undoes it (verified Dec 2026: binning rows = Δel, columns = Δaz;
-  `plot_2D_mean_corr_dori` uses pcolor with x = collinear, y = orthogonal, y up). After rotation by the source's
-  preferred *direction*, its motion direction lies along +y; with the current sign a target RF **ahead** of the
-  source along that direction is plotted at **−y** (tested numerically for 0, 45, 90, 180, 270). Collinear vs
-  orthogonal, RAI and CSI are unaffected, but every reading of direction within an axis (ahead vs behind, the
-  direction-selective V1→PM vs PM→V1 noise-correlation asymmetries, 06c) is reversed. This is crucial for the
-  interpretation: triple-check (plant a pair with a known offset and see where it lands) and fix the sign before
-  interpreting or publishing any direction-specific map; then update this entry.
+- **ΔRF sign (fixed December 2026).** The code computes `delta_az[i,j] = az_j − az_i` with row i the source:
+  **target − source**, as in the convention above (before the fix it was source − target, which point-reflected every
+  map: ahead/behind and left/right swapped; collinear vs perpendicular, CSI and |ΔRF| were never affected). Chain:
+  rotation by the source's preferred *direction* (counter-clockwise by `pref_ori`) puts its bar axis on Δaz and its
+  motion direction on +Δel; `histogram2d(x=Δel, y=Δaz)` gives rows = Δel, columns = Δaz; `plot_2D_mean_corr_dori`
+  draws with pcolor (x = Δaz = collinear, y = Δel = motion axis, y up, cells centered on the bin centers). So a
+  target RF **ahead** of the source along its preferred direction lies in the **upper** half of the map (+y), one
+  behind it in the lower half. Verified by planting pairs (pref 0, 45, 90, 180, 270) through `bin_corr_deltarf_ses`
+  and `plot_2D_mean_corr_dori`; rerun that test after any change to the ΔRF, rotation, binning or plotting code.
+  Direction-specific maps made before the fix are reversed.
 - **Rotated ΔRF maps.** ΔRF vectors are rotated by the source neuron's preferred orientation so the x-axis is
   "collinear" (along the preferred orientation) and the y-axis "orthogonal" (perpendicular to it). Plotting
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against

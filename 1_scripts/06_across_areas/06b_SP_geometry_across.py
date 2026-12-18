@@ -1,443 +1,157 @@
 # -*- coding: utf-8 -*-
 """
-Tuning-dependent structure of across-area correlations during spontaneous activity (SP; V1-PM and PM-V1), using
-the orientation tuning of the same-day GR session: correlation vs delta preferred orientation for weakly and
-strongly tuned neurons, correlation vs delta RF, and rotated 2D delta RF maps, radial and angular profiles and CSI
-per delta ori.
+Tuning-dependent RF geometry of across-area correlations during spontaneous activity (SP; V1-PM and PM-V1), using
+the orientation tuning of the same-day GR session; the across-area counterpart of 05e. Area pairs are directed: in
+V1-PM the V1 neuron is the source, whose preferred orientation rotates the delta RF to the target PM neuron
+(collinear vs perpendicular axis); PM-V1 the reverse. Surround: params['geom_surround'].
+Sections: rotated 2D maps and surround CSI (collinear - perpendicular) for all pairs (rotation by the source neuron
+only, no delta ori split), per delta ori (mean, fraction positive / negative), co-tuned (delta ori <= 22.5) vs
+orthogonal (>= 67.5) pairs with two-sided tests, and the same per layer combination (V1 L2/3 with PM L2/3 or PM L5).
+Data: the SP dataset (01a: tuning copied from the same-day GR session, layers, RFs) with the trace correlations and
+the pair geometry precomputed by 01b (load_pairwise). SP sessions whose tuning comes from a GN session are left out
+(3 orientations only, no gOSI).
+ΔRF = target - source: in the rotated maps a target RF ahead of the source along its preferred direction is at +y.
 """
 
 #%% ###################################################
 import os
-
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-import statsmodels.api as sm
-from sklearn.decomposition import FactorAnalysis as FA
-from statsmodels.formula.api import ols
+from scipy import stats
 
-from rfgeometry.loaddata.session_info import *
+from rfgeometry.loaddata.datasets import load_dataset
+from rfgeometry.loaddata.pairwise import load_pairwise
+from rfgeometry.loaddata.session_info import report_sessions
 from rfgeometry.utils.plot_lib import * #get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.tuning import *
-from rfgeometry.utils.gain_lib import * 
-from rfgeometry.utils.layer_lib import assign_layer2
-
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 savedir = pipeline_dir('06b_SP_geometry_across','out')
 
-#%% ###### Load SP sessions: ###############################
-sessions,nSessions  = filter_sessions(protocols = ['SP'])
-sessiondata         = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-
-#%% 
-session_list        = np.array([['LPE11086_2024_01_05']])
-session_list        = np.array([['LPE12223_2024_06_10','LPE11086_2024_01_05']])
-
-#%%  Load data and transfer GR tuning to SP celldata info:      
-idx_ses             = np.zeros(len(sessiondata),dtype=bool)
-tuning_metrics      = ['OSI','gOSI','tuning_var','pref_ori','DSI']
-for ises in tqdm(range(nSessions),total=nSessions,desc='Transfer GR tuning info to SP celldata'):
-    GRsessions,nGRsessions  = filter_sessions(protocols = ['GR'],only_session_id=[sessiondata['session_id'][ises]])
-
-    if nGRsessions:
-        idx_ses[ises]   = True # SP session has corresponding GR session
-        #load per trial response and compute tuning metrics
-        GRsessions[0].load_respmat(load_calciumdata=True,calciumversion=params['calciumversion']) 
-        GRsessions      = ori_remapping(GRsessions)
-
-        GRsessions      = compute_tuning_wrapper(GRsessions)
-        #Load SP data:
-        sessions[ises].load_data(load_calciumdata=True,calciumversion=params['calciumversion'],filter_hp=params['filter_hp_SP'])
-
-        for metric in tuning_metrics:
-            sessions[ises].celldata[metric] = GRsessions[0].celldata[metric]
-
-#%% Keep only those SP sessions that have a corresponding GR session:
-sessions        = [ses for ises,ses in enumerate(sessions) if idx_ses[ises]]
-sessiondata     = pd.concat([ses.sessiondata for ses in sessions]).reset_index(drop=True)
-nSessions       = len(sessions)
+#%% Load the SP dataset (01a: drift sessions excluded, tuning and layers assigned), keep sessions with GR tuning,
+# and load the trace correlations and pair geometry (01b). bin_corr_deltarf_ses takes the RFs from celldata and
+# needs distmat_xy and delta_pref. The full traces are dropped: the correlations are precomputed.
+sessions, nSessions = load_dataset('dataset_SP_%s_2_all' % params['calciumversion'])
+sessions            = [ses for ses in sessions if ses.sessiondata['tuning_protocol'][0] == 'GR']
+nSessions           = len(sessions)
+for ses in sessions:
+    del ses.calciumdata
+sessions            = load_pairwise(sessions, protocol='SP', corr_fields=[params['corr_type_SP']],
+                                    pair_fields=['delta_pref', 'distmat_xy'])
 report_sessions(sessions)
 
-#%% ##################### Compute pairwise neuronal distances: ##############################
-sessions        = compute_pairwise_anatomical_distance(sessions)
 
-#%%  #assign arealayerlabel
-for ises in range(nSessions):   
-    # sessions[ises].celldata = assign_layer(sessions[ises].celldata)
-    # sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=250)
-    sessions[ises].celldata = assign_layer2(sessions[ises].celldata,splitdepth=params['layer_splitdepth'])
-    sessions[ises].celldata['arealayerlabel'] = sessions[ises].celldata['arealabel'] + sessions[ises].celldata['layer'] 
-
-    sessions[ises].celldata['arealayer'] = sessions[ises].celldata['roi_name'] + sessions[ises].celldata['layer'] 
-
-
-#%% Compute noise correlations / covariance after subtracting X modes of covariance:
-# areas = ['V1','PM','AL','RSP']
-areas = ['V1','PM']
-n_components = 20
-fa = FA(n_components=n_components)
-zthr = 3 # zscore threshold, remove outliers - Kohn and Smith, 2005, Ruff and Cohen, 2016 
-zthr = 5 # zscore threshold, remove outliers - Kohn and Smith, 2005, Ruff and Cohen, 2016 
-
-# comps = np.array([0,1,2,3,4,5,6,7,8,9])
-comps = np.arange(1,n_components)
-# comps = np.array(0,)
-# comps = np.arange(2,n_components)
-# comps = np.arange(0,n_components)
-
-for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Computing noise correlations'):
-    # Compute noise correlations from spontaneous activity:
-    data                            = zscore(sessions[ises].calciumdata,axis=0)
-    data                            = np.clip(data,-zthr,zthr)
-    sessions[ises].trace_corr       = np.corrcoef(data.T)
-
-    fa.fit(data)
-    data_T                          = fa.transform(data)
-    data_hat                        = np.dot(data_T[:,comps], fa.components_[comps,:])       # Reconstruct data
-    sessions[ises].noise_cov        = np.cov(data_hat.T)
-
-
-
-#%% ##############################################################################################################
-# Correlation vs delta preferred orientation per tuning strength
-# (from 06b_SP_collinear lines 108-188, restricted to across pairs)
-# ##############################################################################################################
-#%% #########################################################################################
-# Compute average correlation as a function of the difference in preferred orientation
-# for different percentiles of how strongly tuned neurons are
-
-areapairs       = ['V1-PM']
-# tuning_metric = 'OSI'
-tuning_metric   = 'gOSI'
-# tuning_metric   = 'tuning_var'
-# corr_type       = 'noise_cov'
-extremefrac     = 25
-
-# binedges        = np.arange(0,360+22.5,22.5)-22.5/2
-binedges      = np.arange(0,90+45,22.5)-22.5/2
-bincenters      = (binedges[1:]+binedges[:-1])/2
-data            = np.full((nSessions,len(areapairs),len(binedges)-1,3),np.nan) #for each session, combination of delta pref store the mean noise corr for all and for the top and bottom tuned percentages
-
-# fig = plt.subplots(1,3,figsize=(12,4))
-for ises in range(nSessions):
-    # sessions[ises].delta_pref = np.abs(np.subtract.outer(sessions[ises].celldata['pref_ori'].values,sessions[ises].celldata['pref_ori'].values))
-
-    dpref = np.subtract.outer(sessions[ises].celldata['pref_ori'].to_numpy(),sessions[ises].celldata['pref_ori'].to_numpy())
-    # sessions[ises].delta_pref = np.abs(np.mod(dpref,180))
-    # sessions[ises].delta_pref[dpref == 180] = 180
-    sessions[ises].delta_pref = np.min(np.array([np.abs(dpref+360),np.abs(dpref+180),np.abs(dpref-0),np.abs(dpref-180),np.abs(dpref-360)]),axis=0)
-    
-    corrdata = getattr(sessions[ises],params['corr_type_SP']).copy()
-
-    for iap,areapair in enumerate(areapairs):
-        areafilter      = filter_2d_areapair(sessions[ises],areapair)
-
-        tunefilter_all    = np.ones(areafilter.shape).astype(bool)
-
-        tunefilter_unt   = np.meshgrid(sessions[ises].celldata[tuning_metric]<np.percentile(sessions[ises].celldata[tuning_metric],extremefrac),
-                                        sessions[ises].celldata[tuning_metric]<np.percentile(sessions[ises].celldata[tuning_metric],extremefrac))
-        tunefilter_unt    = np.logical_and(tunefilter_unt[0],tunefilter_unt[1])
-
-        tunefilter_tune    = np.meshgrid(sessions[ises].celldata[tuning_metric]>np.percentile(sessions[ises].celldata[tuning_metric],100-extremefrac),
-                                        sessions[ises].celldata[tuning_metric]>np.percentile(sessions[ises].celldata[tuning_metric],100-extremefrac))
-        tunefilter_tune    = np.logical_and(tunefilter_tune[0],tunefilter_tune[1])
-
-        nanfilter         = np.all((~np.isnan(corrdata),~np.isnan(sessions[ises].delta_pref)),axis=0)
-
-        cellfilter = np.all((areafilter,tunefilter_all,nanfilter),axis=0)
-        data[ises,iap,:,0] = binned_statistic(x=sessions[ises].delta_pref[cellfilter].flatten(),
-                                            values=corrdata[cellfilter].flatten(),statistic='mean',bins=binedges)[0]
-        
-        cellfilter = np.all((areafilter,tunefilter_unt,nanfilter),axis=0)
-        data[ises,iap,:,1] = binned_statistic(x=sessions[ises].delta_pref[cellfilter].flatten(),
-                                                values=corrdata[cellfilter].flatten(),statistic='mean',bins=binedges)[0]
-
-        cellfilter = np.all((areafilter,tunefilter_tune,nanfilter),axis=0)
-        data[ises,iap,:,2] = binned_statistic(x=sessions[ises].delta_pref[cellfilter].flatten(),
-                                                values=corrdata[cellfilter].flatten(),statistic='mean',bins=binedges)[0]
-
-
-#%% Show tuning dependent noise correlations:
-# clrs    = sns.color_palette('inferno', 3)
-clrs            = ['black','blue','red']
-perc_labels     = ['All','Bottom ' + str(extremefrac) + '%\n tuned','Top ' + str(extremefrac) + '%\n tuned',]
-
-fig,axes = plt.subplots(1,3,figsize=panel_figsize(3,1),sharex=True,sharey=True)
-for iap,areapair in enumerate(areapairs):
-    ax = axes[iap]
-    handles = []
-    handles.append(shaded_error(ax=ax,x=bincenters,y=data[:,iap,:,0].squeeze(),center='mean',error='sem',color=clrs[0]))
-    handles.append(shaded_error(ax=ax,x=bincenters,y=data[:,iap,:,1].squeeze(),center='mean',error='sem',color=clrs[1]))
-    handles.append(shaded_error(ax=ax,x=bincenters,y=data[:,iap,:,2].squeeze(),center='mean',error='sem',color=clrs[2]))
-    ax.set_xlabel(r'$\Delta$ Pref. Ori')
-    ax.set_ylabel('NoiseCorrelation')
-    ax.set_title('')
-    ax.legend(handles,perc_labels,frameon=False,loc='upper right')
-sns.despine(fig=fig,top=True,right=True,offset=3)
-ax.set_xticks(bincenters[::2],bincenters[::2].astype(int),rotation=45)
-ax.set_ylim([0,0.05])
-ax.set_xlim([0,np.max(bincenters)])
-plt.tight_layout()
-# my_savefig(fig, savedir, 'NC_deltaOri_tuningperc_SP')
-# plt.savefig(os.path.join(savedir,'PairwiseCorrelations','NC_deltaOri_V1_tuningperc' + '.png'), format = 'png')
-
-
-
-
-#%% ##############################################################################################################
-# Correlation vs delta RF
-# (from 06b_SP_collinear lines 297-330, restricted to across pairs)
-# ##############################################################################################################
-#%% #########################################################################################
-# Contrast: across areas
-areapairs           = ['V1-PM']
-# areapairs           = ['V1-V1','PM-PM','V1-AL','PM-AL','V1-PM']
+#%% Pair selection shared by the sections below: directed across-area pairs, RF fit r2 and tuning (both neurons tuned,
+# except in the all-pairs map, where only the source neuron must be tuned).
+areapairs           = ['V1-PM', 'PM-V1']
 layerpairs          = ' '
 projpairs           = ' '
 
-# rf_type             = 'Fsmooth'
-# corr_type           = 'noise_cov'
-normalize           = False
-# normalize = True
-absolute            = False
-# absolute            = True
-shufflefield        = None
-
-[bins2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,binsdRF,
-bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,binsangle] = bin_corr_deltarf_ses(sessions,rf_type=params['rf_type'],
-                        areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=params['corr_type_SP'],noise_thr=20,
-                        binresolution=params['binresolution'],normalize=normalize,absolute=absolute,
-                        shufflefield=shufflefield,r2_thr=0)
-
-#%% Plot radial tuning:
-fig = plot_corr_radial_tuning_areas_sessions(binsdRF,bin_dist_count_ses,bin_dist_mean_ses,
-                                             areapairs,layerpairs,projpairs,min_counts=500)
-
-# my_savefig(fig,savedir,'RadialTuning_Areas_SP_%s' % (params['corr_type_SP']))
+deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
+params['tuned_thr'] = 0.025
+binkwargs   = dict(areapairs=areapairs, layerpairs=layerpairs, projpairs=projpairs, corr_type=params['corr_type_SP'],
+                   binresolution=params['binresolution'], rotate_prefori=params['rotate_prefori'], r2_thr=params['r2_thr'],
+                   rf_type=params['rf_type'], tuned_thr=params['tuned_thr'])
+# One call per statistic: mean correlation, fraction of significantly positive / negative pairs.
+statistics  = {'mean': dict(method='mean', filtersign=None),
+               'posf': dict(method='frac', filtersign='pos'),
+               'negf': dict(method='frac', filtersign='neg')}
+cmaps       = {'mean': 'magma', 'posf': cm_red, 'negf': cm_blue}
+dori_groups = {'co-tuned': [0, 22.5], 'orthogonal': [67.5, 90]}
 
 
+#%% ##############################################################################################################
+# Rotated delta RF maps, all pairs: rotation by the source neuron only (no delta ori split)
+# ##############################################################################################################
+# Is a neuron more correlated with neurons in the other area whose RFs lie along its own preferred orientation
+# (collinear) than perpendicular to it, regardless of the tuning of the other neuron? Only the source neuron has to
+# pass the tuning threshold here (tuned_filter='source'); the target neurons are not filtered on tuning.
+# Output order of bin_corr_deltarf_ses: bincenters_2d, bin_2d, bin_2d_count, bin_dist, bin_dist_count, bincenters_dist,
+# bin_angle_cent, bin_angle_cent_count, bin_angle_surr, bin_angle_surr_count, bincenters_angle
+res_all     = bin_corr_deltarf_ses(sessions, deltaori=None, method='mean', tuned_filter='source', **binkwargs)
+bincenters_2d, bincenters_angle = res_all[0], res_all[10]
+# surround CSI per session (collinear - perpendicular, mean correlation): (sessions, areapairs, 1, 1)
+csi_all     = collinear_selectivity_index(res_all[8], bincenters_angle, res_all[9], axis=1)
+
+fig = plot_2D_mean_corr_dori(res_all[1][None], res_all[2][None], bincenters_2d, [None], areapairs=areapairs,
+                             layerpairs=layerpairs, projpairs=projpairs, centerthr=params['centerthr'],
+                             min_counts=params['min_counts'], gaussian_sigma=params['gaussian_sigma'], cmap='magma')
+for iap, areapair in enumerate(areapairs):
+    c       = csi_all[:, iap, 0, 0]
+    c       = c[~np.isnan(c)]
+    _, p    = stats.ttest_1samp(c, 0)
+    fig.axes[iap].set_title('%s (n=%d)\nCSI %.4f +- %.4f, p=%.3f' % (areapair, len(c), c.mean(), stats.sem(c), p),
+                            fontsize=6, color=fig.axes[iap].title.get_color())
+    print('%s all pairs (n=%d sessions): surround CSI %.4f +- %.4f, p=%.3f (two-sided)'
+          % (areapair, len(c), c.mean(), stats.sem(c), p))
+my_savefig(fig, savedir, 'Rotated_DeltaRF_2D_allpairs_areas_%s_mean_SP' % params['corr_type_SP'])
 
 
 #%% ##############################################################################################################
 # Rotated delta RF maps per delta preferred orientation
-# (from 06b_SP_collinear lines 331-590, restricted to across pairs)
 # ##############################################################################################################
-#%% 
-savedir = pipeline_dir('06b_SP_geometry_across','out')
+# All delta oris binned in one pass: arrays (deltaoris, sessions, bins..., areapairs, layerpairs, projpairs).
+res         = {stat: bin_corr_deltarf_ses(sessions, deltaoris=deltaoris, **binkwargs, **kw)
+               for stat, kw in statistics.items()}
+for stat in statistics:
+    fig = plot_2D_mean_corr_dori(res[stat][1], res['mean'][2], bincenters_2d, deltaoris, areapairs=areapairs,
+                                 layerpairs=layerpairs, projpairs=projpairs, centerthr=params['centerthr'],
+                                 min_counts=params['min_counts'], gaussian_sigma=params['gaussian_sigma'], cmap=cmaps[stat])
+    my_savefig(fig, savedir, 'Collinear_DeltaRF_2D_areas_%s_%s_SP' % (params['corr_type_SP'], stat))
+
+#%% Surround CSI (collinear - perpendicular, mean correlation) per delta ori
+csi_oris    = collinear_selectivity_index(res['mean'][8], bincenters_angle, res['mean'][9], axis=2)
+fig = plot_csi_mean_deltaori_areas_ses(csi_oris, deltaoris, areapairs)
+my_savefig(fig, savedir, 'Collinear_CSI_mean_Surr_areas_%s_SP' % params['corr_type_SP'])
+
+#%% Co-tuned vs orthogonally tuned pairs: surround CSI per session for pairs with delta ori <= 22.5 (co-tuned) and
+# >= 67.5 deg (orthogonal), pairs pooled within each range; two-sided tests across sessions.
+res_grp     = bin_corr_deltarf_ses(sessions, deltaoris=list(dori_groups.values()), method='mean', **binkwargs)
+csi_grp     = collinear_selectivity_index(res_grp[8], bincenters_angle, res_grp[9], axis=2)  # (groups, sessions, areapairs, 1, 1)
+fig, csi_cotuned = plot_csi_cotuned_orthogonal(csi_grp[:, :, :, 0, 0], sessions, areapairs,
+                                               get_clr_area_pairs(areapairs), dori_groups)
+csi_cotuned.to_csv(os.path.join(savedir, 'CSI_cotuned_orthogonal_%s_SP.csv' % params['corr_type_SP']), index=False)
+my_savefig(fig, savedir, 'Collinear_CSI_cotuned_orthogonal_%s_SP' % params['corr_type_SP'])
 
 
-#%% Loop over all delta preferred orientations and store mean correlations as well as distribution of pos and neg correlations:
-areapairs           = ['V1-PM', 'PM-V1']
-# areapairs           = ['V1-V1']
-layerpairs          = ' '
-# layerpairs          = ['L2/3-L2/3','L2/3-L5']
-projpairs           = ' '
+#%% ##############################################################################################################
+# Layer combinations: V1 L2/3 with PM L2/3 vs PM L5, in both directions
+# ##############################################################################################################
+# Layer pairs follow the area pair order (source first): V1-PM 'L2/3-L5' = V1 L2/3 source, PM L5 target;
+# PM-V1 'L5-L2/3' = PM L5 source, V1 L2/3 target.
+layercombis = [('V1-PM', 'L2/3-L2/3'), ('V1-PM', 'L2/3-L5'), ('PM-V1', 'L2/3-L2/3'), ('PM-V1', 'L5-L2/3')]
+layerpairs_ac = ['L2/3-L2/3', 'L2/3-L5', 'L5-L2/3']
+binkwargs_lay = {**binkwargs, 'layerpairs': layerpairs_ac}
 
-# deltaoris           = np.array([0,22.5,45,67.5,90])
-for ises in range(len(sessions)):
-    dpref = np.subtract.outer(sessions[ises].celldata['pref_ori'].to_numpy(),sessions[ises].celldata['pref_ori'].to_numpy())
-    # sessions[ises].delta_pref = np.abs(np.mod(dpref,180))
-    # sessions[ises].delta_pref[dpref == 180] = 180
-    sessions[ises].delta_pref = np.min(np.array([np.abs(dpref+360),np.abs(dpref+180),np.abs(dpref-0),np.abs(dpref-180),np.abs(dpref-360)]),axis=0)
+def combi_label(areapair, layerpair):
+    """e.g. ('V1-PM', 'L2/3-L5') -> 'V1L2/3-PML5'."""
+    return '-'.join(a + l for a, l in zip(areapair.split('-'), layerpair.split('-')))
 
-    sessions[ises].delta_pref = np.min(np.array([np.abs(dpref+360),np.abs(dpref-0),np.abs(dpref-360)]),axis=0)
+res_lay     = {stat: bin_corr_deltarf_ses(sessions, deltaoris=deltaoris, **binkwargs_lay, **kw)
+               for stat, kw in statistics.items()}
+csi_lay     = collinear_selectivity_index(res_lay['mean'][8], bincenters_angle, res_lay['mean'][9], axis=2)
+for areapair, layerpair in layercombis:
+    iap, ilp    = areapairs.index(areapair), layerpairs_ac.index(layerpair)
+    label       = combi_label(areapair, layerpair)
+    fname       = label.replace('/', '')
+    for stat in statistics:
+        fig = plot_2D_mean_corr_dori(res_lay[stat][1][..., [iap], :, :], res_lay['mean'][2][..., [iap], :, :],
+                                     bincenters_2d, deltaoris, areapairs=[areapair], layerpairs=layerpairs_ac,
+                                     projpairs=projpairs, ilp=ilp, centerthr=params['centerthr'],
+                                     min_counts=params['min_counts'], gaussian_sigma=params['gaussian_sigma'], cmap=cmaps[stat])
+        fig.suptitle(label)
+        my_savefig(fig, savedir, 'Collinear_DeltaRF_2D_%s_%s_%s_SP' % (fname, params['corr_type_SP'], stat))
 
-deltaoris           = np.unique(sessions[0].delta_pref[~np.isnan(sessions[0].delta_pref)])
-# deltaoris           = np.array([0,22.5])
-# deltaoris           = np.array([[0,30],[60,90]])
-# deltaoris           = np.array([[0],[90]])
-ndeltaoris          = len(deltaoris)
+    fig = plot_csi_mean_deltaori_areas_ses(csi_lay[:, :, [iap]], deltaoris, [areapair], ilp=ilp)
+    fig.suptitle(label)
+    my_savefig(fig, savedir, 'Collinear_CSI_mean_Surr_%s_%s_SP' % (fname, params['corr_type_SP']))
 
-rotate_prefori      = params['rotate_prefori']
-# rf_type             = 'Fneu'
-# rf_type             = 'F'
-
-[bincenters_2d,bin_2d_mean_ses,bin_2d_count_ses,bin_dist_mean_ses,bin_dist_count_ses,bincenters_dist,
-bin_angle_cent_mean_ses,bin_angle_cent_count_ses,bin_angle_surr_mean_ses,
-bin_angle_surr_count_ses,bincenters_angle] = bin_corr_deltarf_ses(sessions,method='mean',areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                            corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
-                            r2_thr=1,deltaori=None,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
-
-#Init output arrays:
-
-
-
-
-# all delta oris in one call per statistic (bin_corr_deltarf_ses deltaoris=): arrays (deltaoris, sessions, ...)
-[_,bin_2d_mean_oris_ses,bin_2d_count_oris_ses,
- bin_dist_mean_oris_ses,bin_dist_count_oris_ses,_,
- bin_angle_cent_mean_oris_ses,bin_angle_cent_count_oris_ses,bin_angle_surr_mean_oris_ses,
- bin_angle_surr_count_oris_ses,_] = bin_corr_deltarf_ses(sessions,
-                                                    method='mean',filtersign=None,areapairs=areapairs,layerpairs=layerpairs,
-                                                    projpairs=projpairs,corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
-
-[_,bin_2d_posf_oris_ses,_,
- bin_dist_posf_oris_ses,_,_,
- bin_angle_cent_posf_oris_ses,_,bin_angle_surr_posf_oris_ses,
- _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='pos',
-                                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                                                    corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
-
-[_,bin_2d_negf_oris_ses,_,
- bin_dist_negf_oris_ses,_,_,
- bin_angle_cent_negf_oris_ses,_,bin_angle_surr_negf_oris_ses,
- _,_] = bin_corr_deltarf_ses(sessions,method='frac',filtersign='neg',
-                                                    areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                                                    corr_type=params['corr_type_SP'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
-                                                    r2_thr=params['r2_thr'],deltaoris=deltaoris,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=params['tuned_thr'])
-
-#%%
-deltaoris           = np.array([0,90])
-
-# %% Compute mean over sessions for each orientation
-bin_2d_count_oris = np.nansum(bin_2d_count_oris_ses,1)
-bin_2d_mean_oris = np.nanmean(bin_2d_mean_oris_ses,1)
-bin_2d_posf_oris = np.nanmean(bin_2d_posf_oris_ses,1)
-bin_2d_negf_oris = np.nanmean(bin_2d_negf_oris_ses,1)
-
-bin_dist_count_oris = np.nansum(bin_dist_count_oris_ses,1)
-bin_dist_mean_oris = np.nanmean(bin_dist_mean_oris_ses,1)
-bin_dist_posf_oris = np.nanmean(bin_dist_posf_oris_ses,1)
-bin_dist_negf_oris = np.nanmean(bin_dist_negf_oris_ses,1)
-
-bin_angle_cent_count_oris = np.nansum(bin_angle_cent_count_oris_ses,1)
-bin_angle_cent_mean_oris = np.nanmean(bin_angle_cent_mean_oris_ses,1)
-bin_angle_cent_posf_oris = np.nanmean(bin_angle_cent_posf_oris_ses,1)    
-bin_angle_cent_negf_oris = np.nanmean(bin_angle_cent_negf_oris_ses,1)
-
-bin_angle_surr_count_oris = np.nansum(bin_angle_surr_count_oris_ses,1)
-bin_angle_surr_mean_oris = np.nanmean(bin_angle_surr_mean_oris_ses,1)
-bin_angle_surr_posf_oris = np.nanmean(bin_angle_surr_posf_oris_ses,1)    
-bin_angle_surr_negf_oris = np.nanmean(bin_angle_surr_negf_oris_ses,1)
-
-#%% Compute mean over sessions for each orientation
-bin_2d_count_oris = np.nansum(bin_2d_count_oris_ses,1)
-bin_2d_mean_oris = nanweightedaverage(bin_2d_mean_oris_ses,weights=bin_2d_count_oris_ses,axis=1)
-bin_2d_posf_oris = nanweightedaverage(bin_2d_posf_oris_ses,weights=bin_2d_count_oris_ses,axis=1)
-bin_2d_negf_oris = nanweightedaverage(bin_2d_negf_oris_ses,weights=bin_2d_count_oris_ses,axis=1)
-
-bin_dist_count_oris = np.nansum(bin_dist_count_oris_ses,1)
-bin_dist_mean_oris = nanweightedaverage(bin_dist_mean_oris_ses,weights=bin_dist_count_oris_ses,axis=1)
-bin_dist_posf_oris = nanweightedaverage(bin_dist_posf_oris_ses,weights=bin_dist_count_oris_ses,axis=1)
-bin_dist_negf_oris = nanweightedaverage(bin_dist_negf_oris_ses,weights=bin_dist_count_oris_ses,axis=1)
-
-bin_angle_cent_count_oris = np.nansum(bin_angle_cent_count_oris_ses,1)
-bin_angle_cent_mean_oris = nanweightedaverage(bin_angle_cent_mean_oris_ses,weights=bin_angle_cent_count_oris_ses,axis=1)
-bin_angle_cent_posf_oris = nanweightedaverage(bin_angle_cent_posf_oris_ses,weights=bin_angle_cent_count_oris_ses,axis=1)    
-bin_angle_cent_negf_oris = nanweightedaverage(bin_angle_cent_negf_oris_ses,weights=bin_angle_cent_count_oris_ses,axis=1)
-
-bin_angle_surr_count_oris = np.nansum(bin_angle_surr_count_oris_ses,1)
-bin_angle_surr_mean_oris = nanweightedaverage(bin_angle_surr_mean_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)
-bin_angle_surr_posf_oris = nanweightedaverage(bin_angle_surr_posf_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)    
-bin_angle_surr_negf_oris = nanweightedaverage(bin_angle_surr_negf_oris_ses,weights=bin_angle_surr_count_oris_ses,axis=1)
-
-#%% Show radial tuning for each delta ori:
-ilp = 0
-
-fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris[:,:,:,[ilp],:],bin_dist_mean_oris,deltaoris,	
-                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-
-axes = fig.get_axes()
-#report stats: 
-for iap,areapair in enumerate(areapairs):
-    ax = axes[iap]
-    datatotest = bin_dist_mean_oris_ses[:,:,:,iap,[ilp],:].squeeze()
-    datatotest = np.transpose(datatotest,(1,0,2))
-    #Now datatotest is an array of shape (nSessions,len(deltaoris),len(bincenters_dist))
-    #put it in a dataframe with the right indices for the ANOVA
-    df = pd.DataFrame({'correlation':   datatotest.flatten(),
-                        'session_id':   np.tile(np.arange(nSessions),len(deltaoris)*len(bincenters_dist)),
-                        'dpref':        np.tile(np.repeat(deltaoris,len(bincenters_dist)),nSessions),
-                        'distance':     np.repeat(bincenters_dist,nSessions*len(deltaoris))
-                        })
-    model = ols('correlation ~ C(distance) + C(dpref) + C(distance):C(dpref)', data=df).fit()
-    result = sm.stats.anova_lm(model, type=2)
-    print(result)
-
-    for itest,test in enumerate(result.index[:-1]):
-        pval = result.loc[test,'PR(>F)']
-        print('%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval))
-        ax.text(0.4,0.2-0.05*itest,'%s (F=%2.2f,p=%1.3f)' % (test,result.loc[test,'F'],pval),ha='center',va='center',
-                transform=ax.transAxes)
-
-my_savefig(fig,savedir,'Collinear_Radial_Tuning_areas_%s_mean_SP' % (params['corr_type_SP']))
-
-#%% Show radial tuning for each delta ori:
-fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_posf_oris,deltaoris,	
-                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-
-fig = plot_corr_radial_tuning_dori(bincenters_dist,bin_dist_count_oris,bin_dist_negf_oris,deltaoris,	
-                           areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs)
-
-#%% 
-min_counts          = 250  # local override of params['min_counts']
-centerthr           = [params['centerthr']]*4
-
-#%% Show spatial maps per delta ori for the mean correlation
-ilp = 0
-fig = plot_2D_mean_corr_dori(bin_2d_mean_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap='magma')
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_mean_SP' % (params['corr_type_SP']))
-
-#%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_posf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap=cm_red)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_posf_SP' % (params['corr_type_SP']))
-
-#%% Show spatial maps per delta ori for the mean correlation
-fig = plot_2D_mean_corr_dori(bin_2d_negf_oris_ses,bin_2d_count_oris_ses,bincenters_2d,deltaoris,areapairs=areapairs,layerpairs=layerpairs,
-                        projpairs=projpairs,centerthr=centerthr,gaussian_sigma=params['gaussian_sigma'],cmap=cm_blue)
-my_savefig(fig,savedir,'Collinear_DeltaRF_2D_areas_%s_negf_SP' % (params['corr_type_SP']))
-
-#%% Compute collinear selectivity index:
-# csi_cent_mean_oris =  collinear_selectivity_index(bin_angle_cent_mean_oris_ses,bincenters_angle)
-csi_surr_mean_oris =  collinear_selectivity_index(bin_angle_surr_mean_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
-
-# csi_cent_posf_oris =  collinear_selectivity_index(bin_angle_cent_posf_oris_ses,bincenters_angle)
-csi_surr_posf_oris =  collinear_selectivity_index(bin_angle_surr_posf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
-
-# csi_cent_negf_oris =  collinear_selectivity_index(bin_angle_cent_negf_oris_ses,bincenters_angle)
-csi_surr_negf_oris =  collinear_selectivity_index(bin_angle_surr_negf_oris_ses,bincenters_angle,bin_angle_surr_count_oris_ses,axis=2)
-
-# Plot the CSI values as function of delta ori for the three different areapairs
-fig = plot_csi_mean_deltaori_areas_ses(csi_surr_mean_oris,deltaoris,areapairs)
-my_savefig(fig,savedir,'Collinear_CSI_mean_Surr_areas_%s_SP' % (params['corr_type_SP']))
-fig = plot_csi_frac_deltaori_areas_ses(csi_surr_posf_oris,csi_surr_negf_oris,deltaoris,areapairs)
-my_savefig(fig,savedir,'Collinear_CSI_frac_Surr_areas_%s_SP' % (params['corr_type_SP']))
-
-#%%
-idx_areapair = 3
-data = bin_angle_surr_mean_oris[0,:,idx_areapair,:,:] #same PO, V1-PM
-plt.plot(bincenters_angle,np.squeeze(data),color='green')
-data = bin_angle_surr_mean_oris[1,:,idx_areapair,:,:]
-plt.plot(bincenters_angle,np.squeeze(data),color='red')
-
-#%% 
-data = np.squeeze(bin_2d_mean_oris[0,:,:,idx_areapair,:,:])
-plt.imshow(data)
-data = np.squeeze(bin_2d_mean_oris[1,:,:,idx_areapair,:,:])
-plt.imshow(data)
-
-#%%
-for ises in range(nSessions):
-    sesidx = np.arange(nSessions)
-    idx_ses = np.isin(sesidx,ises)
-
-    bin_angle_cent_mean_oris = nanweightedaverage(bin_angle_cent_mean_oris_ses[:,idx_ses,:,:,:,:],weights=bin_angle_cent_count_oris_ses[:,idx_ses,:,:,:,:],axis=1)
-    data                      = bin_angle_cent_mean_oris[4,:,3,:,:]
-    plt.plot(bincenters_angle,np.squeeze(data))
-
-
-     #    ####### ######  ###    ######  ######  #######       #  #####  
-     #    #     # #     #  #     #     # #     # #     #       # #     # 
-     #    #     # #     #  #     #     # #     # #     #       # #       
-######    #     # ######   #     ######  ######  #     #       #  #####  
-#    #    #     # #   #    #     #       #   #   #     # #     #       # 
-#    #    #     # #    #   #     #       #    #  #     # #     # #     # 
-######    ####### #     # ###    #       #     # #######  #####   #####  
+#%% Layer combinations: co-tuned vs orthogonal surround CSI (two-sided tests as above)
+res_grp_lay = bin_corr_deltarf_ses(sessions, deltaoris=list(dori_groups.values()), method='mean', **binkwargs_lay)
+csi_grp_lay = collinear_selectivity_index(res_grp_lay[8], bincenters_angle, res_grp_lay[9], axis=2)  # (groups, sessions, areapairs, layerpairs, 1)
+csi_grp_lay = np.stack([csi_grp_lay[:, :, areapairs.index(a), layerpairs_ac.index(l), 0] for a, l in layercombis], axis=2)
+fig, csi_cotuned_lay = plot_csi_cotuned_orthogonal(csi_grp_lay, sessions, [combi_label(a, l) for a, l in layercombis],
+                                                   [get_clr_area_pairs([a]) for a, _ in layercombis], dori_groups)
+csi_cotuned_lay.to_csv(os.path.join(savedir, 'CSI_cotuned_orthogonal_layers_%s_SP.csv' % params['corr_type_SP']), index=False)
+my_savefig(fig, savedir, 'Collinear_CSI_cotuned_orthogonal_layers_%s_SP' % params['corr_type_SP'])

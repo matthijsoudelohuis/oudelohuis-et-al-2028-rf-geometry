@@ -316,8 +316,13 @@ increased surround correlations with co-tuned neurons. The two feedback effects 
 - [ ] Lab-lab pairs (and unl-lab for L5) have very few pairs per bin: set count thresholds, bootstrap CIs
       across sessions, and consider a regression model (correlation ~ rotated ΔRF components × Δori × projection
       class, session as random effect) instead of binned maps.
-- [ ] Are the V1-PM and PM-V1 maps expected to be exact mirrors? Derive what the mirror relation should be
-      given the rotation by the source neuron's orientation, and test the deviation.
+- [x] Are the V1-PM and PM-V1 maps expected to be exact mirrors? With the same pairs in both (tuning/DSI filter
+      on both neurons): at Δdir 0° PM-V1 is the exact point reflection of V1-PM, at 180° identical, at 90° the CSI
+      nearly opposite; at other Δdir they are independent (whose orientation/direction the correlations follow).
+      See `2_pipeline/06e_GR_direction_across/out/notes_direction_null.md` (December 2026).
+- [ ] Ring-permutation null for the 2D maps and indices (permute correlations within source neuron and |ΔRF|
+      ring), z-scored per session; then test ahead − behind and V1-PM − PM-V1 per Δdir range. Plan in
+      `2_pipeline/06e_GR_direction_across/out/notes_direction_null.md`.
 - [ ] Is the perpendicular surround enhancement specific to the 90° visual-flow stimulus and to locomotion?
       Split by stimulus direction and by running vs still trials.
 - [ ] Do the interactions depend on RF size of the V1 or the PM neuron? On running speed?

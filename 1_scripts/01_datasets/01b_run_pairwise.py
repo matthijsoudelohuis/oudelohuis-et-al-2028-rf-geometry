@@ -39,10 +39,8 @@ def compute_delta_pref(ses):
     """Difference in preferred orientation, 0-90 deg (direction ignored), symmetric, NaN diagonal. Same as 06b.
     (compute_signal_noise_correlation also sets a delta_pref, |mod(a-b,180)|, which is not symmetric; it is
     overwritten here.)"""
-    pref                = ses.celldata['pref_ori'].to_numpy().astype(float)
-    delta_pref          = np.abs(np.mod(np.subtract.outer(pref, pref) + 90, 180) - 90)
-    np.fill_diagonal(delta_pref, np.nan)
-    return delta_pref
+    from rfgeometry.loaddata.pairwise import compute_delta_pref as _compute_delta_pref
+    return _compute_delta_pref(ses.celldata)
 
 def compute_geometry(ses):
     """Anatomical distance, delta RF per RF type and delta pref ori; sets the PAIR_FIELDS attributes."""

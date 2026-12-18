@@ -144,7 +144,7 @@ for idOri,deltaori in enumerate(deltaoris):
      bin_angle_surr_mean_oris[idOri,:,:,:,:],bin_angle_surr_count_oris[idOri,:,:,:,:],_] = bin_corr_deltarf(sessions,
                                                     method='mean',filtersign=None,areapairs=areapairs,layerpairs=layerpairs,
                                                     projpairs=projpairs,corr_type=params['corr_type'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,
-                                                    deltaori=deltaori,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=tuned_thr)
+                                                    deltaori=deltaori,rf_type=params['rf_type'],tuned_thr=tuned_thr)
     
     [_,bin_2d_posf_oris[idOri,:,:,:,:,:],_,
      bin_dist_posf_oris[idOri,:,:,:,:],_,_,
@@ -152,7 +152,7 @@ for idOri,deltaori in enumerate(deltaoris):
      bin_angle_surr_posf_oris[idOri,:,:,:,:],_,_] = bin_corr_deltarf(sessions,method='frac',filtersign='pos',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
                                                     corr_type=params['corr_type'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,corr_thr=corr_thr,
-                                                    deltaori=deltaori,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=tuned_thr)
+                                                    deltaori=deltaori,rf_type=params['rf_type'],tuned_thr=tuned_thr)
 
     [_,bin_2d_negf_oris[idOri,:,:,:,:,:],_,
      bin_dist_negf_oris[idOri,:,:,:,:],_,_,
@@ -160,7 +160,7 @@ for idOri,deltaori in enumerate(deltaoris):
      bin_angle_surr_negf_oris[idOri,:,:,:,:],_,_] = bin_corr_deltarf(sessions,method='frac',filtersign='neg',
                                                     areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
                                                     corr_type=params['corr_type'],binresolution=params['binresolution'],rotate_prefori=rotate_prefori,corr_thr=corr_thr,
-                                                    deltaori=deltaori,rf_type=params['rf_type'],noise_thr=params['noise_thr'],tuned_thr=tuned_thr)
+                                                    deltaori=deltaori,rf_type=params['rf_type'],tuned_thr=tuned_thr)
 
 #%% 
 # corr_type           = 'noise_corr_GM'

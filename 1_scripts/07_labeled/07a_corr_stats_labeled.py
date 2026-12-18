@@ -166,7 +166,7 @@ clrs_projpairs      = get_clr_labelpairs(projpairs)
 bin_angle_cent_mean,bin_angle_cent_count,bin_angle_surr_mean,
 bin_angle_surr_count,bincenters_angle] = bin_corr_deltaxy(ses,onlysameplane=False,
                         areapairs=areapairs,layerpairs=layerpairs,projpairs=projpairs,
-                        method='mean',filtersign=None,corr_type=params['corr_type'],binresolution=10,noise_thr=20)
+                        method='mean',filtersign=None,corr_type=params['corr_type'],binresolution=10)
 
 #%% Plot:
 binidx = bincenters_dist>10
@@ -223,9 +223,9 @@ clrs_projpairs      = get_clr_labelpairs(projpairs)
 
 ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
 
-bincenters,_,meancorrV1,varcorrV1,fraccorrV1 = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorrV1,varcorrV1,fraccorrV1 = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,
                                                     areapairs=['V1-V1'],layerpairs=' ',minNcells=10)
-bincenters,_,meancorrPM,varcorrPM,fraccorrPM = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorrPM,varcorrPM,fraccorrPM = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,
                                                     areapairs=['PM-PM'],layerpairs=' ',minNcells=10)
 
 #%% Plot within area mean pairwise correlations:
@@ -283,7 +283,7 @@ clrs_projpairs      = get_clr_labelpairs(projpairs)
 
 ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
 
-bincenters,_,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
+bincenters,_,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,
                                                     areapairs=['V1-PM'],layerpairs=' ',minNcells=10)
 
 #%% 
@@ -360,7 +360,7 @@ plt.tight_layout()
 # areapairs           = ['V1-PM']
 # corr_type           = 'noise_corr'
 # ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
-# bincenters,histcorr,meancorr,varcorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,noise_thr=20,
+# bincenters,histcorr,meancorr,varcorr = hist_corr_areas_labeling(ses,corr_type=params['corr_type'],filternear=False,projpairs=projpairs,
                                                     # areapairs=['V1-PM'],layerpairs=' ',minNcells=10)
 
 sesidx = np.argmax(np.nanvar(meancorr[:,0,0,:],axis=-1))
@@ -428,13 +428,13 @@ for corr_type in ['noise_corr']:
     for areapair in areapairs:
         ses                 = [sessions[ises] for ises in np.where(sessiondata['protocol'].isin(protocols))[0]]
 
-        bincenters,histcorr,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,noise_thr=20,
+        bincenters,histcorr,meancorr,varcorr,fraccorr = hist_corr_areas_labeling(ses,corr_type=corr_type,filternear=False,projpairs=projpairs,
                                                             # areapairs=[areapair],layerpairs=['L2/3-L5'],minNcells=5,zscore=zscoreflag)
                                                             # areapairs=[areapair],layerpairs=['L2/3-L2/3'],minNcells=5,zscore=zscoreflag)
                                                             # areapairs=[areapair],layerpairs=['L5-L5'],minNcells=5,zscore=zscoreflag)
                                                             areapairs=[areapair],layerpairs=' ',minNcells=10,zscore=zscoreflag,valuematching=None)
         
-        bincenters_sh,histcorr_sh,meancorr_sh,varcorr_sh,_ = hist_corr_areas_labeling(ses,corr_type='corr_shuffle',filternear=False,projpairs=' ',noise_thr=20,
+        bincenters_sh,histcorr_sh,meancorr_sh,varcorr_sh,_ = hist_corr_areas_labeling(ses,corr_type='corr_shuffle',filternear=False,projpairs=' ',
                                                             areapairs=[areapair],layerpairs=' ',minNcells=10,zscore=zscoreflag,valuematching=None)
         print('%d/%d sessions with lab-lab populations for %s'
               % (np.sum(~np.any(np.isnan(histcorr[:,:,0,0,-1]),axis=0)),len(ses),areapair))

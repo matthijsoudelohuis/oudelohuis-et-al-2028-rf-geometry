@@ -39,11 +39,10 @@ def noise_residuals(ses):
     return res
 
 def neuron_filter(ses, area):
-    """Neurons of one area with a reliable RF, low noise level and a preferred orientation."""
+    """Neurons of one area with a reliable RF and a preferred orientation."""
     cd = ses.celldata
     return np.where((cd['roi_name'] == area) &
                     (cd['rf_r2_' + params['rf_type']] > params['r2_thr']) &
-                    (cd['noise_level'] < params['noise_thr']) &
                     (~np.isnan(cd['pref_ori'])))[0]
 
 def geometry_template(ses, idx_source, idx_target):

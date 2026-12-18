@@ -24,7 +24,7 @@ params = dict(
     filter_nearby   = True,
     radius          = 50,       # distance in um to look for nearby (labeled) cells
     minnneurons     = 10,       # minimum number of neurons in labeled or unlabeled population to include session
-    noise_thr       = 20,       # max celldata['noise_level'] of included neurons (was also 'maxnoiselevel')
+    # No noise_level filter on neurons (params['noise_thr'] = 20 removed December 2026; corr_lib noise_thr=None).
 
     # ---- Layers ----
     # Depth (um) splitting superficial 'L2/3' from deep 'L5' (assign_layer2). NB: scripts used 250 (GR) and

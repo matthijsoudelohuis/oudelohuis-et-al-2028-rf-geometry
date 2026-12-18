@@ -46,7 +46,7 @@ params['tuned_thr'] = 0.025
 # params['tuned_thr'] = 50
 binkwargs   = dict(areapairs=areapairs, layerpairs=layerpairs, projpairs=projpairs, corr_type=params['corr_type'],
                    binresolution=params['binresolution'], rotate_prefori=params['rotate_prefori'], r2_thr=params['r2_thr'],
-                   rf_type=params['rf_type'], noise_thr=params['noise_thr'], tuned_thr=params['tuned_thr'])
+                   rf_type=params['rf_type'], tuned_thr=params['tuned_thr'])
 # One call per statistic: mean correlation, fraction of significantly positive / negative pairs.
 statistics  = {'mean': dict(method='mean', filtersign=None),
                'posf': dict(method='frac', filtersign='pos'),
@@ -135,42 +135,9 @@ my_savefig(fig,savedir,'Collinear_CSI_mean_Surr_areas_%s_GR' % (params['corr_typ
 # CSI (paired t-test).
 dori_groups = {'co-tuned': [0, 22.5], 'orthogonal': [67.5, 90]}
 
-def plot_csi_cotuned_orthogonal(csi_grp, sessions, labels, clrs):
-    """csi_grp: (2 groups, sessions, panels); one panel per label (area or layer pair), sessions as grey lines.
-    Returns the figure and a table of the per-session values."""
-    table = pd.DataFrame([{'session_id': ses.session_id, 'pairs': label,
-                           **{g: csi_grp[ig, ises, ipanel] for ig, g in enumerate(dori_groups)}}
-                          for ipanel, label in enumerate(labels) for ises, ses in enumerate(sessions)])
-    fig, axes = plt.subplots(1, len(labels), figsize=panel_figsize(len(labels), 1), sharey=True)
-    axes    = np.atleast_1d(axes)
-    for ipanel, label in enumerate(labels):
-        ax  = axes[ipanel]
-        d   = table[table['pairs'] == label][list(dori_groups)].dropna()
-        co, orth = d['co-tuned'].to_numpy(), d['orthogonal'].to_numpy()
-        if len(d) < 2:
-            ax.set_title('%s (n=%d)' % (label, len(d)), color=clrs[ipanel], fontsize=6)
-            continue
-        _, p_co     = stats.ttest_1samp(co, 0)
-        _, p_orth   = stats.ttest_1samp(orth, 0)
-        _, p_diff   = stats.ttest_rel(co, orth)
-        ax.plot([0, 1], [co, orth], color='grey', lw=0.4, alpha=0.6)
-        ax.errorbar([0, 1], [co.mean(), orth.mean()], yerr=[stats.sem(co), stats.sem(orth)], color='k', marker='o', ms=3)
-        ax.axhline(0, linestyle='--', color='k')
-        ax.set_xticks([0, 1], ['%s\n(%s)' % (g, '-'.join('%g' % x for x in r)) for g, r in dori_groups.items()])
-        ax.set_xlim([-0.5, 1.5])
-        ax.set_title('%s (n=%d)\nco p=%.3f, orth p=%.3f\nco vs orth p=%.3f' % (label, len(d), p_co, p_orth, p_diff),
-                     color=clrs[ipanel], fontsize=6)
-        print('%s (n=%d sessions): co-tuned CSI %.4f +- %.4f (p=%.3f), orthogonal %.4f +- %.4f (p=%.3f), '
-              'co vs orth: p=%.3f (two-sided)' % (label, len(d), co.mean(), stats.sem(co), p_co, orth.mean(),
-                                                 stats.sem(orth), p_orth, p_diff))
-    axes[0].set_ylabel('Collinear - perpendicular\n(mean corr.)')
-    plt.tight_layout()
-    sns.despine(fig=fig, top=True, right=True, offset=3)
-    return fig, table
-
 res_grp     = bin_corr_deltarf_ses(sessions, deltaoris=list(dori_groups.values()), method='mean', **binkwargs)
 csi_grp     = collinear_selectivity_index(res_grp[8], bincenters_angle, res_grp[9], axis=2)  # (groups, sessions, areapairs, 1, 1)
-fig, csi_cotuned = plot_csi_cotuned_orthogonal(csi_grp[:, :, :, 0, 0], sessions, areapairs, get_clr_area_pairs(areapairs))
+fig, csi_cotuned = plot_csi_cotuned_orthogonal(csi_grp[:, :, :, 0, 0], sessions, areapairs, get_clr_area_pairs(areapairs), dori_groups)
 csi_cotuned.to_csv(os.path.join(savedir, 'CSI_cotuned_orthogonal_%s_GR.csv' % params['corr_type']), index=False)
 my_savefig(fig, savedir, 'Collinear_CSI_cotuned_orthogonal_%s_GR' % params['corr_type'])
 
@@ -201,6 +168,6 @@ for ilp, layerpair in enumerate(layerpairs_PM):
 res_grp_PM  = bin_corr_deltarf_ses(sessions, deltaoris=list(dori_groups.values()), method='mean', **binkwargs_PM)
 csi_grp_PM  = collinear_selectivity_index(res_grp_PM[8], bincenters_angle, res_grp_PM[9], axis=2)  # (groups, sessions, 1, layerpairs, 1)
 fig, csi_cotuned_PM = plot_csi_cotuned_orthogonal(csi_grp_PM[:, :, 0, :, 0], sessions,
-                                                  ['PM %s' % lp for lp in layerpairs_PM], [get_clr_area_pairs(['PM-PM'])] * 2)
+                                                  ['PM %s' % lp for lp in layerpairs_PM], [get_clr_area_pairs(['PM-PM'])] * 2, dori_groups)
 csi_cotuned_PM.to_csv(os.path.join(savedir, 'CSI_cotuned_orthogonal_PMlayers_%s_GR.csv' % params['corr_type']), index=False)
 my_savefig(fig, savedir, 'Collinear_CSI_cotuned_orthogonal_PMlayers_%s_GR' % params['corr_type'])

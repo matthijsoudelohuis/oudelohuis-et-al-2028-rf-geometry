@@ -233,14 +233,12 @@ for datatype in ['sig_corr','resid_corr','resp_corr']:
             idx_X = np.where(np.all((sessions[sesidx].celldata['arealabel']==al_source,
                                         sessions[sesidx].celldata['tuning_SNR']>min_tuning_SNR,
                                         sessions[sesidx].celldata['rel_half']>min_relhalf,
-                                        sessions[sesidx].celldata['RF_R2']>min_RF_R2,
-                                        sessions[sesidx].celldata['noise_level']<100),axis=0))[0]
+                                        sessions[sesidx].celldata['RF_R2']>min_RF_R2),axis=0))[0]
 
             idx_Y = np.where(np.all((sessions[sesidx].celldata['arealabel']==al_target,
                                         sessions[sesidx].celldata['tuning_SNR']>min_tuning_SNR,
                                         sessions[sesidx].celldata['rel_half']>min_relhalf,
-                                        sessions[sesidx].celldata['RF_R2']>min_RF_R2,
-                                        sessions[sesidx].celldata['noise_level']<100),axis=0))[0]
+                                        sessions[sesidx].celldata['RF_R2']>min_RF_R2),axis=0))[0]
             
             xdata = sessions[sesidx].RF_corrmat[np.ix_(idx_X,idx_Y)].flatten()
             # xdata = sessions[sesidx].sig_corr[np.ix_(idx_X,idx_Y)].flatten()
@@ -337,14 +335,12 @@ for ial,alpair in enumerate(arealabelpairs):
     idx_X = np.all((sessions[sesidx].celldata['arealabel']==al_source,
                             sessions[sesidx].celldata['tuning_SNR']>min_tuning_SNR,
                             sessions[sesidx].celldata['rel_half']>min_relhalf,
-                            sessions[sesidx].celldata['RF_R2']>min_RF_R2,
-                            sessions[sesidx].celldata['noise_level']<100),axis=0)
+                            sessions[sesidx].celldata['RF_R2']>min_RF_R2),axis=0)
 
     idx_Y = np.all((sessions[sesidx].celldata['arealabel']==al_target,
                                 sessions[sesidx].celldata['tuning_SNR']>min_tuning_SNR,
                                 sessions[sesidx].celldata['rel_half']>min_relhalf,
-                                sessions[sesidx].celldata['RF_R2']>min_RF_R2,
-                                sessions[sesidx].celldata['noise_level']<100),axis=0)
+                                sessions[sesidx].celldata['RF_R2']>min_RF_R2),axis=0)
     
     xdata = delta_rf[np.ix_(idx_X,idx_Y)].flatten()
     # xdata = sessions[sesidx].RF_corrmat[np.ix_(idx_X,idx_Y)].flatten()
@@ -485,14 +481,12 @@ for ises, ses in enumerate(sessions):
         idx_X = np.where(np.all((sessions[ises].celldata['arealabel']==al_source,
                                     sessions[ises].celldata['tuning_SNR']>min_tuning_SNR,
                                     sessions[ises].celldata['rel_half']>min_relhalf,
-                                    sessions[ises].celldata['RF_R2']>min_RF_R2,
-                                    sessions[ises].celldata['noise_level']<20),axis=0))[0]
+                                    sessions[ises].celldata['RF_R2']>min_RF_R2),axis=0))[0]
 
         idx_Y = np.where(np.all((sessions[ises].celldata['arealabel']==al_target,
                                     sessions[ises].celldata['tuning_SNR']>min_tuning_SNR,
                                     sessions[ises].celldata['rel_half']>min_relhalf,
-                                    sessions[ises].celldata['RF_R2']>min_RF_R2,
-                                    sessions[ises].celldata['noise_level']<20),axis=0))[0]
+                                    sessions[ises].celldata['RF_R2']>min_RF_R2),axis=0))[0]
         
         if len(idx_X) <= 5 or len(idx_Y) <= 5:
             # slopes[ises,idt,ial] = np.nan
@@ -1229,7 +1223,6 @@ for ises,ses in tqdm(enumerate(sessions),total=nSessions,desc='Fitting linear RF
         idx_N = np.all((
                         ses.celldata['pop_coupling'] >= binedges_popcoupling[icp],
                         ses.celldata['pop_coupling'] <= binedges_popcoupling[icp+1],
-                        # ses.celldata['noise_level'] < params['noise_thr'],
                         ses.celldata['roi_name'] == 'V1'
                         ), axis=0)
 
@@ -1424,7 +1417,6 @@ for icp in range(ncouplingbins):
     idx_N = np.all((
                     ses.celldata['pop_coupling'] >= binedges_popcoupling[icp],
                     ses.celldata['pop_coupling'] <= binedges_popcoupling[icp+1],
-                    ses.celldata['noise_level'] < params['noise_thr'],
                     ses.celldata['roi_name'] == 'V1'
                     ), axis=0)
 

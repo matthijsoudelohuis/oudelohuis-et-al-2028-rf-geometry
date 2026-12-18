@@ -119,7 +119,6 @@ rotate_prefori      = params['rotate_prefori']
 
 # corr_type           = 'noise_cov'
 
-noise_thr           = 100  # local override of params['noise_thr']
 binresolution       = 5  # local override of params['binresolution']
 binlim              = 60
 
@@ -134,8 +133,8 @@ corrdata        = getattr(sessions[ises],params['corr_type']).copy()
 el              = celldata['rf_el_' + params['rf_type']].to_numpy()
 az              = celldata['rf_az_' + params['rf_type']].to_numpy()
 
-delta_el        = el[:,None] - el[None,:]
-delta_az        = az[:,None] - az[None,:]
+delta_el        = el[None,:] - el[:,None]
+delta_az        = az[None,:] - az[:,None]
 
 delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
 
@@ -143,7 +142,7 @@ delta_rf        = np.sqrt(delta_az**2 + delta_el**2)
 # plt.hist(az.flatten(),bins=np.linspace(-100,100,100))
 
 # Careful definitions:
-# delta_az is source neurons azimuth minus target neurons azimuth position:
+# delta_az is target neurons azimuth minus source neurons azimuth position (row = source, column = target):
 # plt.imshow(delta_az[:10,:10],vmin=-20,vmax=20,cmap='bwr')
 # entry delta_az[0,1] being positive means target neuron RF is to the right of source neuron
 # entry delta_el[0,1] being positive means target neuron RF is above source neuron
@@ -172,8 +171,6 @@ if rotate_prefori:
 rffilter        = np.meshgrid(celldata['rf_r2_' + params['rf_type']]> params['r2_thr'],celldata['rf_r2_'  + params['rf_type']] > params['r2_thr'])
 rffilter        = np.logical_and(rffilter[0],rffilter[1])
 
-signalfilter    = np.meshgrid(celldata['noise_level']<noise_thr,celldata['noise_level']<noise_thr)
-signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
 
 if params['tuned_thr']:
     if params['tuned_thr']<1:
@@ -211,7 +208,7 @@ layerfilter     = filter_2d_layerpair(sessions[ises],layerpair)
 
 projfilter      = filter_2d_projpair(sessions[ises],projpair)
 #Combine all filters into a single filter:
-cellfilter      = np.all((rffilter,signalfilter,tuningfilter,areafilter,
+cellfilter      = np.all((rffilter,tuningfilter,areafilter,
                     layerfilter,projfilter,proxfilter,nanfilter,centerorifilter,
                     deltaorifilter),axis=0)
 # valuedata are the correlation values, these are going to be binned
@@ -343,11 +340,11 @@ for ises in range(len(sessions)):
     for iap,areapair in enumerate(areapairs):
         source_el       = sessions[ises].celldata['rf_el_' + params['rf_type']].to_numpy()
         target_el       = sessions[ises].celldata['rf_el_' + params['rf_type']].to_numpy()
-        delta_el        = source_el[:,None] - target_el[None,:]
+        delta_el        = target_el[None,:] - source_el[:,None]
 
         source_az       = sessions[ises].celldata['rf_az_' + params['rf_type']].to_numpy()
         target_az       = sessions[ises].celldata['rf_az_' + params['rf_type']].to_numpy()
-        delta_az        = source_az[:,None] - target_az[None,:]
+        delta_az        = target_az[None,:] - source_az[:,None]
 
         areafilter      = filter_2d_areapair(sessions[ises],areapair)
 
