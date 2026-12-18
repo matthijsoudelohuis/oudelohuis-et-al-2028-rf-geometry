@@ -97,7 +97,8 @@ No dataset is high-pass filtered. Pairwise matrices are not in the datasets: `01
 them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr`, `noise_corr` for GR/GN;
 `delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
 `params['rf_type']`). The covariances `trace_cov`, `noise_cov` (same data, variances on the diagonal) are stored
-too but only loaded on request. `load_pairwise` recomputes the tuning differences from the loaded `celldata['pref_ori']`
+too but only loaded on request, as are the correlations without the first FA mode per area (`FA_FIELDS`:
+`trace_corr_FA` on the binned traces, `noise_corr_FA` per stimulus condition; `corr_fields=['noise_corr_FA']`). `load_pairwise` recomputes the tuning differences from the loaded `celldata['pref_ori']`
 (the stored `delta_pref` is from the dF dataset's tuning, which differs from deconv for ~15% of neurons; fixed
 December 2026, so earlier deconv Δori splits used the dF tuning): `delta_pref` = `delta_pref_ori` (0–90°) and
 `delta_pref_dir` (0–180°, preferred direction; NaN when the tuning comes from GN). `bin_corr_deltarf_ses` selects one with
@@ -190,7 +191,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   tuning-dependent geometry for SP (`06b`), GR (`06c`, with old sections for center orientation, delta direction and
   tuning threshold) and GN (`06d`), and the direction geometry for GR (`06e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
-  map constructions across areas (`06f`, GR or SP: tuned vs untuned and observed − preferred-direction-shuffle nulls).
+  map constructions across areas (`06f`, GR or SP: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned).
 - `07_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -198,8 +199,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   and PM layers for SP (`07b`) and GR (`07c`, like 05e/06b and 05f/06c). Relaxed inclusion (local overrides: RF r² >
   0.05, tuning_var > 0.01, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median
   ~35 labeled neurons per session). Switches at the top: `CORR_VARIANT` (`noise_corr_FA` / `trace_corr_FA`: first FA
-  mode removed per area (and condition), full matrices from `07d_run_noisecorr_FA`, loaded with
-  `pairwise.load_noise_corr_fa`), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
+  mode removed per area (and condition), from 01b), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
   significance); non-default choices write to `out/<variant>/`. The old 07 scripts are in `deprecated/`.
 - `08_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
   populations (`08a`), the covariance dimensions carrying the collinear structure (`08b`, sketch), CCA weight

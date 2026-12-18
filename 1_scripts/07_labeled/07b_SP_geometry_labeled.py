@@ -29,7 +29,7 @@ import seaborn as sns
 from scipy import stats
 
 from rfgeometry.loaddata.datasets import load_dataset
-from rfgeometry.loaddata.pairwise import load_pairwise, load_noise_corr_fa
+from rfgeometry.loaddata.pairwise import load_pairwise
 from rfgeometry.loaddata.session_info import report_sessions
 from rfgeometry.utils.plot_lib import *  # get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
@@ -40,7 +40,7 @@ from rfgeometry.utils.params import params
 
 protocol    = 'SP'
 corr_type   = params['corr_type_SP']
-# 'trace_corr' (01b) or 'trace_corr_FA': trace correlations without the first FA mode per area (07d), outputs then
+# 'trace_corr' (01b) or 'trace_corr_FA': trace correlations without the first FA mode per area (01b), outputs then
 # in out/trace_corr_FA/ (same file names)
 CORR_VARIANT = 'trace_corr'
 # RF estimate (v2 fits in the datasets) and RF filter: 'r2' = RF fit r2 > R2_THR; 'sig' = v2 RF significant vs the
@@ -75,8 +75,10 @@ for ses in sessions:
 sessions            = load_pairwise(sessions, protocol=protocol, corr_fields=[corr_type],
                                     pair_fields=['delta_pref', 'distmat_xy'])
 if CORR_VARIANT == 'trace_corr_FA':
-    for ses in sessions:
-        load_noise_corr_fa(ses, protocol, as_field=corr_type)     # replaces the 01b trace_corr
+    sessions = load_pairwise(sessions, protocol=protocol, corr_fields=[CORR_VARIANT], pair_fields=[], delta_pref=False)
+    for ses in sessions:                                        # use the FA-removed matrix as trace_corr
+        setattr(ses, corr_type, getattr(ses, CORR_VARIANT))
+        delattr(ses, CORR_VARIANT)
 sessions = [apply_rf_filter(ses) for ses in sessions]
 report_sessions(sessions)
 

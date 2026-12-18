@@ -388,8 +388,8 @@ def plot_harmonic_profile(hres, redges, dvals, areapairs, term='A2', dlabel='Δo
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Alternative map constructions (05h GR / 05i SP within area, 06f across areas): instead of the session-mean correlation per rotated
-# delta RF bin, a difference of two maps built on comparable delta RF sampling:
+# Alternative map constructions (05h GR / 05i SP within area, 06f across areas): instead of the session-mean
+# correlation per rotated delta RF bin, a difference of two maps built on comparable delta RF sampling:
 #   (1) tuned vs untuned neurons (above vs below a percentile of a tuning measure per area), both rotated by their own
 #       preferred direction: untuned neurons have a noisy preferred direction, so their map carries the delta RF
 #       sampling and the isotropic structure but little tuning-related geometry;
@@ -652,8 +652,8 @@ def plot_map_difference(maps, cnts, bincenters_2d, groups, labels, title='', deg
     groups. maps, cnts: [a, b], each (groups, sessions, ny, nx) for one area pair. Bins with fewer than
     params['min_counts'] pairs in a session are left out; maps smoothed for display with gaussian_sigma (default
     params['gaussian_sigma']). Every map has its own color scale and colorbar, from its perclim to 100 - perclim
-    percentile; row 3 (a - b) is diverging with white = 0 when the range spans 0, else sequential (Reds / Blues). Dashed: the surround ring
-    (params['geom_surround']); dotted: the 45 deg sector borders of the CSI."""
+    percentile; row 3 (a - b) is diverging with white = 0 when the range spans 0, else sequential (Reds / Blues).
+    Dashed: the surround ring (params['geom_surround']); dotted: the 45 deg sector borders of the CSI."""
     from rfgeometry.utils.corr_lib import session_mean_map
     gaussian_sigma = params['gaussian_sigma'] if gaussian_sigma is None else gaussian_sigma
     nG          = len(groups)
@@ -744,7 +744,8 @@ def csi_iso_ortho_tests(csi, classes, cats, areapairs, method=None):
     """Tests of surround CSIs per area pair: csi[cl] (cats, sessions, areapairs) for each class cl (e.g. tuned,
     untuned) and delta ori category (e.g. iso-, ortho-tuned). Families, each corrected over its tests per area pair
     (method, default params['multcomp_method']): 'vs 0' (one-sample t, every class x category), 'iso vs ortho' (paired
-    t across sessions, per class) and 'tuned vs untuned' (paired t, per category; only with two classes). Returns a
+    t across sessions, per class) and '<class 0> vs <class 1>' (paired t, per category; only with two classes, e.g.
+    'tuned vs untuned' or 'observed vs null'). Returns a
     DataFrame with mean, sem, n, t, p and p_corr per test."""
     method  = params['multcomp_method'] if method is None else method
     rows    = []
@@ -761,8 +762,8 @@ def csi_iso_ortho_tests(csi, classes, cats, areapairs, method=None):
         pairs = [('iso vs ortho', '%s: %s - %s' % (cl, cats[0], cats[1]), csi[cl][0, :, iap], csi[cl][1, :, iap])
                  for cl in classes]
         if len(classes) == 2:
-            pairs += [('tuned vs untuned', '%s: %s - %s' % (cat, classes[0], classes[1]), csi[classes[0]][ic, :, iap],
-                       csi[classes[1]][ic, :, iap]) for ic, cat in enumerate(cats)]
+            pairs += [('%s vs %s' % tuple(classes), '%s: %s - %s' % (cat, classes[0], classes[1]),
+                       csi[classes[0]][ic, :, iap], csi[classes[1]][ic, :, iap]) for ic, cat in enumerate(cats)]
         for test, comp, a, b in pairs:
             d = (a - b)[np.isfinite(a - b)]
             r = stats.ttest_1samp(d, 0) if len(d) > 2 else None
@@ -776,14 +777,16 @@ def csi_iso_ortho_tests(csi, classes, cats, areapairs, method=None):
             if ok.any():
                 df.loc[g.index[ok], 'p_corr'] = multipletests(g['p'][ok], method=method)[1]
         rows.append(df)
-    return pd.concat(rows, ignore_index=True)[['areapair', 'test', 'comparison', 'mean', 'sem', 'n', 't', 'p', 'p_corr']]
+    cols    = ['areapair', 'test', 'comparison', 'mean', 'sem', 'n', 't', 'p', 'p_corr']
+    return pd.concat(rows, ignore_index=True)[cols]
 
 
 def plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CSI (corr)', clrs=None):
     """Horizontal surround CSI plot, one panel per area pair: x = CSI (< 0 perpendicular, > 0 collinear enhanced),
     rows = delta ori categories (cats, e.g. iso- and ortho-tuned, colors clrs), within a row one marker per class
     (classes[0] filled, classes[1] open), mean +- SEM over sessions with the sessions as dots. Asterisks: CSI vs 0
-    (p_corr of tests from csi_iso_ortho_tests); the iso vs ortho and tuned vs untuned tests are written in the panel."""
+    (p_corr of tests from csi_iso_ortho_tests); the paired tests (iso vs ortho, class vs class) are written in the
+    panel."""
     clrs    = ISO_ORTHO_CLRS if clrs is None else clrs
     nA      = len(areapairs)
     offs    = np.linspace(0.15, -0.15, len(classes)) if len(classes) > 1 else [0]
@@ -802,7 +805,8 @@ def plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CS
                 ax.plot(a, y + np.random.default_rng(icl).uniform(-0.04, 0.04, len(a)), '.', color=clrs[cat],
                         alpha=0.35, markersize=2, markeredgewidth=0)
                 ax.errorbar(np.mean(a), y, xerr=stats.sem(a) if len(a) > 1 else 0, color=clrs[cat], marker='o',
-                            markersize=3.5, markerfacecolor=clrs[cat] if icl == 0 else 'white', capsize=0, linewidth=0.8)
+                            markersize=3.5, markerfacecolor=clrs[cat] if icl == 0 else 'white', capsize=0,
+                            linewidth=0.8)
                 p   = T.loc[(T['test'] == 'vs 0') & (T['comparison'] == '%s %s' % (cl, cat)), 'p_corr']
                 if len(p) and np.isfinite(p.iloc[0]) and _stars(p.iloc[0]):
                     ax.text(1.02, y, _stars(p.iloc[0]), transform=ax.get_yaxis_transform(), color=clrs[cat],
@@ -822,7 +826,8 @@ def plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CS
         if iap == 0 and len(classes) > 1:
             from matplotlib.lines import Line2D
             ax.legend([Line2D([], [], color='k', marker='o', markersize=3.5, markerfacecolor=f, linestyle='none')
-                       for f in ('k', 'white')], classes, frameon=False, fontsize=5, loc='lower left')
+                       for f in ('k', 'white')], classes, frameon=False, fontsize=5, loc='center left',
+                      bbox_to_anchor=(0, 0.5))     # in the empty band between the two rows
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout(rect=(0, 0, 1, 0.93))     # room for a suptitle set by the caller
     return fig

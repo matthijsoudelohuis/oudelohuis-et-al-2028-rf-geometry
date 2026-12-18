@@ -32,12 +32,12 @@ from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
 from rfgeometry.loaddata.datasets import load_dataset
-from rfgeometry.loaddata.pairwise import load_pairwise, load_noise_corr_fa
+from rfgeometry.loaddata.pairwise import load_pairwise
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
 
-# 'noise_corr' (01b) or 'noise_corr_FA': noise correlations without the first FA mode (per area and condition, 07d);
+# 'noise_corr' (01b) or 'noise_corr_FA': noise correlations without the first FA mode (per area and condition, 01b);
 # with 'noise_corr_FA' only the grating stimuli are analysed and the outputs go to out/noise_corr_FA/
 CORR_VARIANT = 'noise_corr'
 # RF estimate (v2 fits in the datasets) and RF filter: 'r2' = RF fit r2 > R2_THR; 'sig' = v2 RF significant vs the
@@ -140,8 +140,10 @@ for s, (protocols, corr_field) in STIMSETS.items():
                 del ses.calciumdata                         # correlations are precomputed (01b)
             apply_rf_filter(ses)
             load_pairwise([ses], protocol=protocol, corr_fields=[corr_field], pair_fields=['distmat_xyz'])
-            if CORR_VARIANT == 'noise_corr_FA' and protocol != 'SP':
-                load_noise_corr_fa(ses, protocol, as_field=corr_field)     # replaces the 01b noise_corr
+            if CORR_VARIANT == 'noise_corr_FA' and protocol != 'SP':   # use the FA-removed matrix as noise_corr
+                load_pairwise([ses], protocol=protocol, corr_fields=[CORR_VARIANT], pair_fields=[], delta_pref=False)
+                setattr(ses, corr_field, ses.noise_corr_FA)
+                del ses.noise_corr_FA
             Sa, Ca, na = bin_session(ses, corr_field, tuning=False)
             A['S'].append(Sa[:, 0]), A['C'].append(Ca[:, 0]), A['ns'].append(na), A['ids'].append(ses.session_id)
             # delta ori: GR tuning only (GR sessions, SP sessions with tuning copied from GR)

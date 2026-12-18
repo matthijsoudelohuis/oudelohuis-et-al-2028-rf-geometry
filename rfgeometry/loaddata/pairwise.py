@@ -11,6 +11,9 @@ Layout in 2_pipeline/01b_run_pairwise/store/:
                     GN: orientation x speed)
         trace_cov   covariance of the same binned traces (GR, GN, SP)
         noise_cov   covariance of the same trial residuals (per condition, then averaged; GR, GN)
+        trace_corr_FA   trace_corr after removing the first FA factor of the binned traces per area (GR, GN, SP)
+        noise_corr_FA   noise_corr after removing per area and per condition the first FA factor of the residuals
+                        (GR, GN); see corr_lib.compute_trace_corr_fa / compute_noise_corr_fa
     <protocol>_pairs/<session_id>.npz              geometry (same for both calcium versions):
         delta_pref                      difference in preferred orientation, 0-90 deg (direction ignored)
         distmat_xyz, distmat_xy         anatomical distance (um); across-area pairs are NaN
@@ -35,8 +38,9 @@ Select one in bin_corr_deltarf_ses with dpref_field='delta_pref_ori' (default 'd
 version), while pref_ori is computed per calcium version (deconv and dF differ for ~15% of neurons). With
 delta_pref=True (default) load_pairwise therefore overwrites ses.delta_pref with the one computed from the loaded
 celldata, so the delta ori always matches the pref_ori used for the rotation and tuning filters.
-The covariances are not loaded by default (memory); ask for them with
+The covariances and the FA-removed correlations are not loaded by default (memory); ask for them with
     sessions = load_pairwise(sessions, protocol='GR', cov_fields=COV_FIELDS)
+    sessions = load_pairwise(sessions, protocol='GR', corr_fields=['noise_corr_FA'], pair_fields=[])
 """
 import os
 import numpy as np
@@ -47,6 +51,7 @@ from rfgeometry.utils.params import params
 SCRIPT          = '01b_run_pairwise'
 CORR_FIELDS     = ['trace_corr', 'sig_corr', 'noise_corr']
 COV_FIELDS      = ['trace_cov', 'noise_cov']
+FA_FIELDS       = ['trace_corr_FA', 'noise_corr_FA']     # stored with the correlations, loaded only on request
 RF_TYPES        = ['F', 'Fneu', 'Fsmooth']
 PAIR_FIELDS     = ['delta_pref', 'distmat_xyz', 'distmat_xy'] + ['distmat_rf_' + r for r in RF_TYPES]
 
@@ -130,19 +135,3 @@ def load_pairwise(sessions, protocol, calciumversion=None, corr_fields=CORR_FIEL
         if delta_pref:
             add_delta_pref(ses)
     return sessions
-
-
-def load_noise_corr_fa(ses, protocol, calciumversion=None, as_field='noise_corr_FA'):
-    """Correlations without the first FA mode (1_scripts/07_labeled/07d_run_noisecorr_FA): noise correlations (per area
-    and condition) of a GR or GN session, or trace correlations (per area) of an SP session, in the row order of its
-    celldata (checked on cell_id); set as ses.<as_field> and returned."""
-    calciumversion = params['calciumversion'] if calciumversion is None else calciumversion
-    fname   = os.path.join(pipeline_dir('07d_run_noisecorr_FA', 'store', '%s_%s' % (protocol, calciumversion), create=False),
-                           '%s.npz' % ses.session_id)
-    if not os.path.exists(fname):
-        raise FileNotFoundError('%s not found: run 1_scripts/07_labeled/07d_run_noisecorr_FA.py first' % fname)
-    d       = np.load(fname)
-    assert np.array_equal(d['cell_id'], ses.celldata['cell_id'].to_numpy().astype(str)), 'cell order differs from 07d'
-    key     = 'trace_corr_FA' if protocol == 'SP' else 'noise_corr_FA'
-    setattr(ses, as_field, d[key])
-    return d[key]

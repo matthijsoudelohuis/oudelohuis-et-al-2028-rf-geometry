@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Run script: computes for every GR, GN and SP session the trace, signal and noise correlations and the trace and
-noise covariances (dF and deconv), plus the pair geometry (delta preferred orientation, anatomical distance and
+noise covariances (dF and deconv), the trace and noise correlations without the first FA mode per area
+(trace_corr_FA: FA on the binned traces; noise_corr_FA: FA per stimulus condition on the trial residuals; as 04c),
+plus the pair geometry (delta preferred orientation, anatomical distance and
 delta RF for F, Fneu and Fsmooth). Noise correlations are computed per stimulus condition (min.
 params['noise_min_trials'] trials) and averaged. Results go to 2_pipeline/01b_run_pairwise/store and are
 attached by rfgeometry.loaddata.pairwise.load_pairwise; no plotting.
@@ -13,8 +15,9 @@ import numpy as np
 from tqdm import tqdm
 
 from rfgeometry.loaddata.datasets import load_dataset
-from rfgeometry.loaddata.pairwise import save_pairwise, CORR_FIELDS, COV_FIELDS, PAIR_FIELDS, RF_TYPES
-from rfgeometry.utils.corr_lib import compute_trace_correlation, compute_signal_noise_correlation
+from rfgeometry.loaddata.pairwise import save_pairwise, CORR_FIELDS, COV_FIELDS, FA_FIELDS, PAIR_FIELDS, RF_TYPES
+from rfgeometry.utils.corr_lib import (compute_trace_correlation, compute_signal_noise_correlation,
+                                       compute_noise_corr_fa, compute_trace_corr_fa)
 from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance, compute_pairwise_delta_rf
 from rfgeometry.utils.params import params
 
@@ -56,19 +59,21 @@ def compute_geometry(ses):
     return ses
 
 def compute_correlations(ses, protocol, calciumversion):
-    """trace_corr/trace_cov for all protocols, sig_corr, noise_corr/noise_cov for GR/GN; sets the CORR_FIELDS
-    and COV_FIELDS attributes."""
+    """trace_corr/trace_cov/trace_corr_FA for all protocols, sig_corr, noise_corr/noise_cov/noise_corr_FA for GR/GN;
+    sets the CORR_FIELDS, COV_FIELDS and FA_FIELDS attributes."""
     if protocol in ['GR', 'GN']:
         np.random.seed(seed)
         ses = compute_signal_noise_correlation([ses], uppertriangular=False, compute_cov=True)[0]
+        ses.noise_corr_FA = compute_noise_corr_fa(ses, protocol)
         ses.calciumdata = load_traces(ses, calciumversion)
     ses = compute_trace_correlation([ses], binwidth=params['trace_corr_binwidth'], uppertriangular=False, compute_cov=True)[0]
+    ses.trace_corr_FA = compute_trace_corr_fa(ses, binwidth=params['trace_corr_binwidth'])
     if protocol in ['GR', 'GN']:
         ses.calciumdata = None      # drop the re-read traces again
     return ses
 
 def clear_pairwise(ses):
-    for f in CORR_FIELDS + COV_FIELDS + PAIR_FIELDS + ['distmat_rf']:
+    for f in CORR_FIELDS + COV_FIELDS + FA_FIELDS + PAIR_FIELDS + ['distmat_rf']:
         if hasattr(ses, f):
             delattr(ses, f)
 
@@ -78,7 +83,7 @@ for protocol in protocols:
         sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, calciumversion))
         for ses in tqdm(sessions, desc='Pairwise %s %s' % (protocol, calciumversion)):
             ses = compute_correlations(ses, protocol, calciumversion)
-            save_pairwise(ses, CORR_FIELDS + COV_FIELDS, protocol, calciumversion)
+            save_pairwise(ses, CORR_FIELDS + COV_FIELDS + FA_FIELDS, protocol, calciumversion)
             if icv == 0:   # geometry does not depend on the calcium version: save it once
                 ses = compute_geometry(ses)
                 save_pairwise(ses, PAIR_FIELDS, protocol)
