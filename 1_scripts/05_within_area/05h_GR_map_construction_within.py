@@ -10,7 +10,8 @@ Delta ori categories: iso-tuned (delta ori 0-22.5) and ortho-tuned (67.5-90). Su
 perpendicular, params['geom_surround']) as the sector CSI and the harmonic CSI (4/pi A2 at matched |delta RF|,
 geom_lib), per session; tested against 0, iso vs ortho and tuned vs untuned (t-tests across sessions, corrected per
 family with params['multcomp_method']). The pair-level maps and sector CSI are identical to bin_corr_deltarf_ses /
-collinear_selectivity_index (validated on planted structure). SP: 05i. Across areas (incl. preference shuffles): 06f.
+collinear_selectivity_index (validated on planted structure). SP: 05i.
+Across areas (incl. preference shuffles): 06f (GR), 06g (SP).
 """
 
 #%% ###################################################

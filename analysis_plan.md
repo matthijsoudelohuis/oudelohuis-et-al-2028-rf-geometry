@@ -33,8 +33,8 @@ carries weight; they come before any of the laminar/projection refinements (sect
          expected from that offset alone (rotate the observed ΔRF distribution by shuffled preferred
          orientations, null (b)/(c) in section 0.4) and compare.
    - [ ] Match the ΔRF distributions across orientation groups (subsample pairs) and check the effect remains.
-   - [ ] Difference maps instead of session-mean maps (`05h` GR / `05i` SP within, `06f` across, exploratory, December 2026):
-         tuned vs untuned neurons (median split of `tuning_var`, iso- vs ortho-tuned CSI), and (`06f`) observed −
+   - [ ] Difference maps instead of session-mean maps (`05h` GR / `05i` SP within, `06f` GR / `06g` SP across, exploratory, December 2026):
+         tuned vs untuned neurons (median split of `tuning_var`, iso- vs ortho-tuned CSI), and (`06f`/`06g`) observed −
          preferred-direction shuffle null: 'target' shuffle (rotated ΔRFs identical, Δori destroyed) and 'all' shuffle (null (b) above). Validated
          on planted structure; check which Δori-specific CSI effects survive the 'all' null.
 3. **Running vs stationary: related to visual flow?** Is it present during running and stationary periods, or
@@ -239,6 +239,14 @@ component before interpreting maps (slides "Impact of shared population activity
    ΔRF × projection class) (MS Fig 3g).
 7. Correlation vs anatomical distance (MS Fig 3h).
 8. Positive and negative correlations separately: center–surround structure of E and I interactions?
+   `[05j/05k]` done for V1–V1 (SP, GR; December 2026): with a calibrated per-pair test and reliable (v2 significant)
+   RFs, no robust surround of negative correlations, with or without FA mode removal; the earlier ring pattern came
+   from the miscalibrated `filter_corr_p` criterion, mislocalized RFs at large ΔRF and color scaling. Matched-RF pairs
+   have a wider distribution (more positive and, relative to a shift, more negative pairs). See
+   `2_pipeline/05k_ana_corr_sign/out/report_corr_sign.md`. Peak of the negative fraction (`05l` V1–V1/PM–PM, `06h` V1–PM):
+   V1–V1 at ΔRF ≈ 22–30° in SP and GR but shallow (+0.2–0.4 pp), not significant vs both near and far (LOO test);
+   PM–PM underpowered; V1–PM only a non-significant bump in SP without FA removal. Open: replace `method='frac'` /
+   `filtersign` in 05e–07c by the calibrated test.
 
 **Checks.**
 - [ ] Put N pairs (and N sessions) in every plot.

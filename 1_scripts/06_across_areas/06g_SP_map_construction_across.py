@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 Exploratory: alternative constructions of the rotated delta RF maps across areas (V1-PM and PM-V1, directed: the
-source is rotated). The standard map (06b/06c) is the session-mean correlation per rotated delta RF bin; its structure
-can come from uneven delta RF sampling (RF coverage per session, preference distribution, analysis_plan sections 5-6
-and key check 2). Here each map is the difference of two maps built on comparable delta RF sampling, per session, then
-averaged over sessions:
+source is rotated), spontaneous activity (trace correlations; tuning from the same-day GR session, or GN if none).
+The standard map (06b/06c) is the session-mean correlation per rotated delta RF bin; its structure can come from
+uneven delta RF sampling (RF coverage per session, preference distribution, analysis_plan sections 5-6 and key check
+2). Here each map is the difference of two maps built on comparable delta RF sampling, per session, then averaged
+over sessions:
 (1) tuned vs untuned: pairs of two neurons above vs at or below the median tuning_var (per session and area), both
     rotated by their own preferred direction. Untuned neurons have a noisy preferred direction, so their map carries
     the delta RF sampling and isotropic structure but little tuning-related geometry.
@@ -19,7 +20,7 @@ perpendicular, params['geom_surround']): sector CSI, and for tuned vs untuned al
 matched |delta RF|, geom_lib); tested against 0, iso vs ortho and between the two classes (tuned vs untuned, observed
 vs null; t-tests across sessions, corrected per family with params['multcomp_method']). Validated on planted structure;
 the pair-level maps and sector CSI are identical to bin_corr_deltarf_ses / collinear_selectivity_index.
-Within area (tuned vs untuned only): 05h (GR), 05i (SP).
+GR: 06f. Within area (tuned vs untuned only): 05h (GR), 05i (SP).
 """
 
 #%% ###################################################
@@ -37,27 +38,24 @@ from rfgeometry.utils.geom_lib import (tuning_split_maps, pref_shuffle_maps, plo
                                        plot_csi_iso_ortho)
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
-savedir     = pipeline_dir('06f_map_construction_across', 'out')
-resultdir   = pipeline_dir('06f_map_construction_across', 'store')
+savedir     = pipeline_dir('06g_SP_map_construction_across', 'out')
+resultdir   = pipeline_dir('06g_SP_map_construction_across', 'store')
 
-#%% Protocol: GR (noise correlations) or SP (trace correlations, tuning from the same-day GR or GN session)
-protocol    = 'GR'
-corr_type   = {'GR': params['corr_type'], 'SP': params['corr_type_SP']}[protocol]   # per protocol, from params
-
-sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
-sessions            = load_pairwise(sessions, protocol=protocol, corr_fields=[corr_type],
+#%% Load the SP dataset and the pairwise correlations and pair geometry (01b)
+sessions, nSessions = load_dataset('dataset_SP_%s_2_all' % params['calciumversion'])
+sessions            = load_pairwise(sessions, protocol='SP', corr_fields=[params['corr_type_SP']],
                                     pair_fields=['delta_pref', 'distmat_xy'])
 report_sessions(sessions)
 
 #%% Pair selection and delta ori categories
 areapairs   = ['V1-PM', 'PM-V1']
 cats        = ['iso-tuned', 'ortho-tuned']
-groups      = [[0, 22.5], [67.5, 90]]                   # delta ori ranges (inclusive) of cats; GN-tuned SP sessions
+groups      = [[0, 22.5], [67.5, 90]]                   # delta ori ranges (inclusive) of cats; GN-tuned sessions
                                                         # (0, 60 deg) only enter iso-tuned (delta ori 0)
 classes     = ['tuned', 'untuned']
-pairkwargs  = dict(corr_type=corr_type, rf_type=params['rf_type'], r2_thr=params['r2_thr'])
+pairkwargs  = dict(corr_type=params['corr_type_SP'], rf_type=params['rf_type'], r2_thr=params['r2_thr'])
 nshuf       = 100
-tag         = '%s_%s' % (corr_type, protocol)
+tag         = '%s_SP' % params['corr_type_SP']
 recompute   = False      # False: load the results stored by an earlier run (store/) if they have the same groups
 
 
@@ -89,7 +87,7 @@ for iap, areapair in enumerate(areapairs):
     fig = plot_map_difference([res_t['tuned']['map'][..., iap], res_t['untuned']['map'][..., iap]],
                               [res_t['tuned']['cnt'][..., iap], res_t['untuned']['cnt'][..., iap]],
                               res_t['bincenters'], groups, classes,
-                              title='%s %s: tuned vs untuned (median tuning_var)' % (areapair, protocol))
+                              title='%s SP: tuned vs untuned (median tuning_var)' % areapair)
     my_savefig(fig, savedir, 'TunedUntuned_maps_%s_%s' % (areapair, tag))
 
 #%% Delta RF sampling: fraction of pairs per bin, tuned vs untuned (does the rotated delta RF coverage differ?)
@@ -98,7 +96,7 @@ for iap, areapair in enumerate(areapairs):
                for c in classes]
     fig = plot_map_difference(dens, [res_t[c]['cnt'][..., iap] for c in classes], res_t['bincenters'],
                               groups, classes, gaussian_sigma=0,
-                              title='%s %s: fraction of pairs per bin' % (areapair, protocol))
+                              title='%s SP: fraction of pairs per bin' % areapair)
     my_savefig(fig, savedir, 'TunedUntuned_density_%s_%s' % (areapair, tag))
 
 #%% Surround CSI, sector and harmonic (matched |delta RF|), iso- vs ortho-tuned pairs of tuned and untuned neurons:
@@ -108,7 +106,7 @@ for key, lab in (('csi', 'sector'), ('hcsi', 'harmonic')):
     csi     = {cl: res_t[cl][key] for cl in classes}
     tests   = csi_iso_ortho_tests(csi, classes, cats, areapairs)
     fig     = plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CSI, %s (corr)' % lab)
-    fig.suptitle('%s: tuned vs untuned' % protocol, fontsize=7)
+    fig.suptitle('SP: tuned vs untuned', fontsize=7)
     my_savefig(fig, savedir, 'TunedUntuned_CSI_%s_%s' % (lab, tag))
     stats_t.append(tests.assign(measure=lab))
 stats_t = pd.concat(stats_t)
@@ -130,8 +128,8 @@ for mode in res_s['modes']:
         fig = plot_map_difference([res_s['obs']['map'][..., iap], res_s[mode]['map'][..., iap]],
                                   [res_s['obs']['cnt'][..., iap], res_s[mode]['cnt'][..., iap]],
                                   res_s['bincenters'], groups, ['observed', 'null'],
-                                  title='%s %s: observed vs %s-shuffle null (%d shuffles)'
-                                        % (areapair, protocol, mode, res_s['nshuf']))
+                                  title='%s SP: observed vs %s-shuffle null (%d shuffles)'
+                                        % (areapair, mode, res_s['nshuf']))
         my_savefig(fig, savedir, 'PrefShuffle_%s_maps_%s_%s' % (mode, areapair, tag))
 
 #%% Surround sector CSI, observed vs the mean null per session, iso- vs ortho-tuned: x < 0 perpendicular, x > 0
@@ -142,7 +140,7 @@ for mode in res_s['modes']:
     csi     = {shuf_classes[0]: res_s['obs']['csi'], shuf_classes[1]: np.nanmean(res_s[mode]['csi'], axis=0)}
     tests   = csi_iso_ortho_tests(csi, shuf_classes, cats, areapairs)
     fig     = plot_csi_iso_ortho(csi, shuf_classes, cats, areapairs, tests, xlabel='Surround CSI, sector (corr)')
-    fig.suptitle('%s: observed vs %s-shuffle null' % (protocol, mode), fontsize=7)
+    fig.suptitle('SP: observed vs %s-shuffle null' % mode, fontsize=7)
     my_savefig(fig, savedir, 'PrefShuffle_%s_CSI_%s' % (mode, tag))
     stats_s.append(tests.assign(mode=mode))
 stats_s = pd.concat(stats_s)

@@ -185,13 +185,18 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   ΔRF maps (`05d`), and the tuning-dependent geometry (rotated 2D ΔRF maps, surround CSI, per Δori) for SP (`05e`),
   GR (`05f`) and GN (`05g`), from the datasets and the `01b` correlations; alternative map constructions
   (exploratory, GR `05h`, SP `05i`): tuned vs untuned neurons (median `tuning_var`), maps and sector/harmonic
-  CSI for iso-tuned (Δori 0–22.5) and ortho-tuned (67.5–90) pairs.
+  CSI for iso-tuned (Δori 0–22.5) and ortho-tuned (67.5–90) pairs; the fraction of significantly positive / negative
+  V1–V1 pairs vs ΔRF (SP and GR, with 0/1/3 FA factors removed): `05j_run_corr_sign` (per-pair test: circular-shift
+  null stratified by tail shape, calibrated; the old `filter_corr_p` / `params['corr_thr']` criterion is ~10×
+  too liberal for SP; stores V1 and PM neurons) and `05k_ana_corr_sign` (V1: radial profiles, distance control, 2D
+  maps; report in its `out/`); peak |ΔRF| of the negative fraction (bump fit, bootstrap CI, leave-one-session-out
+  test) for V1–V1 and PM–PM in `05l_ana_corr_sign_peak`, for V1–PM in `06h_ana_corr_sign_peak_across`.
 - `06_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`06a`), and the
   tuning-dependent geometry for SP (`06b`), GR (`06c`, with old sections for center orientation, delta direction and
   tuning threshold) and GN (`06d`), and the direction geometry for GR (`06e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
-  map constructions across areas (`06f`, GR or SP: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned).
+  map constructions across areas (GR `06f`, SP `06g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned).
 - `07_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -213,7 +218,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   threshold sections, the old 07a–07g labeled scripts). Kept for reference only: not maintained, not run,
   not imported.
 
-New scripts get the next free letter in their step (`06g_...`); a new step gets the next two-digit number.
+New scripts get the next free letter in their step (`06h_...`); a new step gets the next two-digit number.
 Within-area, across-area and projection-specific analyses live in separate steps (05, 06, 07): a new analysis
 that covers several of these gets one script per step. The 05–07 scripts were split from older mixed scripts
 (December 2026); each section header names the old script and lines it came from, and they have not all been
@@ -247,10 +252,11 @@ hard-coded drive paths.
   `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `01b`). Change
   with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
-  `pair_lib.py` (pairwise anatomical distance, ΔRF), `geom_lib.py` (per-pair harmonic decomposition of the rotated
+  `pair_lib.py` (pairwise anatomical distance, ΔRF), `corrsign_lib.py` (significance of single pairwise correlations:
+  Bartlett variance, stratified circular-shift null, fast pair binning; 05j/05k), `geom_lib.py` (per-pair harmonic decomposition of the rotated
   ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF
   sampling; validated on model maps in `05d`; used in 05e/05f/06b/06c/06e; also the per-pair map constructions of
-  05h/05i/06f: tuned vs untuned split, iso/ortho CSI tests and plot, `pref_shuffle_maps` with 'target' (Δori destroyed, rotated ΔRF kept) and 'all'
+  05h/05i/06f/06g: tuned vs untuned split, iso/ortho CSI tests and plot, `pref_shuffle_maps` with 'target' (Δori destroyed, rotated ΔRF kept) and 'all'
   (preference permuted across neurons) shuffles), `rf_lib.py` (RF smoothing/outliers/filters near labeled
   cells), `tuning.py` (tuning metrics, `ori_remapping`), `RRRlib.py`/`regress_lib.py` (reduced-rank regression
   of behavior), `filter_lib.py`, `layer_lib.py` (`assign_layer2`), `psth.py`, `gain_lib.py`, `shuffle_lib.py`, `plot_lib.py` (shared colors and

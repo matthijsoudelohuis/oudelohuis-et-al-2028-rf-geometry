@@ -388,7 +388,7 @@ def plot_harmonic_profile(hres, redges, dvals, areapairs, term='A2', dlabel='Δo
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Alternative map constructions (05h GR / 05i SP within area, 06f across areas): instead of the session-mean
+# Alternative map constructions (05h GR / 05i SP within area, 06f GR / 06g SP across areas): instead of the session-mean
 # correlation per rotated delta RF bin, a difference of two maps built on comparable delta RF sampling:
 #   (1) tuned vs untuned neurons (above vs below a percentile of a tuning measure per area), both rotated by their own
 #       preferred direction: untuned neurons have a noisy preferred direction, so their map carries the delta RF
