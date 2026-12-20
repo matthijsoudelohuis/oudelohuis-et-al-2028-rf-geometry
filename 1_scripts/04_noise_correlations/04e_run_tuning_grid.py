@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Run script: effect of how the preferred orientation is estimated and which neurons count as tuned on the
-within-area surround CSI of co-tuned pairs in GR (the 05f co-tuned vs orthogonal measure). Factors: the preferred
+within-area surround CSI of co-tuned pairs in GR (the 06e co-tuned vs orthogonal measure). Factors: the preferred
 direction used to rotate the delta RF (argmax vs double von Mises fit), the one used for delta ori (same two), and
 a neuron filter (gOSI, OSI, tuning_var, cross-validated von Mises r2, or bootstrap SD of the von Mises preferred
 orientation / direction; top 75, 50 or 25% of neurons per session). Saves the CSI per session, area pair and delta
@@ -25,7 +25,7 @@ resultdir = pipeline_dir('04e_run_tuning_grid', 'store')
 #%% Grid
 calciumversions = ['dF', 'deconv']
 areapairs       = ['V1-V1', 'PM-PM']
-dori_groups     = {'co-tuned': [0, 22.5], 'orthogonal': [67.5, 90]}     # as in 05f
+dori_groups     = {'co-tuned': [0, 22.5], 'orthogonal': [67.5, 90]}     # as in 06e
 PREF_SOURCES    = {'argmax': 'pref_ori', 'vonmises': 'vm_pref_dir'}     # preferred direction (deg, 0-360)
 # filter metric: (celldata column, True if higher = better tuned)
 FILTER_METRICS  = {'gOSI': ('gOSI', True), 'OSI': ('OSI', True), 'tuning_var': ('tuning_var', True),

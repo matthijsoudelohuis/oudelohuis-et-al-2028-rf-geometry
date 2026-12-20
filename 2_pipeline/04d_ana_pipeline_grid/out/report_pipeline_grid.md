@@ -57,7 +57,7 @@ comparisons from the previous default give the same picture (`ofat_effects.csv`,
 |---|---|---|---|---|
 | **RF estimate** | – | **F** 0.098 > Fsmooth 0.077 > Fneu 0.049 (GR) | **F** 0.049 vs Fsmooth 0.018, Fneu 0.008 (GR); SP 0.042 vs 0.007 / 0.005 | Largest single factor for E2 and E3, same in GR, GN and SP |
 | **correlation vs covariance** | corr ≈ 3× cov (GR 0.17 vs 0.05) | corr > cov | ≈ | use correlations |
-| **FA mode 1 removed (per area)** | strongest standardized effect (GR 0.149 → 0.256; t 6.7 → 9.7) | same size, more consistent (t 4.6 → 7.8) | no gain | see 05c below: removes an offset, not structure |
+| **FA mode 1 removed (per area)** | strongest standardized effect (GR 0.149 → 0.256; t 6.7 → 9.7) | same size, more consistent (t 4.6 → 7.8) | no gain | see 06b below: removes an offset, not structure |
 | **per condition vs pooled** | per condition better for correlations (GR 0.17 vs 0.14) | slightly better | ≈ | per condition; for covariances identical (equal trials per condition) |
 | **raw trial responses** | below noise corr | below | ≈ | not useful |
 | **dF vs deconv** | deconv slightly better in all protocols (+0.01–0.02) | same | ≈ | minor; deconv |
@@ -66,7 +66,7 @@ comparisons from the previous default give the same picture (`ofat_effects.csv`,
 | **depth** | similar | similar | positive only for mixed-depth pairs (GR 0.072; L2/3–L2/3 −0.038) | follow up with directed layer pairs |
 | **area** | V1 > PM | V1 > PM | – | |
 
-### FA mode removal (05c)
+### FA mode removal (06b)
 
 ![](../../05a_NC_FA_delta_xy/out/NC_vs_NC_FA_distance_deconv.png)
 

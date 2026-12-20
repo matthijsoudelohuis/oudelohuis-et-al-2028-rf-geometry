@@ -4,7 +4,7 @@ Geometry of pairwise correlations in rotated delta RF coordinates, per pair rath
 the pairs of a session (same filters and rotation as corr_lib.bin_corr_deltarf_ses) and the harmonic (polar)
 decomposition corr(r, theta) = ring(r) + A2(r) cos 2theta + B2(r) sin 2theta + A1(r) sin theta, fitted jointly per
 |delta RF| bin so that the angular terms are estimated at matched |delta RF| (not biased by uneven delta RF
-sampling, unlike the sector CSI). Validated on model maps in 05d_validation_collinear.
+sampling, unlike the sector CSI). Validated on model maps in 06c_validation_collinear.
 
 Coordinates (as in bin_corr_deltarf_ses / plot_2D_mean_corr_dori): x = rotated delta azimuth = collinear axis (the
 source's preferred orientation), y = rotated delta elevation = motion axis (+ = ahead of the source along its
@@ -206,7 +206,7 @@ def fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Statistics and figures of the harmonic fits (fit_harmonic_sessions output), shared by 05e/05f and 06b/06c/06e
+# Statistics and figures of the harmonic fits (fit_harmonic_sessions output), shared by 06d/06e and 07b/07c/07e
 # ----------------------------------------------------------------------------------------------------------------------
 HTERM_STYLE = [('ring', 'k', 'ring: isotropic'), ('A2', 'tab:red', 'A2 cos2θ: >0 collinear, <0 perpendicular'),
                ('B2', 'tab:purple', 'B2 sin2θ: oblique (axis rotation), control'),
@@ -388,7 +388,7 @@ def plot_harmonic_profile(hres, redges, dvals, areapairs, term='A2', dlabel='Δo
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Alternative map constructions (05h GR / 05i SP within area, 06f GR / 06g SP across areas): instead of the session-mean
+# Alternative map constructions (06g GR / 06h SP within area, 07f GR / 07g SP across areas): instead of the session-mean
 # correlation per rotated delta RF bin, a difference of two maps built on comparable delta RF sampling:
 #   (1) tuned vs untuned neurons (above vs below a percentile of a tuning measure per area), both rotated by their own
 #       preferred direction: untuned neurons have a noisy preferred direction, so their map carries the delta RF
@@ -831,3 +831,108 @@ def plot_csi_iso_ortho(csi, classes, cats, areapairs, tests, xlabel='Surround CS
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout(rect=(0, 0, 1, 0.93))     # room for a suptitle set by the caller
     return fig
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Offset model for a small subpopulation (labeled projection neurons as the source): the harmonic baseline (ring, A2, B2,
+# A1 per |delta RF| bin) is shared by all pairs and therefore estimated mostly from the many unlabeled-source pairs;
+# pairs with a labeled source get only a few smooth offset terms on top. Validated on simulated sessions in
+# 08d_offset_model_validation.
+# ----------------------------------------------------------------------------------------------------------------------
+OFFSET_TERMS = ('level', 'center', 'A2s', 'A1s', 'B2s')
+OFFSET_LABELS = {'level': 'level (all |ΔRF|)', 'center': 'center (Gaussian, |ΔRF| near 0)',
+                 'A2s': 'surround A2: >0 collinear, <0 perpendicular', 'A1s': 'surround A1: >0 ahead, <0 behind',
+                 'B2s': 'surround B2: oblique (control)'}
+
+
+def offset_basis(r, theta, terms=OFFSET_TERMS, center_sigma=None, surround=None):
+    """Offset basis functions at (r, theta) (arrays of equal shape), dict term -> values:
+    level = 1; center = exp(-r^2 / (2 center_sigma^2)) (default center_sigma = params['geom_center'][1] / 1.5, 10 deg);
+    A2s, A1s, B2s = cos 2theta, sin theta, sin 2theta inside the surround annulus (params['geom_surround'], 0 outside).
+    Coefficients are in correlation units: the labeled - unlabeled difference at the center (center), everywhere
+    (level), and the harmonic amplitudes in the surround (A2s: 4/pi * A2s = collinear - perpendicular sector difference,
+    as harmonic_csi)."""
+    center_sigma = params['geom_center'][1] / 1.5 if center_sigma is None else center_sigma
+    surround     = params['geom_surround'] if surround is None else surround
+    r, theta     = np.asarray(r, float), np.asarray(theta, float)
+    ins          = ((r >= surround[0]) & (r <= surround[1])).astype(float)
+    allb         = {'level': np.ones_like(r), 'center': np.exp(-r ** 2 / (2 * center_sigma ** 2)),
+                    'A2s': np.cos(2 * theta) * ins, 'A1s': np.sin(theta) * ins, 'B2s': np.sin(2 * theta) * ins}
+    return {k: allb[k] for k in terms}
+
+
+def fit_offset_model(r, theta, y, lab, redges, weights=None, terms=OFFSET_TERMS, shared_terms=('center',),
+                     min_counts=None, **basiskw):
+    """Joint weighted least-squares fit of corr = harmonic baseline (ring + A2 cos2θ + B2 sin2θ + A1 sinθ, one
+    coefficient per |delta RF| bin of redges, shared by all pairs) + lab * sum_k offset_k * basis_k(r, θ) (offset_basis),
+    with lab = 1 for pairs with a labeled source. Bins with fewer than min_counts (default params['min_counts']) pairs
+    are left out. shared_terms: offset basis functions also added to the baseline for all pairs (default the center
+    Gaussian): the per-bin baseline is flat within a bin and cannot follow the steep center peak, and without a shared
+    center term the labeled-only center offset absorbs part of that misfit (a bias of ~+0.0006 corr. for a 0.02 peak
+    in 08d). Returns dict: baseline (as fit_harmonic: ring, A2, B2, A1, n per bin, plus shared: term -> coefficient),
+    offsets (term -> coefficient), n_lab, n_unl (summed weights)."""
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    r, theta, y = (np.asarray(a, float) for a in (r, theta, y))
+    lab         = np.asarray(lab, bool)
+    w           = np.ones_like(y) if weights is None else np.asarray(weights, float)
+    nb          = len(redges) - 1
+    ib          = np.digitize(r, redges) - 1
+    ok          = (ib >= 0) & (ib < nb) & np.isfinite(y) & np.isfinite(theta)
+    n           = np.bincount(ib[ok], weights=w[ok], minlength=nb)
+    good        = n >= max(min_counts, 1)
+    ok          = ok & good[np.clip(ib, 0, nb - 1)]
+    out         = {'baseline': {k: np.full(nb, np.nan) for k in HARMONIC_TERMS}, 'offsets': {k: np.nan for k in terms},
+                   'n_lab': np.sum(w[ok & lab]), 'n_unl': np.sum(w[ok & ~lab])}
+    out['baseline']['n'] = n
+    if not (ok & lab).any() or not (ok & ~lab).any():
+        return out
+    bins        = np.nonzero(good)[0]
+    col         = np.full(nb, -1)
+    col[bins]   = np.arange(len(bins))
+    nbg         = len(bins)
+    hb          = {'ring': np.ones_like(theta), 'A2': np.cos(2 * theta), 'B2': np.sin(2 * theta), 'A1': np.sin(theta)}
+    shared_terms = tuple(shared_terms)
+    ob          = offset_basis(r, theta, terms=tuple(dict.fromkeys(terms + shared_terms)), **basiskw)
+    rows        = np.nonzero(ok)[0]
+    sw          = np.sqrt(w[ok])
+    n0          = nbg * len(hb)
+    D           = np.zeros((len(rows), n0 + len(shared_terms) + len(terms)))
+    for it, v in enumerate(hb.values()):
+        D[np.arange(len(rows)), it * nbg + col[ib[ok]]] = v[ok]
+    for it, k in enumerate(shared_terms):
+        D[:, n0 + it] = ob[k][ok]
+    for it, k in enumerate(terms):
+        D[:, n0 + len(shared_terms) + it] = ob[k][ok] * lab[ok]
+    coef        = np.linalg.lstsq(D * sw[:, None], y[ok] * sw, rcond=None)[0]
+    for it, k in enumerate(hb):
+        out['baseline'][k][bins] = coef[it * nbg:(it + 1) * nbg]
+    out['baseline']['shared'] = {k: coef[n0 + it] for it, k in enumerate(shared_terms)}
+    for it, k in enumerate(terms):
+        out['offsets'][k] = coef[n0 + len(shared_terms) + it]
+    return out
+
+
+def separate_fit_offsets(r, theta, y, lab, redges, weights=None, terms=OFFSET_TERMS, min_counts=None, **basiskw):
+    """The comparison estimator: full harmonic fits (fit_harmonic) to the labeled and to the unlabeled pairs
+    separately, the difference of the fitted values (lab - unl) at the labeled pairs projected onto the offset basis
+    (weighted least squares). Same parameters as fit_offset_model, without the shared baseline."""
+    r, theta, y = (np.asarray(a, float) for a in (r, theta, y))
+    lab         = np.asarray(lab, bool)
+    w           = np.ones_like(y) if weights is None else np.asarray(weights, float)
+    fits        = {g: fit_harmonic(r[m], theta[m], y[m], redges, weights=w[m], min_counts=min_counts)
+                   for g, m in (('lab', lab), ('unl', ~lab))}
+    rl, tl, wl  = r[lab], theta[lab], w[lab]
+    ib          = np.digitize(rl, redges) - 1
+    inb         = (ib >= 0) & (ib < len(redges) - 1)
+    ibc         = np.clip(ib, 0, len(redges) - 2)
+    hb          = {'ring': np.ones_like(tl), 'A2': np.cos(2 * tl), 'B2': np.sin(2 * tl), 'A1': np.sin(tl)}
+    pred        = {g: sum(f[k][ibc] * hb[k] for k in HARMONIC_TERMS) for g, f in fits.items()}
+    d           = pred['lab'] - pred['unl']
+    ok          = inb & np.isfinite(d)
+    out         = {k: np.nan for k in terms}
+    if ok.sum() < len(terms) + 1:
+        return out
+    ob          = offset_basis(rl[ok], tl[ok], terms=terms, **basiskw)
+    B           = np.column_stack([ob[k] for k in terms]) * np.sqrt(wl[ok])[:, None]
+    coef        = np.linalg.lstsq(B, d[ok] * np.sqrt(wl[ok]), rcond=None)[0]
+    return dict(zip(terms, coef))

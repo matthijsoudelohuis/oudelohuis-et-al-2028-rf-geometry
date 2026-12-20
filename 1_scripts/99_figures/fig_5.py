@@ -11,8 +11,8 @@ from rfgeometry.paths import output_dir, pipeline_dir
 FIGDIR = output_dir('figures')
 
 dir_07d = pipeline_dir('07d_GR_geometry_labeled', 'out')
-dir_08a = pipeline_dir('08a_RRR_match_mismatch_RF', 'out')
-dir_08b = pipeline_dir('08b_collinear_covariance_dims', 'out')
+dir_08a = pipeline_dir('09a_RRR_match_mismatch_RF', 'out')
+dir_08b = pipeline_dir('09b_collinear_covariance_dims', 'out')
 
 rows = [
     [('a', os.path.join(dir_07d, 'TODO_maps_projpairs_FF.pdf')),

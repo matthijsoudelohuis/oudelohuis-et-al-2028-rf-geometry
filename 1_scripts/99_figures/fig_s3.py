@@ -10,8 +10,8 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_05d = pipeline_dir('05d_validation_collinear', 'out')
-dir_05f = pipeline_dir('05f_GR_geometry_within', 'out')
+dir_05d = pipeline_dir('06c_validation_collinear', 'out')
+dir_05f = pipeline_dir('06e_GR_geometry_within', 'out')
 
 rows = [
     [('a', os.path.join(dir_05d, 'TODO_synthetic_collinear_map.pdf')),

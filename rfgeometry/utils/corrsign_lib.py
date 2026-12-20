@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """
 Significance of individual pairwise correlations (sign of the correlation of a pair) and the fraction of
-significantly positive / negative pairs as a function of pair geometry. Used by 05j_run_corr_sign (computation) and
-05k_ana_corr_sign (binning, plots).
+significantly positive / negative pairs as a function of pair geometry. signed_logp_matrix runs the whole test on one
+data matrix: used by 01b_run_pairwise (stored for every session as <corr>_logp, loaded by load_pairwise and used by
+corr_lib.bin_corr_deltarf_ses for filtersign / method='frac') and by 06i_run_corr_sign (calibration, k = 3, V1/PM).
 
 Summary of the test (details below): z = r / Bartlett sd per pair, then one-sided p-values per tail from a
 circular-shift null stratified by the pair's tail shape (StratifiedNull); the Gaussian p-value alone is not valid for
@@ -178,12 +179,12 @@ def circular_shift_null(Z, nshift=10, minshift=None, seed=0):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Stratified empirical null (the test used in 05j/05k)
+# Stratified empirical null (the test used in 06i/06j)
 # ---------------------------------------------------------------------------------------------------------------
 # The Gaussian approximation fails in the tails for sparse (deconvolved) activity: the products x_t y_t of two skewed,
 # heavy-tailed series give a null distribution of r with skew ~ m3x m3y / sqrt(T) and excess kurtosis
 # ~ (m4x m4y - 3) / T (m3, m4: third and fourth moments of the standardized series). The positive tail is then too
-# heavy and the negative tail too light, more so for sparser pairs (05j pilot: at alpha = 0.01, 1.2-4x the nominal
+# heavy and the negative tail too light, more so for sparser pairs (06i pilot: at alpha = 0.01, 1.2-4x the nominal
 # false positives in the positive tail, 0.1-0.8x in the negative tail, SP V1). Therefore: z = r / Bartlett sd per pair,
 # pairs grouped in strata of log(m4_i m4_j) (quantiles over the session's pairs), and per stratum the circular-shift
 # null distribution of z gives one-sided empirical p-values for both tails.
@@ -243,6 +244,35 @@ def bh_reject(p, q=0.05):
     if np.any(below):
         rej[order[:np.max(np.where(below)[0]) + 1]] = True
     return rej
+
+
+def signed_logp_matrix(Z, T_dof=None, maxlag=20, nstrata=20, nnull=20e6, seed=0):
+    """The full test for one data matrix Z (neurons x samples, standardized rows, e.g. from trace_matrix or
+    noise_matrix): z = r / Bartlett sd (lags 1..maxlag), circular-shift null (max(8, nnull / N^2) surrogates, seed)
+    pooled in nstrata tail-shape strata, signed -log10 one-sided p per pair (StratifiedNull.signed_logp; + = upper
+    tail). Same settings as 06i_run_corr_sign (calibrated there). Returns the full symmetric N x N matrix (float16,
+    NaN diagonal and NaN for neurons without variance) and the correlation matrix r (float64)."""
+    N, T        = Z.shape
+    T_dof       = T if T_dof is None else T_dof
+    r           = corr_from_Z(Z)
+    sd          = null_sd(acf_rows(Z, maxlag), T, T_dof)
+    _, m4       = neuron_moments(Z)
+    S, _        = pair_strata(m4, nstrata)
+    nshift      = int(max(8, np.ceil(nnull / max(N, 1) ** 2)))
+    zs, ss      = [], []
+    for rn in circular_shift_null(Z, nshift=nshift, seed=seed):
+        ok      = np.isfinite(rn) & (S >= 0)
+        zs.append((rn[ok] / sd[ok]).astype(np.float32))
+        ss.append(S[ok])
+    snull       = StratifiedNull(np.concatenate(zs), np.concatenate(ss), nstrata)
+    del zs, ss
+    iu          = np.triu_indices(N, k=1)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        v       = snull.signed_logp(r[iu] / sd[iu], S[iu])
+    out         = np.full((N, N), np.nan, dtype=np.float16)
+    out[iu]     = v
+    out.T[iu]   = v
+    return out, r
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -313,7 +343,7 @@ def bin_pairs_2d(delta_az, delta_el, mask, values, edges):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Radial profiles per area pair from the 05j store, and the peak of the negative fraction (05l, 06h)
+# Radial profiles per area pair from the 06i store, and the peak of the negative fraction (06k, 07h)
 # ---------------------------------------------------------------------------------------------------------------
 def rf_ok(celldata, rf_filter, rf_type=None):
     """Neurons with a usable RF: 'r2' = fit r2 > params['r2_thr']; 'sig' = v2 RF above the shuffle threshold
@@ -326,35 +356,37 @@ def rf_ok(celldata, rf_filter, rf_type=None):
     raise ValueError("rf_filter must be 'r2' or 'sig'")
 
 
-def sign_profiles(sessions, storedir, protocol, areapairs, ks, redges, rf_filter='sig', alpha=0.01, min_dist=None):
-    """Per session, area pair and number of removed FA factors k: pair-weighted radial profiles (|delta RF| bins
-    redges) of the mean correlation and the fractions of significantly positive and negative pairs (two-sided alpha,
-    the 05j stratified-null p-values), unordered pairs counted once. Within-area pairs need an anatomical distance >=
-    min_dist (default params['min_dist']; ses.distmat_xy from load_pairwise); across-area pairs have none.
-    Returns dict stat -> array (areapairs, ks, sessions, bins) for 'mean', 'pos', 'neg', and 'count' (areapairs,
-    sessions, bins)."""
-    import os
+def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alpha=None, min_dist=None, xvar='drf'):
+    """Per session, area pair and correlation field (e.g. ['trace_corr', 'trace_corr_FA'] = 0 and 1 FA factors removed):
+    pair-weighted profiles (bins redges of xvar: 'drf' = |delta RF| in deg, 'dxy' = anatomical distance in um,
+    within-area pairs only) of the mean correlation and the fractions of significantly positive and negative pairs
+    (two-sided alpha, default params['corr_thr']; the stored 01b test <corr>_logp, corr_lib.corr_sign_masks),
+    unordered pairs counted once. Needs load_pairwise(sessions, protocol, corr_fields=corr_fields,
+    pair_fields=['distmat_xy']) (the significance is loaded with the correlations). Within-area pairs need an
+    anatomical distance >= min_dist (default params['min_dist']); across-area pairs have none.
+    rf_filter None: no RF requirement (for xvar='dxy'; with xvar='drf' pairs still need finite RFs).
+    Returns dict stat -> array (areapairs, corr_fields, sessions, bins) for 'mean', 'pos', 'neg', and 'count'
+    (areapairs, sessions, bins)."""
+    from rfgeometry.utils.corr_lib import corr_sign_masks
+    if xvar not in ('drf', 'dxy'):
+        raise ValueError("xvar must be 'drf' or 'dxy'")
     min_dist    = params['min_dist'] if min_dist is None else min_dist
-    lp          = -np.log10(alpha / 2)
-    nA, nK, nS, nB = len(areapairs), len(ks), len(sessions), len(redges) - 1
+    nA, nK, nS, nB = len(areapairs), len(corr_fields), len(sessions), len(redges) - 1
     out         = {s: np.full((nA, nK, nS, nB), np.nan) for s in ['mean', 'pos', 'neg']}
     out['count'] = np.zeros((nA, nS, nB))
     for ises, ses in enumerate(sessions):
-        path    = os.path.join(storedir, protocol, ses.session_id + '.npz')
-        if not os.path.exists(path):
-            raise FileNotFoundError('No 05j_run_corr_sign result: %s (run 05j first)' % path)
-        d       = np.load(path, allow_pickle=True)
-        idx     = np.isin(ses.celldata['roi_name'].to_numpy(), np.unique(d['roi_name']))
-        cd      = ses.celldata[idx].reset_index(drop=True)
-        assert np.array_equal(d['cell_id'], cd['cell_id'].to_numpy()), 'cell order differs from 05j: %s' % ses.session_id
+        cd      = ses.celldata
         N       = len(cd)
         areas   = cd['roi_name'].to_numpy()
         daz, dele = delta_rf_vectors(cd)
         drf     = np.sqrt(daz ** 2 + dele ** 2)
-        dxy     = ses.distmat_xy[np.ix_(idx, idx)]
-        ok      = rf_ok(cd, rf_filter)
-        base    = np.outer(ok, ok) & np.isfinite(drf)
+        dxy     = ses.distmat_xy
+        ok      = np.ones(N, dtype=bool) if rf_filter is None else rf_ok(cd, rf_filter)
+        base    = np.outer(ok, ok)
+        if xvar == 'drf' or rf_filter is not None:
+            base = base & np.isfinite(drf)
         np.fill_diagonal(base, False)
+        x       = drf if xvar == 'drf' else dxy
         masks   = []
         for ap in areapairs:
             a1, a2  = ap.split('-')
@@ -363,17 +395,17 @@ def sign_profiles(sessions, storedir, protocol, areapairs, ks, redges, rf_filter
             if a1 == a2:
                 m   = m & (dxy >= min_dist)
             masks.append(base & m)
-        for ik, k in enumerate(ks):
-            r       = from_triu(d['r_k%d' % k], N).astype(float)
-            sp      = from_triu(d['sp_k%d' % k].astype(np.float32), N)
-            vals    = {'mean': r, 'pos': np.where(np.isfinite(sp), sp > lp, np.nan),
-                       'neg': np.where(np.isfinite(sp), sp < -lp, np.nan)}
+        for ik, field in enumerate(corr_fields):
+            r       = np.asarray(getattr(ses, field), dtype=float)
+            pos, neg = corr_sign_masks(ses, field, alpha)
+            fin     = np.isfinite(r)
+            vals    = {'mean': r, 'pos': np.where(fin, pos, np.nan), 'neg': np.where(fin, neg, np.nan)}
             for ia, m in enumerate(masks):
-                res, cnt = bin_pairs_1d(drf, m, vals, redges)
+                res, cnt = bin_pairs_1d(x, m & fin, vals, redges)
                 for s in ['mean', 'pos', 'neg']:
                     out[s][ia, ik, ises] = res[s]
                 out['count'][ia, ises] = cnt
-            del r, sp, vals
+            del r, pos, neg, vals
     return out
 
 
@@ -395,7 +427,7 @@ def fit_peak(cent, prof, weights, mu_bounds=None, sig_bounds=(4, 30)):
     lo, hi      = (cent[0], cent[-1]) if mu_bounds is None else mu_bounds
     best, bestsse = None, np.inf
     for mu0 in np.linspace(lo, hi, 7):
-        p0      = [np.min(y), max(np.max(y) - np.min(y), 1e-6), mu0, 10]
+        p0      = [np.min(y), max(np.max(y) - np.min(y), 1e-6), mu0, min(max(10, sig_bounds[0]), sig_bounds[1])]
         try:
             p, _ = curve_fit(_bump, x, y, p0=p0, sigma=1 / np.sqrt(w), maxfev=5000,
                              bounds=([-np.inf, 0, lo, sig_bounds[0]], [np.inf, np.inf, hi, sig_bounds[1]]))
@@ -419,12 +451,13 @@ def ses_profiles(prof, count, min_counts=None):
     return prof
 
 
-def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=20, halfwidth=5, min_sessions=3):
+def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=20, halfwidth=5, min_sessions=3,
+               sig_bounds=(4, 30)):
     """Peak of a radial profile across sessions (prof, count: sessions x bins).
     group: bump fit to the session-mean profile (bins with >= min_sessions sessions; weights = total pairs per bin, so
     sparsely sampled far bins weigh less); boot: the same on sessions resampled with replacement (nboot) -> mu
     percentile CI, fraction of resamples with an interior peak (NOT a test of a peak: a bump fit to noise is usually
-    interior too, see 05l); per_session: the bump fit per session (weights = pairs);
+    interior too, see 06k); per_session: the bump fit per session (weights = pairs);
     loo: leave-one-session-out test, free of peak-selection bias: mu from the other sessions' mean profile, then this
     session's pair-weighted value in [mu - halfwidth, mu + halfwidth] minus its value at near |delta RF| (near) and at
     far |delta RF| (>= mu + far_offset), paired t-tests across sessions. Returns a dict."""
@@ -437,7 +470,7 @@ def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=2
         with np.errstate(invalid='ignore'):
             m   = np.nanmean(P, axis=0)
         m[n < min_sessions] = np.nan
-        return fit_peak(cent, m, np.sum(np.where(np.isfinite(P), C, 0), axis=0).astype(float))
+        return fit_peak(cent, m, np.sum(np.where(np.isfinite(P), C, 0), axis=0).astype(float), sig_bounds=sig_bounds)
 
     sesok       = np.any(np.isfinite(prof), axis=1)
     P           = prof[sesok]
@@ -449,7 +482,7 @@ def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=2
     mus         = np.array([b['mu'] for b in boot])
     amps        = np.array([b['a'] for b in boot])
     inter       = np.array([b['interior'] for b in boot])
-    per_ses     = [fit_peak(cent, P[i], np.where(np.isfinite(P[i]), C[i], 0)) for i in range(len(P))]
+    per_ses     = [fit_peak(cent, P[i], np.where(np.isfinite(P[i]), C[i], 0), sig_bounds=sig_bounds) for i in range(len(P))]
 
     def band(i, lo, hi):
         sel     = (cent >= lo) & (cent <= hi) & np.isfinite(P[i])
@@ -489,7 +522,7 @@ def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=2
                 loo_peak_minus_far=(d_far, s_far, p_far, n_far))
 
 
-def plot_peak_panel(ax, cent, ps, color, title=None, ylabel='Fraction sig. negative'):
+def plot_peak_panel(ax, cent, ps, color, title=None, ylabel='Fraction sig. negative', xlabel=u'|ΔRF| (deg)', unit=u'°'):
     """Session-mean profile +- SEM, the group bump fit, and the peak with its bootstrap 95% CI."""
     P           = ps['sessions']
     n           = np.sum(np.isfinite(P), axis=0)
@@ -504,11 +537,11 @@ def plot_peak_panel(ax, cent, ps, color, title=None, ylabel='Fraction sig. negat
         lo, med, hi = ps['mu_ci']
         ax.axvspan(lo, hi, color='grey', alpha=0.15, linewidth=0)
         ax.axvline(g['mu'], color='grey', linestyle=':', linewidth=0.6)
-    ax.set_xlabel(u'|ΔRF| (deg)')
+    ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     if title is not None:
         ax.set_title(title)
     dn, dfar    = ps['loo_peak_minus_near'], ps['loo_peak_minus_far']
-    ax.text(0.02, 0.98, 'peak %.0f° [%.0f, %.0f]\nLOO peak-near %+.4f, p=%.2g\nLOO peak-far %+.4f, p=%.2g'
-            % (g['mu'], ps['mu_ci'][0], ps['mu_ci'][2], dn[0], dn[2], dfar[0], dfar[2]),
+    ax.text(0.02, 0.98, 'peak %.0f%s [%.0f, %.0f]\nLOO peak-near %+.4f, p=%.2g\nLOO peak-far %+.4f, p=%.2g'
+            % (g['mu'], unit, ps['mu_ci'][0], ps['mu_ci'][2], dn[0], dn[2], dfar[0], dfar[2]),
             transform=ax.transAxes, va='top', fontsize=5)

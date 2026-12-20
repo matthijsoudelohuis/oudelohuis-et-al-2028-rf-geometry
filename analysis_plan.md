@@ -33,8 +33,8 @@ carries weight; they come before any of the laminar/projection refinements (sect
          expected from that offset alone (rotate the observed ΔRF distribution by shuffled preferred
          orientations, null (b)/(c) in section 0.4) and compare.
    - [ ] Match the ΔRF distributions across orientation groups (subsample pairs) and check the effect remains.
-   - [ ] Difference maps instead of session-mean maps (`05h` GR / `05i` SP within, `06f` GR / `06g` SP across, exploratory, December 2026):
-         tuned vs untuned neurons (median split of `tuning_var`, iso- vs ortho-tuned CSI), and (`06f`/`06g`) observed −
+   - [ ] Difference maps instead of session-mean maps (`06g` GR / `06h` SP within, `07f` GR / `07g` SP across, exploratory, December 2026):
+         tuned vs untuned neurons (median split of `tuning_var`, iso- vs ortho-tuned CSI), and (`07f`/`07g`) observed −
          preferred-direction shuffle null: 'target' shuffle (rotated ΔRFs identical, Δori destroyed) and 'all' shuffle (null (b) above). Validated
          on planted structure; check which Δori-specific CSI effects survive the 'all' null.
 3. **Running vs stationary: related to visual flow?** Is it present during running and stationary periods, or
@@ -83,7 +83,7 @@ carries weight; they come before any of the laminar/projection refinements (sect
 - Rotated ΔRF: rotated by the source neuron's preferred orientation → x = collinear axis, y = orthogonal axis.
 - Δori = difference in preferred orientation (0–90°) or direction (0–180°) between the two neurons.
 - Center vs surround (matched vs distant RFs): near (`params['deltarf_near']`) vs far (`params['deltarf_far']`)
-  per session, in `05b`/`05c`, `06a`, `07b`/`07c`. The RAI (center − surround)/(center + surround) is no longer
+  per session, in `06a`/`06b`, `07a`, `08b`/`08c`. The RAI (center − surround)/(center + surround) is no longer
   computed in the geometry scripts, which study the surround only (it depends only on |ΔRF|, as the near/far
   measures).
 - CSI = collinear − perpendicular (correlation units; `method='index'` gives the old normalized (c − p)/(c + p)),
@@ -197,7 +197,7 @@ visual flow (90°).
 
 ---
 
-## 4. Shared gain makes correlations tuning dependent, independent of ΔRF `[05_within_area, 06_across_areas]`
+## 4. Shared gain makes correlations tuning dependent, independent of ΔRF `[05_within_area_dXY, 06_within_area_dRF, 07_across_areas]`
 
 **Motivation.** Behavioral state modulates activity across V1 and PM together (population rate, running,
 pupil, video motion energy correlate). Shared multiplicative gain increases correlations between co-tuned
@@ -219,7 +219,7 @@ component before interpreting maps (slides "Impact of shared population activity
 
 ---
 
-## 5. Retinotopic structure of correlations, independent of tuning `[05_within_area, 06_across_areas]` (MS Figs 1, 3)
+## 5. Retinotopic structure of correlations, independent of tuning `[05_within_area_dXY, 06_within_area_dRF, 07_across_areas]` (MS Figs 1, 3)
 
 **Motivation.** First establish the spatial structure without conditioning on Δori: how correlations depend on
 ΔRF within and across areas and layers, and whether there is center–surround (Mexican hat) structure.
@@ -239,14 +239,15 @@ component before interpreting maps (slides "Impact of shared population activity
    ΔRF × projection class) (MS Fig 3g).
 7. Correlation vs anatomical distance (MS Fig 3h).
 8. Positive and negative correlations separately: center–surround structure of E and I interactions?
-   `[05j/05k]` done for V1–V1 (SP, GR; December 2026): with a calibrated per-pair test and reliable (v2 significant)
+   `[06i/06j]` done for V1–V1 (SP, GR; December 2026): with a calibrated per-pair test and reliable (v2 significant)
    RFs, no robust surround of negative correlations, with or without FA mode removal; the earlier ring pattern came
    from the miscalibrated `filter_corr_p` criterion, mislocalized RFs at large ΔRF and color scaling. Matched-RF pairs
    have a wider distribution (more positive and, relative to a shift, more negative pairs). See
-   `2_pipeline/05k_ana_corr_sign/out/report_corr_sign.md`. Peak of the negative fraction (`05l` V1–V1/PM–PM, `06h` V1–PM):
+   `2_pipeline/06j_ana_corr_sign/out/report_corr_sign.md`. Peak of the negative fraction (`06k` V1–V1/PM–PM, `07h` V1–PM):
    V1–V1 at ΔRF ≈ 22–30° in SP and GR but shallow (+0.2–0.4 pp), not significant vs both near and far (LOO test);
-   PM–PM underpowered; V1–PM only a non-significant bump in SP without FA removal. Open: replace `method='frac'` /
-   `filtersign` in 05e–07c by the calibrated test.
+   PM–PM underpowered; V1–PM only a non-significant bump in SP without FA removal. Done (December 2026): 01b stores the
+   calibrated test for every correlation (`<corr>_logp`) and `filtersign` / `method='frac'` in 06d–08c use it
+   (α = `params['corr_thr']`); the posf/negf maps of 06d–08c need a rerun.
 
 **Checks.**
 - [ ] Put N pairs (and N sessions) in every plot.
@@ -260,7 +261,7 @@ component before interpreting maps (slides "Impact of shared population activity
 
 ---
 
-## 6. Tuning-dependent RF geometry within area `[05_within_area]` (MS Fig 2)
+## 6. Tuning-dependent RF geometry within area `[06_within_area_dRF]` (MS Fig 2)
 
 **Motivation.** Test whether correlated variability follows the collinear (co-oriented, co-axial) association
 field predicted by horizontal connectivity, in spontaneous activity and under grating stimulation. Current
@@ -270,16 +271,16 @@ areas during gratings.
 
 **Analyses.**
 1. Validate the full chain (Bonsai orientation → `ori_remapping` → Δori → rotation of ΔRF → matplotlib
-   display) `[05d]`: build synthetic pairs with a known collinear (and, separately, perpendicular) correlation
+   display) `[06c]`: build synthetic pairs with a known collinear (and, separately, perpendicular) correlation
    structure, pass them through the exact analysis code and check the map and CSI recover it. This replaces the
    "90% sure" status of the collinear/perpendicular assignment.
-2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[05e]` and GR `[05f]`;
+2. Rotated 2D ΔRF maps per Δori (0, 22.5, 45, 67.5, 90) for V1-V1 and PM-PM, SP `[06d]` and GR `[06e]`;
    RAI and CSI per Δori, for mean, positive and negative correlations; per session, mean ± SEM.
 3. Separate co-orientation from co-axiality: CSI for iso-tuned pairs vs ortho-tuned pairs, and the collinear
    profile for Δori = 0 vs a shuffled-orientation null.
 4. Direction: with direction tuning, distinguish "ahead" vs "behind" sectors (Marques 2018: DS feedback biased
    to the preferred direction).
-5. GN `[05g]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
+5. GN `[06f]`: does the spatial extent of correlations along the perpendicular axis depend on the neurons'
    speed tuning, or on the stimulus speed (compute correlations per speed condition)?
 6. `07g_GR_centerinh_dOri`: center inhibition as a function of Δori (per projection pair, V1-PM).
 
@@ -295,7 +296,7 @@ areas during gratings.
 
 ---
 
-## 7. Across-area, laminar and projection-specific geometry `[06_across_areas, 07_labeled, 08_multivariate]` (MS Figs 4, 5)
+## 7. Across-area, laminar and projection-specific geometry `[07_across_areas, 08_labeled, 09_multivariate]` (MS Figs 4, 5)
 
 **Motivation.** Interareal interactions may follow different rules than within-area ones: feedforward
 retinotopically matched, feedback more diffuse and perpendicular, L5 feedback reaching further than L2/3
@@ -306,7 +307,7 @@ lower correlations with matched-RF V1 neurons (and more negative correlations); 
 increased surround correlations with co-tuned neurons. The two feedback effects have opposite RAI.
 
 **Analyses.**
-1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (`06b` SP, `06c` GR, `06d` GN).
+1. V1-PM and PM-V1 rotated maps per Δori, SP and GR; RAI and CSI (`07b` SP, `07c` GR, `07d` GN).
 2. Six populations: V1L2/3 PM-projecting / ND, PML2/3 V1-projecting / ND, PML5 V1-projecting / ND. Maps, radial
    profiles, RAI and CSI for unl-unl, unl-lab, lab-unl, lab-lab, per layer pair (`07d` GR, `07e` GN, `07f` SP).
 3. Compare the feedback profiles with the inverse Mexican hat of Fisek 2023 (center suppression, surround
@@ -317,8 +318,8 @@ increased surround correlations with co-tuned neurons. The two feedback effects 
    distributions, not only means.
 6. Tuning properties of neurons with strongly positive vs strongly negative interareal correlations.
 7. Multivariate: RRR between matched vs mismatched RF populations across areas (R2 and rank of the
-   communication) `[07a]`; CCA weight maps as a function of ΔRF `[07c]`.
-8. Which dimensions of the cross-area covariance carry the collinear structure `[07b]`: collinear contrast of
+   communication) `[08a]`; CCA weight maps as a function of ΔRF `[08c]`.
+8. Which dimensions of the cross-area covariance carry the collinear structure `[08b]`: collinear contrast of
    each SVD mode of the V1-PM covariance, removal of the dominant shared modes (Rosenbaum 2016: center-surround
    structure only after removing the dominant mode), and the subspace most aligned with a collinear geometry
    template, cross-validated and against shuffled-orientation nulls. Tells whether the geometry is part of the
@@ -331,29 +332,57 @@ increased surround correlations with co-tuned neurons. The two feedback effects 
 - [x] Are the V1-PM and PM-V1 maps expected to be exact mirrors? With the same pairs in both (tuning/DSI filter
       on both neurons): at Δdir 0° PM-V1 is the exact point reflection of V1-PM, at 180° identical, at 90° the CSI
       nearly opposite; at other Δdir they are independent (whose orientation/direction the correlations follow).
-      See `2_pipeline/06e_GR_direction_across/out/notes_direction_null.md` (December 2026).
+      See `2_pipeline/07e_GR_direction_across/out/notes_direction_null.md` (December 2026).
 - [ ] Ring-permutation null for the 2D maps and indices (permute correlations within source neuron and |ΔRF|
       ring), z-scored per session; then test ahead − behind and V1-PM − PM-V1 per Δdir range. Plan in
-      `2_pipeline/06e_GR_direction_across/out/notes_direction_null.md`.
+      `2_pipeline/07e_GR_direction_across/out/notes_direction_null.md`.
 - [ ] Is the perpendicular surround enhancement specific to the 90° visual-flow stimulus and to locomotion?
       Split by stimulus direction and by running vs still trials.
 - [ ] Do the interactions depend on RF size of the V1 or the PM neuron? On running speed?
 
 ---
 
-## 8. Natural images `[09_naturalimages]`
+## 8. Natural images `[10_naturalimages]`
 
 **Motivation.** If the feedforward and feedback motifs reflect connectivity, they should generalize beyond
 gratings to natural images: iso-tuned matched-RF facilitation from V1L2/3, ortho-tuned matched-RF suppression
-from PM L2/3 feedback, perpendicular distal-RF facilitation from L5.
+from PM L2/3 feedback, perpendicular distal-RF facilitation from L5. Natural images are static: structure tied to
+the motion axis in GR (perpendicular enhancement, the V1-PM "behind" asymmetry) should disappear if it is stimulus
+driven, and an SP-like collinear structure should appear if it reflects wiring.
 
-**Analyses.**
-0. RFs from natural images: response-triggered average and fits `[08c]`, linear / low-rank RF `[08d]`,
-   digital-twin in-silico mapping `[08e, 08f]`, agreement with sparse-noise RFs `[08g]`. Example traces and
-   tuning of labeled neurons `[08a, 08b]`.
-1. Noise correlations in the IM sessions with repeated images (100 images × 10 repeats) as a function of ΔRF
-   and Δori (orientation tuning from GR in the same session).
-2. Check that matched-RF suppression by PM L2/3 feedback neurons holds.
+**Data constraints (checked December 2026).** 5 IM sessions have the repeats (100 images x 10; LPE11495_2024_02_29,
+LPE11622_2024_03_27, LPE11998_2024_05_08, LPE12223_2024_06_11, LPE13959_2025_02_24), each 5600 trials (1000 repeat
+trials + 4600 single presentations). None has a same-day GR session (no grating tuning for the same ROIs) and only
+LPE13959 has sparse-noise RFs: RF position *and* preferred orientation must come from the natural-image RFs.
+5 sessions (4-5 mice): a replication / qualitative test, analysed per session with pair-level models (harmonic,
+offset model) rather than per-bin 2D maps.
+
+**Analyses (in order).**
+0. Existing: response-triggered average RFs `[10c]` (IMrfdata, so far run for two animals only), linear / low-rank
+   RF `[10d]`, digital-twin in-silico mapping `[10e, 10f]`, agreement with sparse-noise RFs `[10g]`, example traces
+   and tuning of labeled neurons `[10a, 10b]`.
+1. RFs for the 5 repeat sessions: regularized linear RF / LNP fitted on the 4600 single trials (whitened or PC-space
+   ridge, not the raw STA, which the 1/f image spectrum low-passes and broadens), tested on the held-out repeat means
+   (fraction of the explainable variance: the RF quality filter, analogous to the sparse-noise r²). Gabor fit:
+   center (az, el), size, orientation, SF, phase, elongation. Validate position against sparse noise in LPE13959
+   (10g) and the orientation distribution against GR (cardinal bias); digital-twin in-silico gratings as a second
+   orientation estimate. Static RFs give orientation, not direction: ahead/behind (A1) cannot be defined.
+2. Noise correlations from the repeats: residuals per image (10 trials), pooled over images (~900 dof; per-pair SD
+   ~0.03 vs ~0.02 for GR), with and without FA mode 1 on the pooled residuals; variant with residuals z-scored per
+   image (response-dependent variance). In 01a/01b as dataset_IM so load_pairwise and the per-pair test apply.
+   Model-based residuals on all 5600 trials (response - held-out RF/twin prediction) give more power but contain
+   model error that is shared by similar RFs (confound with feature similarity): secondary only.
+3. ΔRF decay with IM RFs within V1, PM and V1-PM (near vs far as 06a/07a): does the retinotopic structure replicate?
+4. Orientation frame: rotated maps and harmonic fits (A2: collinear vs perpendicular), iso vs ortho tuned, within
+   V1 / PM and V1-PM; prediction: no perpendicular (motion-axis) enhancement; collinear if wiring.
+5. Feature similarity: overlap of the linear RF filters (cosine similarity = spatial overlap x feature match),
+   decomposed into envelope overlap (position, size) and carrier similarity (orientation, SF, phase) vs noise
+   correlation, at matched ΔRF and controlling for signal correlation (split-half image means). Within vs across
+   areas; PM RFs are larger and less linear (fit quality as a covariate). Phase (ON/OFF) similarity at matched
+   position is a test of shared feedforward input.
+6. Exploratory: stimulus-conditioned noise correlations per image (both neurons driven vs not: recruitment), and
+   images with an edge extending through both RFs along the source's orientation (edge co-occurrence statistics) vs
+   not; labeled FF / FB neurons with the offset model (08d), expected to be underpowered with 5 sessions.
 
 ---
 
@@ -361,17 +390,17 @@ from PM L2/3 feedback, perpendicular distal-RF facilitation from L5.
 
 Figure scripts in `1_scripts/99_figures/` (`fig_1`–`fig_5`, `fig_s1`–`fig_s5`) compose the panel PDFs; the
 panel lists there are placeholders until the panels are final.
-- **Fig 1** Simultaneous imaging of V1 and PM with labeled FF/FB neurons, RF mapping, ΔRF framework `[02, 06a]`.
+- **Fig 1** Simultaneous imaging of V1 and PM with labeled FF/FB neurons, RF mapping, ΔRF framework `[02, 07a]`.
 - **Fig 2** Tuning-independent structure: correlations decay with ΔRF, carried by behavior-unrelated activity,
   increased between labeled neurons (sections 4–5) `[05]`.
-- **Fig 3** Tuning-dependent geometry within area: rotated maps, RAI, CSI per Δori, SP and GR (section 6) `[06b–d]`.
+- **Fig 3** Tuning-dependent geometry within area: rotated maps, RAI, CSI per Δori, SP and GR (section 6) `[07b–d]`.
 - **Fig 4** Across-area geometry V1-PM, with the three key checks: per animal, per orientation, running vs
-  stationary (section 7 and Key checks) `[06c]`.
+  stationary (section 7 and Key checks) `[07c]`.
 - **Fig 5** Laminar and projection-specific interareal motifs, multivariate view, summary of motifs
-  (section 7) `[06c, 07]`.
+  (section 7) `[07c, 07]`.
 - **Fig S1** RF mapping in V1 and PM (section 1) `[02]`. **Fig S2** noise-correlation controls (section 2)
-  `[03]`. **Fig S3** validation of the rotated maps and nulls `[06a]`. **Fig S4** GN center ori × speed
-  `[06e]`. **Fig S5** natural images (section 8) `[08]`.
+  `[03]`. **Fig S3** validation of the rotated maps and nulls `[07a]`. **Fig S4** GN center ori × speed
+  `[07e]`. **Fig S5** natural images (section 8) `[08]`.
 - **Summary figure** of motifs: spontaneous (V1, PM within; PM L2/3 and L5 feedback) and visual processing
   (within L2/3, V1 L2/3 feedforward, PM L2/3 feedback, PM L5 feedback).
 - Introduction: like-to-like and Mexican-hat local rules → collinear horizontal connections and contour

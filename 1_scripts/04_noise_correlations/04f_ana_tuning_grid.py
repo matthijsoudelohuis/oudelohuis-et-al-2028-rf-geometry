@@ -2,7 +2,7 @@
 """
 Analysis of 04e_run_tuning_grid: how the estimate of the preferred direction (argmax vs double von Mises, separately
 for the rotation and for delta ori) and the tuned-neuron filter change the within-area surround CSI of co-tuned pairs
-in GR (collinear - perpendicular, the 05f measure). Per configuration: mean, SEM and t (= mean / SEM) of the CSI
+in GR (collinear - perpendicular, the 06e measure). Per configuration: mean, SEM and t (= mean / SEM) of the CSI
 across sessions, per area (V1-V1, PM-PM) and calcium version, plus the co-tuned - orthogonal difference; figures of
 all configurations, marginal main effects of each factor, and a ranking table (markdown report).
 """

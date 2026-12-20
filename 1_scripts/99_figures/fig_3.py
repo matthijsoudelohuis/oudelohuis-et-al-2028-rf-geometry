@@ -10,8 +10,8 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_SP = pipeline_dir('05e_SP_geometry_within', 'out')
-dir_GR = pipeline_dir('05f_GR_geometry_within', 'out')
+dir_SP = pipeline_dir('06d_SP_geometry_within', 'out')
+dir_GR = pipeline_dir('06e_GR_geometry_within', 'out')
 dir_07g = pipeline_dir('07g_GR_centerinh_dOri', 'out')
 
 rows = [

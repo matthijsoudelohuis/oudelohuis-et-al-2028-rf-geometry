@@ -7,7 +7,7 @@ For many neuron selections (RF version x quality metric x threshold) it computes
      (b) the median RF of the other selected neurons of the same area within 50 um (xy, all planes);
   2. decay of noise correlations with delta RF: near (params['deltarf_near']) - far (params['deltarf_far']) mean
      correlation for V1-V1, PM-PM and V1-PM (no rotation, no tuning filter);
-  3. spatial geometry of co-tuned pairs within area (05f): surround CSI (collinear - perpendicular,
+  3. spatial geometry of co-tuned pairs within area (06e): surround CSI (collinear - perpendicular,
      params['geom_surround']) of pairs with delta ori <= 22.5, rotated by the source's preferred orientation,
      tuning filter params['tuned_thr'], for V1-V1 and PM-PM.
 Selections: absolute thresholds (v1 r2; v2 r2, shuffle significance, split-half distance, outlier flag) and, to

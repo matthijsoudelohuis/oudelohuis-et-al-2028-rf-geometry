@@ -10,9 +10,9 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_09b = pipeline_dir('09b_IM_tuning_labeled', 'out')
-dir_09g = pipeline_dir('09g_rf_match_IM_RF', 'out')
-dir_09d = pipeline_dir('09d_IM_linearRF', 'out')
+dir_09b = pipeline_dir('10b_IM_tuning_labeled', 'out')
+dir_09g = pipeline_dir('10g_rf_match_IM_RF', 'out')
+dir_09d = pipeline_dir('10d_IM_linearRF', 'out')
 
 rows = [
     [('a', os.path.join(dir_09d, 'TODO_IM_linearRF_examples.pdf')),

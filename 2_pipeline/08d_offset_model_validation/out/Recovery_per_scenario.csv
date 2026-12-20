@@ -1,0 +1,1681 @@
+session,estimator,term,value,scenario
+0,offset,level,0.0004317796670727966,none
+0,offset,center,-0.0034284871136372958,none
+0,offset,A2s,-0.00032452048540098635,none
+0,offset,A1s,-0.002074210068612223,none
+0,offset,B2s,-0.0008128089462282784,none
+0,separate,level,0.0004037328435648927,none
+0,separate,center,-0.003210660358099765,none
+0,separate,A2s,-0.0003303654337607328,none
+0,separate,A1s,-0.0020664595208955538,none
+0,separate,B2s,-0.0008079432362067166,none
+1,offset,level,0.0009561693983632325,none
+1,offset,center,-0.0010327385274246455,none
+1,offset,A2s,-0.002532343877602997,none
+1,offset,A1s,-0.0017630410751311798,none
+1,offset,B2s,0.001195348708575193,none
+1,separate,level,0.0009969844555937901,none
+1,separate,center,-0.0013242024462619547,none
+1,separate,A2s,-0.002529632533771763,none
+1,separate,A1s,-0.0017717190529591817,none
+1,separate,B2s,0.0012027559707001368,none
+2,offset,level,-0.0007352039550188557,none
+2,offset,center,0.002982361775382432,none
+2,offset,A2s,-0.001301365597070823,none
+2,offset,A1s,-0.0003598125375597676,none
+2,offset,B2s,-0.0007017981739070856,none
+2,separate,level,-0.0007107188561819649,none
+2,separate,center,0.002861157572750683,none
+2,separate,A2s,-0.0012981464759284755,none
+2,separate,A1s,-0.00034654634475626936,none
+2,separate,B2s,-0.000694808055242878,none
+3,offset,level,0.00233675753228727,none
+3,offset,center,0.0006707556175740327,none
+3,offset,A2s,-0.0006771828016340011,none
+3,offset,A1s,0.0005443742148830758,none
+3,offset,B2s,0.00022355407831808086,none
+3,separate,level,0.0022905009405306785,none
+3,separate,center,0.0010321822612554578,none
+3,separate,A2s,-0.000667091049532273,none
+3,separate,A1s,0.0005332893792765663,none
+3,separate,B2s,0.00021571313868308677,none
+4,offset,level,-0.00027311905707957224,none
+4,offset,center,-8.773584156328507e-05,none
+4,offset,A2s,-0.0007061696465931307,none
+4,offset,A1s,0.001802423934983867,none
+4,offset,B2s,0.00026422001913659,none
+4,separate,level,-0.00031120594064599594,none
+4,separate,center,0.00018531626606554534,none
+4,separate,A2s,-0.0007036822885717618,none
+4,separate,A1s,0.0018013452906809405,none
+4,separate,B2s,0.00027270896830165395,none
+5,offset,level,0.0016585484613925892,none
+5,offset,center,0.003034694205140391,none
+5,offset,A2s,-0.001198674600756906,none
+5,offset,A1s,0.001320361490550864,none
+5,offset,B2s,0.0009445360043932177,none
+5,separate,level,0.0017365792673907524,none
+5,separate,center,0.0025168977557520848,none
+5,separate,A2s,-0.0012008794095901838,none
+5,separate,A1s,0.0013218968506823342,none
+5,separate,B2s,0.0009428906965398166,none
+6,offset,level,-2.7699438816500884e-05,none
+6,offset,center,0.0003995620895872337,none
+6,offset,A2s,-0.0004620431501514593,none
+6,offset,A1s,0.0006481763880388626,none
+6,offset,B2s,0.0008670240704398334,none
+6,separate,level,-1.7024118434976197e-06,none
+6,separate,center,0.00021357311182156562,none
+6,separate,A2s,-0.0004472962454939602,none
+6,separate,A1s,0.0006507751425444941,none
+6,separate,B2s,0.0008714033493027911,none
+7,offset,level,-0.0002487858028933303,none
+7,offset,center,0.0035852379782516956,none
+7,offset,A2s,-0.0017342063582126207,none
+7,offset,A1s,-0.00039116051107998843,none
+7,offset,B2s,-0.00036469647919062725,none
+7,separate,level,-0.0002865897289061193,none
+7,separate,center,0.0038548529912030404,none
+7,separate,A2s,-0.0017336422870973087,none
+7,separate,A1s,-0.0003896061937243643,none
+7,separate,B2s,-0.0003694086796570894,none
+8,offset,level,-0.0006899402747184023,none
+8,offset,center,0.0018467875190272987,none
+8,offset,A2s,0.0018698222952946886,none
+8,offset,A1s,-0.0009732008927993479,none
+8,offset,B2s,-0.0005110470760656166,none
+8,separate,level,-0.0007352830036964642,none
+8,separate,center,0.002169953556483484,none
+8,separate,A2s,0.0018705524255872657,none
+8,separate,A1s,-0.0009869924657469663,none
+8,separate,B2s,-0.0005078216259702673,none
+9,offset,level,-0.00030847882012352286,none
+9,offset,center,-0.0006973185408406539,none
+9,offset,A2s,-0.000847698054304257,none
+9,offset,A1s,-0.0005743400337238064,none
+9,offset,B2s,-7.752572422487305e-05,none
+9,separate,level,-0.0003303593285527588,none
+9,separate,center,-0.0006130881395598436,none
+9,separate,A2s,-0.0008523196804063572,none
+9,separate,A1s,-0.0005777938248591654,none
+9,separate,B2s,-7.751796173418494e-05,none
+10,offset,level,0.00018217384897495955,none
+10,offset,center,-0.00011898251212022785,none
+10,offset,A2s,0.0006729123673606766,none
+10,offset,A1s,-0.0008853799065689322,none
+10,offset,B2s,0.0013171836236840536,none
+10,separate,level,0.00012812105314794118,none
+10,separate,center,0.00024513252073648384,none
+10,separate,A2s,0.0006707885617835144,none
+10,separate,A1s,-0.0008841344757383363,none
+10,separate,B2s,0.0013204682683476657,none
+11,offset,level,0.0007869103022010601,none
+11,offset,center,-0.0005375109185523382,none
+11,offset,A2s,0.0007020554450419664,none
+11,offset,A1s,0.0010637696218038367,none
+11,offset,B2s,-0.0006211066122078971,none
+11,separate,level,0.0008558667238803402,none
+11,separate,center,-0.0009099909437722441,none
+11,separate,A2s,0.0007019015816960806,none
+11,separate,A1s,0.001046982413831671,none
+11,separate,B2s,-0.0006099970102523768,none
+0,offset,level,0.002507714310856786,level +
+0,offset,center,-0.0017429751416181642,level +
+0,offset,A2s,0.0006743786754356567,level +
+0,offset,A1s,-0.0003630595482401486,level +
+0,offset,B2s,-0.0002760516758569059,level +
+0,separate,level,0.002570611332902829,level +
+0,separate,center,-0.0021229959999424265,level +
+0,separate,A2s,0.0006665393791187638,level +
+0,separate,A1s,-0.00036769187505905003,level +
+0,separate,B2s,-0.0002841413955192188,level +
+1,offset,level,0.003598851818934321,level +
+1,offset,center,-0.0009185778215289333,level +
+1,offset,A2s,-0.0005904654910825385,level +
+1,offset,A1s,7.066547439365102e-05,level +
+1,offset,B2s,0.0021853482774284137,level +
+1,separate,level,0.0036120904588559004,level +
+1,separate,center,-0.0010490327870974951,level +
+1,separate,A2s,-0.0005863925549091733,level +
+1,separate,A1s,7.591728214286197e-05,level +
+1,separate,B2s,0.0021914971460815836,level +
+2,offset,level,0.005043211301696285,level +
+2,offset,center,0.00033399961019772836,level +
+2,offset,A2s,3.855009701012914e-05,level +
+2,offset,A1s,2.1489991536990775e-05,level +
+2,offset,B2s,0.0010197714722014121,level +
+2,separate,level,0.005111440728159328,level +
+2,separate,center,-9.929015868662206e-05,level +
+2,separate,A2s,2.5915167846342617e-05,level +
+2,separate,A1s,4.5718552012346517e-05,level +
+2,separate,B2s,0.0010229113733446927,level +
+3,offset,level,0.004563648357268085,level +
+3,offset,center,0.0011327572682994051,level +
+3,offset,A2s,0.0009099369857495754,level +
+3,offset,A1s,0.0012718764413328207,level +
+3,offset,B2s,0.0008169730741981209,level +
+3,separate,level,0.004558054859439956,level +
+3,separate,center,0.00120987449479032,level +
+3,separate,A2s,0.0009059300269231131,level +
+3,separate,A1s,0.0012555111476900659,level +
+3,separate,B2s,0.0008139107591672073,level +
+4,offset,level,0.004904718566919209,level +
+4,offset,center,-0.0010192472435928772,level +
+4,offset,A2s,0.0010615731171174279,level +
+4,offset,A1s,0.0002925573808167383,level +
+4,offset,B2s,0.0005840217536055333,level +
+4,separate,level,0.004854024192800378,level +
+4,separate,center,-0.0006994076290426253,level +
+4,separate,A2s,0.0010511849860203723,level +
+4,separate,A1s,0.00029011822352055993,level +
+4,separate,B2s,0.0005933201562591153,level +
+5,offset,level,0.0029048001393951143,level +
+5,offset,center,0.0009796601092261447,level +
+5,offset,A2s,0.0021478544510805725,level +
+5,offset,A1s,-0.0015863900098563983,level +
+5,offset,B2s,0.00044099677926583863,level +
+5,separate,level,0.00282391649242388,level +
+5,separate,center,0.0014865593097236251,level +
+5,separate,A2s,0.0021544156459154373,level +
+5,separate,A1s,-0.0015846012167904805,level +
+5,separate,B2s,0.00043745731189966336,level +
+6,offset,level,0.004136755994153114,level +
+6,offset,center,0.0011683012285926284,level +
+6,offset,A2s,-0.0013543457422141398,level +
+6,offset,A1s,0.0003650939079777192,level +
+6,offset,B2s,0.00016072060686144938,level +
+6,separate,level,0.004023972487634821,level +
+6,separate,center,0.0019033403494963007,level +
+6,separate,A2s,-0.001356718696654604,level +
+6,separate,A1s,0.00035340041926696075,level +
+6,separate,B2s,0.0001561699128007022,level +
+7,offset,level,0.004586000290151186,level +
+7,offset,center,-0.003147404309628979,level +
+7,offset,A2s,0.001019265350686648,level +
+7,offset,A1s,-0.0005561239758779639,level +
+7,offset,B2s,-0.0011641919040672392,level +
+7,separate,level,0.004524676979900346,level +
+7,separate,center,-0.002683852490138611,level +
+7,separate,A2s,0.0010026355790588488,level +
+7,separate,A1s,-0.0005631279323182409,level +
+7,separate,B2s,-0.0011630024733656277,level +
+8,offset,level,0.0038213086054281844,level +
+8,offset,center,-0.005402096358633101,level +
+8,offset,A2s,0.00015152255736363307,level +
+8,offset,A1s,0.0005186927000525527,level +
+8,offset,B2s,-0.0008792125892373413,level +
+8,separate,level,0.003739432623890297,level +
+8,separate,center,-0.004816906925376695,level +
+8,separate,A2s,0.00016418990570538642,level +
+8,separate,A1s,0.0005031888476665137,level +
+8,separate,B2s,-0.0008793687224108576,level +
+9,offset,level,0.003830453736596641,level +
+9,offset,center,8.369797275359836e-05,level +
+9,offset,A2s,-0.0005739072370132652,level +
+9,offset,A1s,0.0001599506941908854,level +
+9,offset,B2s,0.00036502720709943415,level +
+9,separate,level,0.003805676312397048,level +
+9,separate,center,0.0002009559628156787,level +
+9,separate,A2s,-0.0005658891665204749,level +
+9,separate,A1s,0.00015177305557156746,level +
+9,separate,B2s,0.0003694810347889862,level +
+10,offset,level,0.005077522597919656,level +
+10,offset,center,-0.002921915322966725,level +
+10,offset,A2s,0.0011727651292227693,level +
+10,offset,A1s,-0.0018410273545718457,level +
+10,offset,B2s,0.0008297214072731578,level +
+10,separate,level,0.005136149725881733,level +
+10,separate,center,-0.003301022484862589,level +
+10,separate,A2s,0.001172714858849397,level +
+10,separate,A1s,-0.0018166232431206899,level +
+10,separate,B2s,0.0008415544613694601,level +
+11,offset,level,0.0025025953646114775,level +
+11,offset,center,-0.00267894944326622,level +
+11,offset,A2s,-0.0008232863705407531,level +
+11,offset,A1s,0.00021823190278852064,level +
+11,offset,B2s,-0.0007411264810611806,level +
+11,separate,level,0.002504502283149289,level +
+11,separate,center,-0.0027146501876004377,level +
+11,separate,A2s,-0.0008321713942525211,level +
+11,separate,A1s,0.00022378984187893918,level +
+11,separate,B2s,-0.0007486340987103079,level +
+0,offset,level,-0.0010820478072414972,center +
+0,offset,center,0.005030852331155741,center +
+0,offset,A2s,0.00016484247325034896,center +
+0,offset,A1s,0.0012825255013530436,center +
+0,offset,B2s,-0.00023940924595258436,center +
+0,separate,level,-0.001100110771771236,center +
+0,separate,center,0.0051883915549176055,center +
+0,separate,A2s,0.00016382778187475327,center +
+0,separate,A1s,0.0012839077783823368,center +
+0,separate,B2s,-0.00023315098861931033,center +
+1,offset,level,-0.0010911230401590302,center +
+1,offset,center,0.002975245455248719,center +
+1,offset,A2s,0.00014742024364409074,center +
+1,offset,A1s,0.0002225601399392934,center +
+1,offset,B2s,-0.00025802605480863437,center +
+1,separate,level,-0.0011137097365656933,center +
+1,separate,center,0.0031583316612780045,center +
+1,separate,A2s,0.00014304680506978576,center +
+1,separate,A1s,0.00022361191611069433,center +
+1,separate,B2s,-0.0002569863592448715,center +
+2,offset,level,0.0017756820465698884,center +
+2,offset,center,0.00524910466934053,center +
+2,offset,A2s,0.0002689346685370214,center +
+2,offset,A1s,-0.00040806470953312656,center +
+2,offset,B2s,-0.0008421577796869292,center +
+2,separate,level,0.0017955193453497986,center +
+2,separate,center,0.00513312941473274,center +
+2,separate,A2s,0.000267816680582672,center +
+2,separate,A1s,-0.0004013942749352609,center +
+2,separate,B2s,-0.0008387440316328475,center +
+3,offset,level,-3.241662679295365e-05,center +
+3,offset,center,0.0025446796497720975,center +
+3,offset,A2s,0.00037079458411445215,center +
+3,offset,A1s,-0.0007612759010197835,center +
+3,offset,B2s,0.0005749229505420676,center +
+3,separate,level,7.687738489642704e-05,center +
+3,separate,center,0.0017735067932144054,center +
+3,separate,A2s,0.0003757620179231786,center +
+3,separate,A1s,-0.000757157785240778,center +
+3,separate,B2s,0.0005597131944890957,center +
+4,offset,level,0.0006038462961256461,center +
+4,offset,center,0.00355244542190942,center +
+4,offset,A2s,-0.0006493649518470579,center +
+4,offset,A1s,-0.0003523970995423985,center +
+4,offset,B2s,0.00011994717417707177,center +
+4,separate,level,0.0006102104210611694,center +
+4,separate,center,0.0036006124246645557,center +
+4,separate,A2s,-0.0006442629560739914,center +
+4,separate,A1s,-0.00035145028874486906,center +
+4,separate,B2s,0.00012390722250703586,center +
+5,offset,level,0.0005817828677348478,center +
+5,offset,center,0.005011549384183756,center +
+5,offset,A2s,0.0017038785869617555,center +
+5,offset,A1s,-7.131695763687397e-05,center +
+5,offset,B2s,0.0016596219255930245,center +
+5,separate,level,0.0006503651186020469,center +
+5,separate,center,0.004614012424278364,center +
+5,separate,A2s,0.001696397424729738,center +
+5,separate,A1s,-6.67238509089868e-05,center +
+5,separate,B2s,0.0016572055347832011,center +
+6,offset,level,5.5064572797520095e-05,center +
+6,offset,center,0.0008239733095010196,center +
+6,offset,A2s,-0.00011340101792901001,center +
+6,offset,A1s,-0.000742416220091552,center +
+6,offset,B2s,0.00015186914883245792,center +
+6,separate,level,6.548256038760615e-05,center +
+6,separate,center,0.0006997986175228411,center +
+6,separate,A2s,-0.00011523309198560038,center +
+6,separate,A1s,-0.0007411449210912356,center +
+6,separate,B2s,0.00015473954701642528,center +
+7,offset,level,-0.0001532936401753113,center +
+7,offset,center,0.0021393921592650685,center +
+7,offset,A2s,-0.0007782402147418953,center +
+7,offset,A1s,0.0002820463895939423,center +
+7,offset,B2s,0.0007703100003618684,center +
+7,separate,level,-0.00012509642822033768,center +
+7,separate,center,0.001870754460143986,center +
+7,separate,A2s,-0.0007599065596720775,center +
+7,separate,A1s,0.0002907221545964646,center +
+7,separate,B2s,0.0007750213400122248,center +
+8,offset,level,-0.0013826267943679526,center +
+8,offset,center,0.005287032874215922,center +
+8,offset,A2s,-0.0007281422039140915,center +
+8,offset,A1s,-0.0012106758153069427,center +
+8,offset,B2s,-0.0006748011702365057,center +
+8,separate,level,-0.0013483911636005125,center +
+8,separate,center,0.005063985045872249,center +
+8,separate,A2s,-0.0007252703269659871,center +
+8,separate,A1s,-0.0012142006927409262,center +
+8,separate,B2s,-0.0006818270576668742,center +
+9,offset,level,-0.0009460196657789037,center +
+9,offset,center,0.004008225229950628,center +
+9,offset,A2s,3.175503247590029e-05,center +
+9,offset,A1s,0.000534094474867618,center +
+9,offset,B2s,-9.505539462198605e-05,center +
+9,separate,level,-0.0009386835937849826,center +
+9,separate,center,0.003914034846732622,center +
+9,separate,A2s,4.434544549085503e-05,center +
+9,separate,A1s,0.0005278869140253968,center +
+9,separate,B2s,-8.389465998504778e-05,center +
+10,offset,level,0.0003829796952151352,center +
+10,offset,center,0.0050564311545004065,center +
+10,offset,A2s,0.0003103466823650416,center +
+10,offset,A1s,-0.0013501219444487138,center +
+10,offset,B2s,0.0017907240721007141,center +
+10,separate,level,0.0004276350174652226,center +
+10,separate,center,0.004746282564065841,center +
+10,separate,A2s,0.00030956004223582786,center +
+10,separate,A1s,-0.0013531136952806173,center +
+10,separate,B2s,0.00178029305311702,center +
+11,offset,level,-0.000941542082475132,center +
+11,offset,center,0.002975204969076643,center +
+11,offset,A2s,-2.124047117165026e-05,center +
+11,offset,A1s,0.0010814251110568553,center +
+11,offset,B2s,0.0005307735012551045,center +
+11,separate,level,-0.0008861410144630472,center +
+11,separate,center,0.0025418335237407563,center +
+11,separate,A2s,-1.641020374730228e-05,center +
+11,separate,A1s,0.0011126721829241768,center +
+11,separate,B2s,0.0005401888643170804,center +
+0,offset,level,-0.00023408870096910126,center -
+0,offset,center,-0.005590238084559678,center -
+0,offset,A2s,0.0010536556338184098,center -
+0,offset,A1s,-0.0015542582856038674,center -
+0,offset,B2s,-0.0010980640456922162,center -
+0,separate,level,-0.00021581832765636344,center -
+0,separate,center,-0.005715480853419857,center -
+0,separate,A2s,0.0010439250205528485,center -
+0,separate,A1s,-0.0015504640430297465,center -
+0,separate,B2s,-0.001095596688380641,center -
+1,offset,level,-0.0013798939322920932,center -
+1,offset,center,-0.0049606676000556685,center -
+1,offset,A2s,-0.0008662694835916004,center -
+1,offset,A1s,-0.0005071678172001726,center -
+1,offset,B2s,0.000974496229494666,center -
+1,separate,level,-0.0013766933536335747,center -
+1,separate,center,-0.004957506147531024,center -
+1,separate,A2s,-0.0008610648255988301,center -
+1,separate,A1s,-0.0005045497706985379,center -
+1,separate,B2s,0.0009759089577616415,center -
+2,offset,level,-0.001720499148547011,center -
+2,offset,center,-0.001431636177531048,center -
+2,offset,A2s,0.0006192555076077567,center -
+2,offset,A1s,0.0013131176488234762,center -
+2,offset,B2s,0.00013799402006585483,center -
+2,separate,level,-0.0017411973555944503,center -
+2,separate,center,-0.0013063265879570648,center -
+2,separate,A2s,0.0006116894575300975,center -
+2,separate,A1s,0.0013030570879665488,center -
+2,separate,B2s,0.00013652870530184527,center -
+3,offset,level,-0.001440888204918406,center -
+3,offset,center,-0.001033506157927249,center -
+3,offset,A2s,0.0014048073173542166,center -
+3,offset,A1s,-0.0003988702117949732,center -
+3,offset,B2s,7.394491355816973e-05,center -
+3,separate,level,-0.0014006921746314235,center -
+3,separate,center,-0.0013711728329446912,center -
+3,separate,A2s,0.0014209332367003634,center -
+3,separate,A1s,-0.0004024966913554241,center -
+3,separate,B2s,7.932227352594278e-05,center -
+4,offset,level,-0.0004178450494261626,center -
+4,offset,center,-0.004734914659599269,center -
+4,offset,A2s,-0.0016829397702855767,center -
+4,offset,A1s,0.00011890039051769621,center -
+4,offset,B2s,0.0013178088074299842,center -
+4,separate,level,-0.0005328020045383423,center -
+4,separate,center,-0.0038794768976295312,center -
+4,separate,A2s,-0.0016820361138148805,center -
+4,separate,A1s,0.00012624180361101126,center -
+4,separate,B2s,0.0013270043207045932,center -
+5,offset,level,-0.001740857687166922,center -
+5,offset,center,-0.0032536217263395514,center -
+5,offset,A2s,0.00012842887527979036,center -
+5,offset,A1s,0.0020655293604485768,center -
+5,offset,B2s,-0.0003172591451995261,center -
+5,separate,level,-0.0017888720864883436,center -
+5,separate,center,-0.0030596846804721604,center -
+5,separate,A2s,0.00012772536094342356,center -
+5,separate,A1s,0.002079941438066875,center -
+5,separate,B2s,-0.00031672795446606515,center -
+6,offset,level,-0.002010541510811802,center -
+6,offset,center,-0.0013575778493869015,center -
+6,offset,A2s,0.001372123823059776,center -
+6,offset,A1s,-0.001574009088062321,center -
+6,offset,B2s,-0.0006093766236826789,center -
+6,separate,level,-0.0020596058000905094,center -
+6,separate,center,-0.0010081072817665034,center -
+6,separate,A2s,0.0013573031029799102,center -
+6,separate,A1s,-0.0015690148459513232,center -
+6,separate,B2s,-0.0006198768490255498,center -
+7,offset,level,0.0016356941495847548,center -
+7,offset,center,-0.004828759279665307,center -
+7,offset,A2s,0.00118832373855374,center -
+7,offset,A1s,-0.0008223141435949616,center -
+7,offset,B2s,-0.0018439879572845733,center -
+7,separate,level,0.0015992856953937794,center -
+7,separate,center,-0.0045234655408647115,center -
+7,separate,A2s,0.00118460959160051,center -
+7,separate,A1s,-0.0008232525408747969,center -
+7,separate,B2s,-0.0018396614778579668,center -
+8,offset,level,0.0010204576541532834,center -
+8,offset,center,-0.0029413532314018793,center -
+8,offset,A2s,-0.0005523354187338672,center -
+8,offset,A1s,-4.400576715262773e-05,center -
+8,offset,B2s,-0.0002703230967130017,center -
+8,separate,level,0.0009630661974178279,center -
+8,separate,center,-0.002583125056389267,center -
+8,separate,A2s,-0.0005635929843308795,center -
+8,separate,A1s,-4.4573371311448936e-05,center -
+8,separate,B2s,-0.00026712653246577386,center -
+9,offset,level,-0.0005789088569502777,center -
+9,offset,center,-0.006658593810092487,center -
+9,offset,A2s,0.0003381346062920343,center -
+9,offset,A1s,-0.0013951591699985985,center -
+9,offset,B2s,0.0005252040506877382,center -
+9,separate,level,-0.0006095733216651934,center -
+9,separate,center,-0.006494403370427689,center -
+9,separate,A2s,0.00034854890852314025,center -
+9,separate,A1s,-0.0013894364401504243,center -
+9,separate,B2s,0.0005239533848517132,center -
+10,offset,level,0.0014748535969825415,center -
+10,offset,center,-0.00485814467058955,center -
+10,offset,A2s,0.0015780281087765871,center -
+10,offset,A1s,0.0022529022241812675,center -
+10,offset,B2s,0.0003426121897096223,center -
+10,separate,level,0.0014304637406743184,center -
+10,separate,center,-0.00450420088382908,center -
+10,separate,A2s,0.0015652774165532577,center -
+10,separate,A1s,0.0022444048142506484,center -
+10,separate,B2s,0.0003461603524054649,center -
+11,offset,level,0.0005453918483544554,center -
+11,offset,center,-0.0032727214269121156,center -
+11,offset,A2s,0.00012040934167628615,center -
+11,offset,A1s,-0.001544773704797798,center -
+11,offset,B2s,-0.00013348713575481587,center -
+11,separate,level,0.0005491453868058392,center -
+11,separate,center,-0.0033200463554365835,center -
+11,separate,A2s,0.00011395617227382635,center -
+11,separate,A1s,-0.0015497278831381317,center -
+11,separate,B2s,-0.000127405331735959,center -
+0,offset,level,0.0005430918773001931,collinear +
+0,offset,center,-0.0006333528573555996,collinear +
+0,offset,A2s,0.0049502003634186685,collinear +
+0,offset,A1s,-0.0008018836508882148,collinear +
+0,offset,B2s,-0.0005031061110419531,collinear +
+0,separate,level,0.0004490571389754212,collinear +
+0,separate,center,-3.149214063500904e-05,collinear +
+0,separate,A2s,0.004950703532744588,collinear +
+0,separate,A1s,-0.0007910211470496452,collinear +
+0,separate,B2s,-0.00048630136706148393,collinear +
+1,offset,level,0.0006612814422653558,collinear +
+1,offset,center,-0.0010508224948543453,collinear +
+1,offset,A2s,0.0031487089741747097,collinear +
+1,offset,A1s,-0.00035245627776565543,collinear +
+1,offset,B2s,0.0011451505333100475,collinear +
+1,separate,level,0.0006213856320367092,collinear +
+1,separate,center,-0.0008013649063566284,collinear +
+1,separate,A2s,0.0031454984884565704,collinear +
+1,separate,A1s,-0.00035344299469649844,collinear +
+1,separate,B2s,0.0011566520314609536,collinear +
+2,offset,level,-0.000830495829634651,collinear +
+2,offset,center,0.0028027567703857456,collinear +
+2,offset,A2s,0.004109281145335446,collinear +
+2,offset,A1s,-0.0021847462377902727,collinear +
+2,offset,B2s,-0.0017111734203766357,collinear +
+2,separate,level,-0.0007847852483837533,collinear +
+2,separate,center,0.002536447770622761,collinear +
+2,separate,A2s,0.00411453583979059,collinear +
+2,separate,A1s,-0.0021864392830495414,collinear +
+2,separate,B2s,-0.001714673867317086,collinear +
+3,offset,level,0.0006932375674689985,collinear +
+3,offset,center,0.00139260498414259,collinear +
+3,offset,A2s,0.003064131048292726,collinear +
+3,offset,A1s,0.001544105713754614,collinear +
+3,offset,B2s,0.0007150332564068425,collinear +
+3,separate,level,0.0006905834004085875,collinear +
+3,separate,center,0.0014092606578408125,collinear +
+3,separate,A2s,0.0030590484741428252,collinear +
+3,separate,A1s,0.0015372631093137927,collinear +
+3,separate,B2s,0.0007266055561216149,collinear +
+4,offset,level,0.00023801702099933778,collinear +
+4,offset,center,-0.0028435556549151644,collinear +
+4,offset,A2s,0.004727356883751416,collinear +
+4,offset,A1s,-0.001285013810798921,collinear +
+4,offset,B2s,-0.0005113462774065943,collinear +
+4,separate,level,0.000198839790472727,collinear +
+4,separate,center,-0.0025972902988810804,collinear +
+4,separate,A2s,0.004722710245891872,collinear +
+4,separate,A1s,-0.0012735895382900294,collinear +
+4,separate,B2s,-0.0005178407498689155,collinear +
+5,offset,level,0.0015916573431742874,collinear +
+5,offset,center,-0.001286725136320531,collinear +
+5,offset,A2s,0.001860039754340516,collinear +
+5,offset,A1s,-0.00018822734906872609,collinear +
+5,offset,B2s,0.0003579277739809751,collinear +
+5,separate,level,0.0015287550509272623,collinear +
+5,separate,center,-0.0007911958302748432,collinear +
+5,separate,A2s,0.0018591760190639663,collinear +
+5,separate,A1s,-0.00017986551835263927,collinear +
+5,separate,B2s,0.0003588782319627933,collinear +
+6,offset,level,-0.0008170172212132963,collinear +
+6,offset,center,-8.877324101218422e-05,collinear +
+6,offset,A2s,0.0032268336380989844,collinear +
+6,offset,A1s,0.0016916758457518582,collinear +
+6,offset,B2s,-0.0016126011688319096,collinear +
+6,separate,level,-0.0008343999645474264,collinear +
+6,separate,center,4.5871310060501425e-05,collinear +
+6,separate,A2s,0.003223884825819208,collinear +
+6,separate,A1s,0.0016917512269918394,collinear +
+6,separate,B2s,-0.0016082946341427623,collinear +
+7,offset,level,0.0006495626055617971,collinear +
+7,offset,center,0.0006874629136365074,collinear +
+7,offset,A2s,0.003808457896197945,collinear +
+7,offset,A1s,-0.0027316704744300303,collinear +
+7,offset,B2s,0.00043270150756183774,collinear +
+7,separate,level,0.0006647316124058524,collinear +
+7,separate,center,0.0006123210452380968,collinear +
+7,separate,A2s,0.0038191295978870004,collinear +
+7,separate,A1s,-0.0027245553505113765,collinear +
+7,separate,B2s,0.00042772185878865184,collinear +
+8,offset,level,-0.0006402000515773637,collinear +
+8,offset,center,-0.001793736167551625,collinear +
+8,offset,A2s,0.0031744023224033126,collinear +
+8,offset,A1s,0.0002513894706783169,collinear +
+8,offset,B2s,0.0018000652100652152,collinear +
+8,separate,level,-0.0005840838676462082,collinear +
+8,separate,center,-0.0020392494021727547,collinear +
+8,separate,A2s,0.003190969136383317,collinear +
+8,separate,A1s,0.00024977476558328093,collinear +
+8,separate,B2s,0.0018112936626856846,collinear +
+9,offset,level,0.0014204945698590848,collinear +
+9,offset,center,-0.0018665399941363433,collinear +
+9,offset,A2s,0.002411626370070389,collinear +
+9,offset,A1s,-0.0006982059098431207,collinear +
+9,offset,B2s,0.0008906421504148046,collinear +
+9,separate,level,0.0013487427234319532,collinear +
+9,separate,center,-0.0013753779652170904,collinear +
+9,separate,A2s,0.0024119389235437915,collinear +
+9,separate,A1s,-0.0006718602038521097,collinear +
+9,separate,B2s,0.0008934078063916196,collinear +
+10,offset,level,0.0008415517496645456,collinear +
+10,offset,center,-0.002160078518844527,collinear +
+10,offset,A2s,0.006068077102240671,collinear +
+10,offset,A1s,0.00022178350211959317,collinear +
+10,offset,B2s,-0.000744338249820068,collinear +
+10,separate,level,0.0008592910067408827,collinear +
+10,separate,center,-0.002274700561280464,collinear +
+10,separate,A2s,0.006076115085697115,collinear +
+10,separate,A1s,0.00022985256086602724,collinear +
+10,separate,B2s,-0.000737217071351886,collinear +
+11,offset,level,-0.0012784388701441202,collinear +
+11,offset,center,0.001085828324693265,collinear +
+11,offset,A2s,0.004290197383189461,collinear +
+11,offset,A1s,1.5973417921894212e-05,collinear +
+11,offset,B2s,-0.0006337000275388862,collinear +
+11,separate,level,-0.0013398350638831246,collinear +
+11,separate,center,0.0014494724367867884,collinear +
+11,separate,A2s,0.004287557095091266,collinear +
+11,separate,A1s,2.638995155098206e-05,collinear +
+11,separate,B2s,-0.0006384823730934708,collinear +
+0,offset,level,-0.000514202573852329,perpendicular +
+0,offset,center,-0.002362549591020127,perpendicular +
+0,offset,A2s,-0.0026343000972593364,perpendicular +
+0,offset,A1s,-0.0002921615679158866,perpendicular +
+0,offset,B2s,-5.910169341415681e-05,perpendicular +
+0,separate,level,-0.0005338615844798039,perpendicular +
+0,separate,center,-0.002259381461919238,perpendicular +
+0,separate,A2s,-0.0026371173734187547,perpendicular +
+0,separate,A1s,-0.00028592492911009014,perpendicular +
+0,separate,B2s,-6.184187185246225e-05,perpendicular +
+1,offset,level,0.0007036149835532033,perpendicular +
+1,offset,center,-0.00452792859486021,perpendicular +
+1,offset,A2s,-0.0032427923289176184,perpendicular +
+1,offset,A1s,0.00036142065822049796,perpendicular +
+1,offset,B2s,-0.0008290605872554437,perpendicular +
+1,separate,level,0.0006445573365121166,perpendicular +
+1,separate,center,-0.004115497832857642,perpendicular +
+1,separate,A2s,-0.003243411072736871,perpendicular +
+1,separate,A1s,0.00037247221352366576,perpendicular +
+1,separate,B2s,-0.0008212731226439912,perpendicular +
+2,offset,level,-0.0006034210289943655,perpendicular +
+2,offset,center,0.00038312251740872704,perpendicular +
+2,offset,A2s,-0.0031948242486643853,perpendicular +
+2,offset,A1s,-0.003057531130328529,perpendicular +
+2,offset,B2s,0.0006974667711243192,perpendicular +
+2,separate,level,-0.00048451420436424896,perpendicular +
+2,separate,center,-0.0004323998621588638,perpendicular +
+2,separate,A2s,-0.0031897118231158025,perpendicular +
+2,separate,A1s,-0.003058052291230671,perpendicular +
+2,separate,B2s,0.0006941786516349508,perpendicular +
+3,offset,level,-0.001449100866548177,perpendicular +
+3,offset,center,0.0010434118078267948,perpendicular +
+3,offset,A2s,-0.003215459357120767,perpendicular +
+3,offset,A1s,0.0005875326362673481,perpendicular +
+3,offset,B2s,0.00017550155032477186,perpendicular +
+3,separate,level,-0.0014774944550880215,perpendicular +
+3,separate,center,0.0012265682178367397,perpendicular +
+3,separate,A2s,-0.0032119268110671418,perpendicular +
+3,separate,A1s,0.0006007355339230486,perpendicular +
+3,separate,B2s,0.0001804633857057047,perpendicular +
+4,offset,level,-0.0007285119721145421,perpendicular +
+4,offset,center,0.0015192851883030736,perpendicular +
+4,offset,A2s,-0.0019933212031380916,perpendicular +
+4,offset,A1s,0.0016026348554218012,perpendicular +
+4,offset,B2s,-0.00047201887802313656,perpendicular +
+4,separate,level,-0.000673717757329653,perpendicular +
+4,separate,center,0.0011979476788823728,perpendicular +
+4,separate,A2s,-0.001992829305254223,perpendicular +
+4,separate,A1s,0.001583581003819702,perpendicular +
+4,separate,B2s,-0.00045078311501827107,perpendicular +
+5,offset,level,0.00047657535450103716,perpendicular +
+5,offset,center,-0.0027806734427105084,perpendicular +
+5,offset,A2s,-0.0032237815006301773,perpendicular +
+5,offset,A1s,-0.0005891237934648665,perpendicular +
+5,offset,B2s,-0.0011896031889301695,perpendicular +
+5,separate,level,0.0004275408015227159,perpendicular +
+5,separate,center,-0.0024736911507654467,perpendicular +
+5,separate,A2s,-0.003233441801955768,perpendicular +
+5,separate,A1s,-0.0005932474689944294,perpendicular +
+5,separate,B2s,-0.0011962107280444193,perpendicular +
+6,offset,level,-1.5746136991063534e-06,perpendicular +
+6,offset,center,-0.0021111191519257366,perpendicular +
+6,offset,A2s,-0.002851180751457806,perpendicular +
+6,offset,A1s,-0.00021725871418649896,perpendicular +
+6,offset,B2s,0.0003006169376143158,perpendicular +
+6,separate,level,1.199826585041691e-05,perpendicular +
+6,separate,center,-0.0022660652141629177,perpendicular +
+6,separate,A2s,-0.002842426580704734,perpendicular +
+6,separate,A1s,-0.00020125337467896112,perpendicular +
+6,separate,B2s,0.0002807129396355835,perpendicular +
+7,offset,level,-0.0002916813729509384,perpendicular +
+7,offset,center,0.0008829803291828791,perpendicular +
+7,offset,A2s,-0.004780201886809198,perpendicular +
+7,offset,A1s,0.002191915713250435,perpendicular +
+7,offset,B2s,-7.40436728295026e-05,perpendicular +
+7,separate,level,-0.00021488585020813038,perpendicular +
+7,separate,center,0.0003764754848662762,perpendicular +
+7,separate,A2s,-0.004780476918389406,perpendicular +
+7,separate,A1s,0.0021954567462927534,perpendicular +
+7,separate,B2s,-7.20901562090731e-05,perpendicular +
+8,offset,level,9.054828663750933e-05,perpendicular +
+8,offset,center,-0.0009500526419056457,perpendicular +
+8,offset,A2s,-0.0021532203474756897,perpendicular +
+8,offset,A1s,0.0013173959780249686,perpendicular +
+8,offset,B2s,-0.0008568420286379499,perpendicular +
+8,separate,level,6.738249552614658e-05,perpendicular +
+8,separate,center,-0.0008320106283490638,perpendicular +
+8,separate,A2s,-0.0021436166205772342,perpendicular +
+8,separate,A1s,0.0013234114164744435,perpendicular +
+8,separate,B2s,-0.000866705366807057,perpendicular +
+9,offset,level,-0.0025783907355139595,perpendicular +
+9,offset,center,-0.0018269007396430185,perpendicular +
+9,offset,A2s,-0.005415438116846941,perpendicular +
+9,offset,A1s,8.551097269206276e-05,perpendicular +
+9,offset,B2s,-0.0007285192126100526,perpendicular +
+9,separate,level,-0.0025730386837794737,perpendicular +
+9,separate,center,-0.0018118878490726133,perpendicular +
+9,separate,A2s,-0.00541339649834237,perpendicular +
+9,separate,A1s,7.402858437704696e-05,perpendicular +
+9,separate,B2s,-0.0007288641056742608,perpendicular +
+10,offset,level,-0.00019107924405329627,perpendicular +
+10,offset,center,0.00436068523032596,perpendicular +
+10,offset,A2s,-0.005134589202310012,perpendicular +
+10,offset,A1s,0.0018157657885458259,perpendicular +
+10,offset,B2s,-0.00015315300367295544,perpendicular +
+10,separate,level,-0.0001485608103588103,perpendicular +
+10,separate,center,0.0040863303938501756,perpendicular +
+10,separate,A2s,-0.005133790067880271,perpendicular +
+10,separate,A1s,0.0018028803103497843,perpendicular +
+10,separate,B2s,-0.00014148239905116897,perpendicular +
+11,offset,level,-0.0003818413142976857,perpendicular +
+11,offset,center,0.002759605224206889,perpendicular +
+11,offset,A2s,-0.0034702094849877164,perpendicular +
+11,offset,A1s,-0.0022025849570294935,perpendicular +
+11,offset,B2s,-0.0009106482477896311,perpendicular +
+11,separate,level,-0.00033594508083554945,perpendicular +
+11,separate,center,0.0024005807065719358,perpendicular +
+11,separate,A2s,-0.0034698590201829357,perpendicular +
+11,separate,A1s,-0.002190619009355346,perpendicular +
+11,separate,B2s,-0.0009166673500764529,perpendicular +
+0,offset,level,0.000920766741169682,ahead +
+0,offset,center,0.001655626925025537,ahead +
+0,offset,A2s,5.510029393395962e-05,ahead +
+0,offset,A1s,0.003958927645330527,ahead +
+0,offset,B2s,-0.0003583899991664189,ahead +
+0,separate,level,0.0009459067157777412,ahead +
+0,separate,center,0.0015201130338500766,ahead +
+0,separate,A2s,4.575557720631891e-05,ahead +
+0,separate,A1s,0.003957433497095609,ahead +
+0,separate,B2s,-0.00037474386674765507,ahead +
+1,offset,level,3.555725966829584e-05,ahead +
+1,offset,center,-0.0017168648899994155,ahead +
+1,offset,A2s,0.0007006115816286715,ahead +
+1,offset,A1s,0.0050102504645060195,ahead +
+1,offset,B2s,-0.0006634072190712863,ahead +
+1,separate,level,-5.624680290910217e-05,ahead +
+1,separate,center,-0.0009934304435089665,ahead +
+1,separate,A2s,0.0006943720075797634,ahead +
+1,separate,A1s,0.0049990642053954456,ahead +
+1,separate,B2s,-0.0006517157176775127,ahead +
+2,offset,level,-0.0008898625044649253,ahead +
+2,offset,center,0.002827328599129586,ahead +
+2,offset,A2s,0.0008542376428102708,ahead +
+2,offset,A1s,0.003973682876134333,ahead +
+2,offset,B2s,-0.0003146132203485014,ahead +
+2,separate,level,-0.0008855026174965766,ahead +
+2,separate,center,0.0028128841540819736,ahead +
+2,separate,A2s,0.0008429000916014335,ahead +
+2,separate,A1s,0.003965302460510689,ahead +
+2,separate,B2s,-0.0003072849115448727,ahead +
+3,offset,level,-0.00025136999777078747,ahead +
+3,offset,center,-0.0018861803558796793,ahead +
+3,offset,A2s,-0.0006985147438308553,ahead +
+3,offset,A1s,0.0038607255488941634,ahead +
+3,offset,B2s,-0.00084125919287282,ahead +
+3,separate,level,-0.00021129294471213387,ahead +
+3,separate,center,-0.002205283210615694,ahead +
+3,separate,A2s,-0.0006920050802895418,ahead +
+3,separate,A1s,0.003853520342611564,ahead +
+3,separate,B2s,-0.0008455194551393418,ahead +
+4,offset,level,-0.0008414976396351251,ahead +
+4,offset,center,0.0004608849825436473,ahead +
+4,offset,A2s,-0.0009646471153061417,ahead +
+4,offset,A1s,0.004306916202632819,ahead +
+4,offset,B2s,0.0006002839193472619,ahead +
+4,separate,level,-0.0008545232400908657,ahead +
+4,separate,center,0.0005445221127233621,ahead +
+4,separate,A2s,-0.0009592494781777509,ahead +
+4,separate,A1s,0.004297669863935077,ahead +
+4,separate,B2s,0.0005899504960848178,ahead +
+5,offset,level,-0.0005731278263631484,ahead +
+5,offset,center,0.00027254559211614085,ahead +
+5,offset,A2s,0.0002617573140572029,ahead +
+5,offset,A1s,0.00466486939374339,ahead +
+5,offset,B2s,-0.00109795905316616,ahead +
+5,separate,level,-0.0005921885198085749,ahead +
+5,separate,center,0.0004495303933641486,ahead +
+5,separate,A2s,0.00026950764727098187,ahead +
+5,separate,A1s,0.0046651508189441224,ahead +
+5,separate,B2s,-0.001102414766695575,ahead +
+6,offset,level,0.0014842393117010203,ahead +
+6,offset,center,-0.0014035286731092166,ahead +
+6,offset,A2s,-0.00042531259649830817,ahead +
+6,offset,A1s,0.004143967494720967,ahead +
+6,offset,B2s,0.0019253920751092913,ahead +
+6,separate,level,0.0014285088241632292,ahead +
+6,separate,center,-0.0010734030560671632,ahead +
+6,separate,A2s,-0.0004300321252886609,ahead +
+6,separate,A1s,0.004125591681149958,ahead +
+6,separate,B2s,0.00192983582246136,ahead +
+7,offset,level,0.00014769324908606054,ahead +
+7,offset,center,-0.0026441185580934248,ahead +
+7,offset,A2s,0.00031593071040284833,ahead +
+7,offset,A1s,0.002661107054643754,ahead +
+7,offset,B2s,-0.0006050595350320031,ahead +
+7,separate,level,0.0001119582872471833,ahead +
+7,separate,center,-0.002309646511967898,ahead +
+7,separate,A2s,0.0003135998268367414,ahead +
+7,separate,A1s,0.0026571170369467925,ahead +
+7,separate,B2s,-0.0006215571517219246,ahead +
+8,offset,level,8.123300575556074e-05,ahead +
+8,offset,center,-0.0012676150384803122,ahead +
+8,offset,A2s,0.0010085669525316647,ahead +
+8,offset,A1s,0.004160275887246411,ahead +
+8,offset,B2s,0.0009116641052958271,ahead +
+8,separate,level,0.00013011883183052328,ahead +
+8,separate,center,-0.001632891262927688,ahead +
+8,separate,A2s,0.0010086433506552805,ahead +
+8,separate,A1s,0.004162025709062473,ahead +
+8,separate,B2s,0.000903612700572623,ahead +
+9,offset,level,-6.321780965816578e-05,ahead +
+9,offset,center,-0.0015459832565341302,ahead +
+9,offset,A2s,0.001004652355401921,ahead +
+9,offset,A1s,0.0051908590386127405,ahead +
+9,offset,B2s,0.00043473109328778965,ahead +
+9,separate,level,-0.0001039679749687099,ahead +
+9,separate,center,-0.0012352228669952287,ahead +
+9,separate,A2s,0.0010020965086285742,ahead +
+9,separate,A1s,0.005196734910935082,ahead +
+9,separate,B2s,0.00043754001991467683,ahead +
+10,offset,level,0.0007699046014532246,ahead +
+10,offset,center,-0.0006996037340032547,ahead +
+10,offset,A2s,-0.0021821139593886816,ahead +
+10,offset,A1s,0.003229770874735767,ahead +
+10,offset,B2s,0.0009114784544047446,ahead +
+10,separate,level,0.0007545687484055052,ahead +
+10,separate,center,-0.0007094663462001805,ahead +
+10,separate,A2s,-0.002187080188422578,ahead +
+10,separate,A1s,0.003234050784865408,ahead +
+10,separate,B2s,0.000915798440029537,ahead +
+11,offset,level,-0.0007215350256104922,ahead +
+11,offset,center,0.0028323093407854084,ahead +
+11,offset,A2s,-0.00046868201839902796,ahead +
+11,offset,A1s,0.001778136101504382,ahead +
+11,offset,B2s,0.0005113391578548711,ahead +
+11,separate,level,-0.0007266343331357721,ahead +
+11,separate,center,0.002857937539179773,ahead +
+11,separate,A2s,-0.0004708971037892173,ahead +
+11,separate,A1s,0.0017765696241136837,ahead +
+11,separate,B2s,0.0005101511906575603,ahead +
+0,offset,level,-0.00015385159297858094,behind +
+0,offset,center,-0.004496054807762544,behind +
+0,offset,A2s,-0.0010066544341602573,behind +
+0,offset,A1s,-0.002955150676502474,behind +
+0,offset,B2s,-0.00039788431954710074,behind +
+0,separate,level,-0.00017004757499045956,behind +
+0,separate,center,-0.004398634542909346,behind +
+0,separate,A2s,-0.0009989472167311196,behind +
+0,separate,A1s,-0.0029506244431523124,behind +
+0,separate,B2s,-0.00039555418383861794,behind +
+1,offset,level,0.0011111805457149936,behind +
+1,offset,center,-0.0006797184262770379,behind +
+1,offset,A2s,-0.00035893171853945585,behind +
+1,offset,A1s,-0.0040644534230827156,behind +
+1,offset,B2s,0.0008401009278552623,behind +
+1,separate,level,0.0010104192193357037,behind +
+1,separate,center,3.0798712144339876e-05,behind +
+1,separate,A2s,-0.00036459536042429707,behind +
+1,separate,A1s,-0.0040764147306152606,behind +
+1,separate,B2s,0.0008427227697550389,behind +
+2,offset,level,-0.0011417157705074735,behind +
+2,offset,center,0.0011521302136260235,behind +
+2,offset,A2s,-0.000109593891108338,behind +
+2,offset,A1s,-0.003924665553446965,behind +
+2,offset,B2s,-0.0010167202765637242,behind +
+2,separate,level,-0.0011075008067826476,behind +
+2,separate,center,0.0009536932908389534,behind +
+2,separate,A2s,-0.00011331103918644855,behind +
+2,separate,A1s,-0.003921519428014363,behind +
+2,separate,B2s,-0.0010193909944172205,behind +
+3,offset,level,2.649866995664519e-05,behind +
+3,offset,center,-0.00021134648012045907,behind +
+3,offset,A2s,0.0006822144654009548,behind +
+3,offset,A1s,-0.004939682421884976,behind +
+3,offset,B2s,-0.0008303797633087577,behind +
+3,separate,level,-2.5942607502912545e-05,behind +
+3,separate,center,0.00017422093315804332,behind +
+3,separate,A2s,0.0006809661820580336,behind +
+3,separate,A1s,-0.004950625863515617,behind +
+3,separate,B2s,-0.0008230905057324468,behind +
+4,offset,level,0.0013720291449453878,behind +
+4,offset,center,-0.002255638342425094,behind +
+4,offset,A2s,-0.00042630277083062365,behind +
+4,offset,A1s,-0.003146242839558503,behind +
+4,offset,B2s,0.0002385568982808242,behind +
+4,separate,level,0.0013972808077380296,behind +
+4,separate,center,-0.0024772989360190567,behind +
+4,separate,A2s,-0.0004260701616498623,behind +
+4,separate,A1s,-0.003142913144720476,behind +
+4,separate,B2s,0.00024444886111879045,behind +
+5,offset,level,0.001636324179586024,behind +
+5,offset,center,-0.0016409897133182207,behind +
+5,offset,A2s,0.0003276902599050268,behind +
+5,offset,A1s,-0.0053228682440033875,behind +
+5,offset,B2s,-0.0005060948721433069,behind +
+5,separate,level,0.0015978084327465472,behind +
+5,separate,center,-0.0014067775451474577,behind +
+5,separate,A2s,0.0003307069875795671,behind +
+5,separate,A1s,-0.005325445903461614,behind +
+5,separate,B2s,-0.0004956333424683387,behind +
+6,offset,level,-0.0006549178447247819,behind +
+6,offset,center,-0.00025497887971210275,behind +
+6,offset,A2s,0.0008558441849286992,behind +
+6,offset,A1s,-0.003931678348188396,behind +
+6,offset,B2s,0.000727497411721614,behind +
+6,separate,level,-0.0006222487240874989,behind +
+6,separate,center,-0.0005004725333241163,behind +
+6,separate,A2s,0.0008545084120359104,behind +
+6,separate,A1s,-0.0039374517752910594,behind +
+6,separate,B2s,0.0007187445425472344,behind +
+7,offset,level,-0.002021840805417958,behind +
+7,offset,center,-0.0009700646479057773,behind +
+7,offset,A2s,0.00017940805229586408,behind +
+7,offset,A1s,-0.0051907857488021625,behind +
+7,offset,B2s,0.0006079500447831914,behind +
+7,separate,level,-0.0020661408572799946,behind +
+7,separate,center,-0.0006771236847756216,behind +
+7,separate,A2s,0.0001777012835642038,behind +
+7,separate,A1s,-0.005194247612145939,behind +
+7,separate,B2s,0.0006092402837519723,behind +
+8,offset,level,0.00040647217080669513,behind +
+8,offset,center,-0.0010307338293638994,behind +
+8,offset,A2s,-0.0018264332161060193,behind +
+8,offset,A1s,-0.004466658117410028,behind +
+8,offset,B2s,0.0017074053912140299,behind +
+8,separate,level,0.0004271552215147319,behind +
+8,separate,center,-0.0012084754090065522,behind +
+8,separate,A2s,-0.0018151885507977994,behind +
+8,separate,A1s,-0.004473986382713211,behind +
+8,separate,B2s,0.0016979294156243495,behind +
+9,offset,level,-5.277409996939822e-05,behind +
+9,offset,center,-1.7407965425132515e-05,behind +
+9,offset,A2s,-4.189711438412516e-05,behind +
+9,offset,A1s,-0.003320030337764523,behind +
+9,offset,B2s,-0.0006921857530801344,behind +
+9,separate,level,-0.0001339563888068779,behind +
+9,separate,center,0.0005183560111947086,behind +
+9,separate,A2s,-4.933283907344562e-05,behind +
+9,separate,A1s,-0.0033118856434575634,behind +
+9,separate,B2s,-0.0007004555834728716,behind +
+10,offset,level,-1.191491908574617e-05,behind +
+10,offset,center,-0.0024204208376941956,behind +
+10,offset,A2s,0.00035362688183464925,behind +
+10,offset,A1s,-0.006312391858337196,behind +
+10,offset,B2s,-0.0002148738315315067,behind +
+10,separate,level,6.285682880000911e-05,behind +
+10,separate,center,-0.0028655343137817943,behind +
+10,separate,A2s,0.0003506596230177076,behind +
+10,separate,A1s,-0.00630364703904995,behind +
+10,separate,B2s,-0.00019312344108191504,behind +
+11,offset,level,0.0010295906869123776,behind +
+11,offset,center,0.002213499758240471,behind +
+11,offset,A2s,-0.0002174784071281849,behind +
+11,offset,A1s,-0.003657564675519505,behind +
+11,offset,B2s,-0.0001452722605779069,behind +
+11,separate,level,0.0011298686175472243,behind +
+11,separate,center,0.0015060014537839979,behind +
+11,separate,A2s,-0.00021656472185196593,behind +
+11,separate,A1s,-0.0036570419921268045,behind +
+11,separate,B2s,-0.0001560079656752243,behind +
+0,offset,level,0.0019485088768010615,"broader decay
+(λ 12 -> 18 deg)"
+0,offset,center,0.003319209951640548,"broader decay
+(λ 12 -> 18 deg)"
+0,offset,A2s,0.0001974359246852725,"broader decay
+(λ 12 -> 18 deg)"
+0,offset,A1s,-0.00026452461037828375,"broader decay
+(λ 12 -> 18 deg)"
+0,offset,B2s,0.0006665009674815564,"broader decay
+(λ 12 -> 18 deg)"
+0,separate,level,0.0018693254410871224,"broader decay
+(λ 12 -> 18 deg)"
+0,separate,center,0.003688866800478034,"broader decay
+(λ 12 -> 18 deg)"
+0,separate,A2s,0.0002046060422170523,"broader decay
+(λ 12 -> 18 deg)"
+0,separate,A1s,-0.0002688600152980859,"broader decay
+(λ 12 -> 18 deg)"
+0,separate,B2s,0.0006589929658446539,"broader decay
+(λ 12 -> 18 deg)"
+1,offset,level,0.003554271763825961,"broader decay
+(λ 12 -> 18 deg)"
+1,offset,center,0.004626373966741622,"broader decay
+(λ 12 -> 18 deg)"
+1,offset,A2s,0.00041562449173942616,"broader decay
+(λ 12 -> 18 deg)"
+1,offset,A1s,0.00023249430033043953,"broader decay
+(λ 12 -> 18 deg)"
+1,offset,B2s,0.0003670747006428694,"broader decay
+(λ 12 -> 18 deg)"
+1,separate,level,0.0035739723086959676,"broader decay
+(λ 12 -> 18 deg)"
+1,separate,center,0.004515882863655766,"broader decay
+(λ 12 -> 18 deg)"
+1,separate,A2s,0.0004216616394937977,"broader decay
+(λ 12 -> 18 deg)"
+1,separate,A1s,0.00023230909272972986,"broader decay
+(λ 12 -> 18 deg)"
+1,separate,B2s,0.0003617173180793604,"broader decay
+(λ 12 -> 18 deg)"
+2,offset,level,0.0025710490341225214,"broader decay
+(λ 12 -> 18 deg)"
+2,offset,center,0.0028263970258857055,"broader decay
+(λ 12 -> 18 deg)"
+2,offset,A2s,9.8008713378592e-05,"broader decay
+(λ 12 -> 18 deg)"
+2,offset,A1s,0.0008651407507275835,"broader decay
+(λ 12 -> 18 deg)"
+2,offset,B2s,-0.0007952492900124551,"broader decay
+(λ 12 -> 18 deg)"
+2,separate,level,0.0026585553850336117,"broader decay
+(λ 12 -> 18 deg)"
+2,separate,center,0.0023069702421301495,"broader decay
+(λ 12 -> 18 deg)"
+2,separate,A2s,8.97670454225438e-05,"broader decay
+(λ 12 -> 18 deg)"
+2,separate,A1s,0.0008743465071483204,"broader decay
+(λ 12 -> 18 deg)"
+2,separate,B2s,-0.0007958136587155086,"broader decay
+(λ 12 -> 18 deg)"
+3,offset,level,0.002768342884027739,"broader decay
+(λ 12 -> 18 deg)"
+3,offset,center,-0.0010187932986380017,"broader decay
+(λ 12 -> 18 deg)"
+3,offset,A2s,-0.0008425839333331232,"broader decay
+(λ 12 -> 18 deg)"
+3,offset,A1s,0.0005993615375700998,"broader decay
+(λ 12 -> 18 deg)"
+3,offset,B2s,-0.0016052653686371785,"broader decay
+(λ 12 -> 18 deg)"
+3,separate,level,0.0027662439756255862,"broader decay
+(λ 12 -> 18 deg)"
+3,separate,center,-0.0010472606383479877,"broader decay
+(λ 12 -> 18 deg)"
+3,separate,A2s,-0.0008343370360376431,"broader decay
+(λ 12 -> 18 deg)"
+3,separate,A1s,0.00059652459767171,"broader decay
+(λ 12 -> 18 deg)"
+3,separate,B2s,-0.0016043232782238979,"broader decay
+(λ 12 -> 18 deg)"
+4,offset,level,0.001824118903766094,"broader decay
+(λ 12 -> 18 deg)"
+4,offset,center,0.0004557841834748101,"broader decay
+(λ 12 -> 18 deg)"
+4,offset,A2s,0.000614756826738715,"broader decay
+(λ 12 -> 18 deg)"
+4,offset,A1s,-0.00038348091904942484,"broader decay
+(λ 12 -> 18 deg)"
+4,offset,B2s,-0.0003299080967751782,"broader decay
+(λ 12 -> 18 deg)"
+4,separate,level,0.0018706373544699884,"broader decay
+(λ 12 -> 18 deg)"
+4,separate,center,0.00010920542299535598,"broader decay
+(λ 12 -> 18 deg)"
+4,separate,A2s,0.000616542426799488,"broader decay
+(λ 12 -> 18 deg)"
+4,separate,A1s,-0.0003795895334955369,"broader decay
+(λ 12 -> 18 deg)"
+4,separate,B2s,-0.0003488773775564189,"broader decay
+(λ 12 -> 18 deg)"
+5,offset,level,0.0022585550266507465,"broader decay
+(λ 12 -> 18 deg)"
+5,offset,center,-0.0014178846606290386,"broader decay
+(λ 12 -> 18 deg)"
+5,offset,A2s,0.00021023998197342215,"broader decay
+(λ 12 -> 18 deg)"
+5,offset,A1s,-0.0002743221647650252,"broader decay
+(λ 12 -> 18 deg)"
+5,offset,B2s,0.0019000361807586016,"broader decay
+(λ 12 -> 18 deg)"
+5,separate,level,0.002312896151504441,"broader decay
+(λ 12 -> 18 deg)"
+5,separate,center,-0.0016790360821507604,"broader decay
+(λ 12 -> 18 deg)"
+5,separate,A2s,0.0002092957854398239,"broader decay
+(λ 12 -> 18 deg)"
+5,separate,A1s,-0.00028307029592209847,"broader decay
+(λ 12 -> 18 deg)"
+5,separate,B2s,0.0018990757733629738,"broader decay
+(λ 12 -> 18 deg)"
+6,offset,level,0.0020533083723922917,"broader decay
+(λ 12 -> 18 deg)"
+6,offset,center,0.0008953728993285437,"broader decay
+(λ 12 -> 18 deg)"
+6,offset,A2s,0.00047104184232865025,"broader decay
+(λ 12 -> 18 deg)"
+6,offset,A1s,-0.0013201385037009939,"broader decay
+(λ 12 -> 18 deg)"
+6,offset,B2s,0.0015863347147519985,"broader decay
+(λ 12 -> 18 deg)"
+6,separate,level,0.0019799231943348943,"broader decay
+(λ 12 -> 18 deg)"
+6,separate,center,0.0013355359653172587,"broader decay
+(λ 12 -> 18 deg)"
+6,separate,A2s,0.0004798619478544775,"broader decay
+(λ 12 -> 18 deg)"
+6,separate,A1s,-0.0013240737847943882,"broader decay
+(λ 12 -> 18 deg)"
+6,separate,B2s,0.001581153940091293,"broader decay
+(λ 12 -> 18 deg)"
+7,offset,level,-0.0006557414472420855,"broader decay
+(λ 12 -> 18 deg)"
+7,offset,center,0.003541760235662477,"broader decay
+(λ 12 -> 18 deg)"
+7,offset,A2s,0.0015173820478587817,"broader decay
+(λ 12 -> 18 deg)"
+7,offset,A1s,-0.0009221020765532431,"broader decay
+(λ 12 -> 18 deg)"
+7,offset,B2s,0.0006231765107952005,"broader decay
+(λ 12 -> 18 deg)"
+7,separate,level,-0.0006732024918758296,"broader decay
+(λ 12 -> 18 deg)"
+7,separate,center,0.003632900767244265,"broader decay
+(λ 12 -> 18 deg)"
+7,separate,A2s,0.0015146445361360113,"broader decay
+(λ 12 -> 18 deg)"
+7,separate,A1s,-0.0009265970447476479,"broader decay
+(λ 12 -> 18 deg)"
+7,separate,B2s,0.000624660426534745,"broader decay
+(λ 12 -> 18 deg)"
+8,offset,level,0.0025170968510102557,"broader decay
+(λ 12 -> 18 deg)"
+8,offset,center,-0.0014525658349903094,"broader decay
+(λ 12 -> 18 deg)"
+8,offset,A2s,-0.0005350054213282924,"broader decay
+(λ 12 -> 18 deg)"
+8,offset,A1s,0.0013356615889771912,"broader decay
+(λ 12 -> 18 deg)"
+8,offset,B2s,-0.0004651984310056926,"broader decay
+(λ 12 -> 18 deg)"
+8,separate,level,0.0025073242609214303,"broader decay
+(λ 12 -> 18 deg)"
+8,separate,center,-0.0013082875216224106,"broader decay
+(λ 12 -> 18 deg)"
+8,separate,A2s,-0.0005561398632137164,"broader decay
+(λ 12 -> 18 deg)"
+8,separate,A1s,0.001308588173144515,"broader decay
+(λ 12 -> 18 deg)"
+8,separate,B2s,-0.0004514362762262072,"broader decay
+(λ 12 -> 18 deg)"
+9,offset,level,0.003578582846900037,"broader decay
+(λ 12 -> 18 deg)"
+9,offset,center,-0.0008369243137564912,"broader decay
+(λ 12 -> 18 deg)"
+9,offset,A2s,0.0003412123734617272,"broader decay
+(λ 12 -> 18 deg)"
+9,offset,A1s,-0.0005016363063546033,"broader decay
+(λ 12 -> 18 deg)"
+9,offset,B2s,6.684473170997358e-05,"broader decay
+(λ 12 -> 18 deg)"
+9,separate,level,0.003517553394406129,"broader decay
+(λ 12 -> 18 deg)"
+9,separate,center,-0.0004461648314517911,"broader decay
+(λ 12 -> 18 deg)"
+9,separate,A2s,0.00035463541766432127,"broader decay
+(λ 12 -> 18 deg)"
+9,separate,A1s,-0.0005095456380740443,"broader decay
+(λ 12 -> 18 deg)"
+9,separate,B2s,5.337702952454879e-05,"broader decay
+(λ 12 -> 18 deg)"
+10,offset,level,0.0017892267344617402,"broader decay
+(λ 12 -> 18 deg)"
+10,offset,center,0.0009608849052921921,"broader decay
+(λ 12 -> 18 deg)"
+10,offset,A2s,0.0009949696898930468,"broader decay
+(λ 12 -> 18 deg)"
+10,offset,A1s,0.0008467788886397383,"broader decay
+(λ 12 -> 18 deg)"
+10,offset,B2s,0.0005841586595743784,"broader decay
+(λ 12 -> 18 deg)"
+10,separate,level,0.001762082034348726,"broader decay
+(λ 12 -> 18 deg)"
+10,separate,center,0.0011324950894930994,"broader decay
+(λ 12 -> 18 deg)"
+10,separate,A2s,0.0009904588488223649,"broader decay
+(λ 12 -> 18 deg)"
+10,separate,A1s,0.0008391670401940618,"broader decay
+(λ 12 -> 18 deg)"
+10,separate,B2s,0.0005895598975212742,"broader decay
+(λ 12 -> 18 deg)"
+11,offset,level,0.0016503297671616568,"broader decay
+(λ 12 -> 18 deg)"
+11,offset,center,0.00017782044996722415,"broader decay
+(λ 12 -> 18 deg)"
+11,offset,A2s,0.00027271826576414997,"broader decay
+(λ 12 -> 18 deg)"
+11,offset,A1s,0.0021216618352580697,"broader decay
+(λ 12 -> 18 deg)"
+11,offset,B2s,0.0008063039405149101,"broader decay
+(λ 12 -> 18 deg)"
+11,separate,level,0.0016390933641361094,"broader decay
+(λ 12 -> 18 deg)"
+11,separate,center,0.00019461311791906232,"broader decay
+(λ 12 -> 18 deg)"
+11,separate,A2s,0.0002877882349834951,"broader decay
+(λ 12 -> 18 deg)"
+11,separate,A1s,0.002130941054682507,"broader decay
+(λ 12 -> 18 deg)"
+11,separate,B2s,0.0007883187347237942,"broader decay
+(λ 12 -> 18 deg)"
+0,offset,level,-0.000168273396318125,"perpendicular,
+smooth profile"
+0,offset,center,-0.0019344921385013561,"perpendicular,
+smooth profile"
+0,offset,A2s,-0.0021721785704658953,"perpendicular,
+smooth profile"
+0,offset,A1s,0.001055963961130457,"perpendicular,
+smooth profile"
+0,offset,B2s,-0.0008007645588718497,"perpendicular,
+smooth profile"
+0,separate,level,-0.00014841958278808917,"perpendicular,
+smooth profile"
+0,separate,center,-0.002172431392951644,"perpendicular,
+smooth profile"
+0,separate,A2s,-0.002165104705464274,"perpendicular,
+smooth profile"
+0,separate,A1s,0.0010672449727005839,"perpendicular,
+smooth profile"
+0,separate,B2s,-0.0007880413239229138,"perpendicular,
+smooth profile"
+1,offset,level,0.00026591601521727573,"perpendicular,
+smooth profile"
+1,offset,center,0.0018969695646040244,"perpendicular,
+smooth profile"
+1,offset,A2s,-0.003491764455882301,"perpendicular,
+smooth profile"
+1,offset,A1s,0.0003749058021314715,"perpendicular,
+smooth profile"
+1,offset,B2s,0.0017868422086711323,"perpendicular,
+smooth profile"
+1,separate,level,0.0002771460500918684,"perpendicular,
+smooth profile"
+1,separate,center,0.001782253807663798,"perpendicular,
+smooth profile"
+1,separate,A2s,-0.003504005834704605,"perpendicular,
+smooth profile"
+1,separate,A1s,0.0003763077900204883,"perpendicular,
+smooth profile"
+1,separate,B2s,0.0017888055623132362,"perpendicular,
+smooth profile"
+2,offset,level,-0.00017874033493599359,"perpendicular,
+smooth profile"
+2,offset,center,0.0014633739164947343,"perpendicular,
+smooth profile"
+2,offset,A2s,-0.0028572997110324423,"perpendicular,
+smooth profile"
+2,offset,A1s,-0.0013174230132515072,"perpendicular,
+smooth profile"
+2,offset,B2s,0.00038930721764709856,"perpendicular,
+smooth profile"
+2,separate,level,-0.00018862584065382085,"perpendicular,
+smooth profile"
+2,separate,center,0.0015617703160146776,"perpendicular,
+smooth profile"
+2,separate,A2s,-0.0028630380499088744,"perpendicular,
+smooth profile"
+2,separate,A1s,-0.001304725328184649,"perpendicular,
+smooth profile"
+2,separate,B2s,0.0004008235264505201,"perpendicular,
+smooth profile"
+3,offset,level,-0.0014282284525998512,"perpendicular,
+smooth profile"
+3,offset,center,0.001379415450179105,"perpendicular,
+smooth profile"
+3,offset,A2s,-0.002688530855517835,"perpendicular,
+smooth profile"
+3,offset,A1s,-0.0005006935246466869,"perpendicular,
+smooth profile"
+3,offset,B2s,-0.00023779631916975353,"perpendicular,
+smooth profile"
+3,separate,level,-0.0013895627844204405,"perpendicular,
+smooth profile"
+3,separate,center,0.0010552968119063762,"perpendicular,
+smooth profile"
+3,separate,A2s,-0.0027138772784196107,"perpendicular,
+smooth profile"
+3,separate,A1s,-0.0004826968389114565,"perpendicular,
+smooth profile"
+3,separate,B2s,-0.00024350979541529018,"perpendicular,
+smooth profile"
+4,offset,level,-0.00017077187224506492,"perpendicular,
+smooth profile"
+4,offset,center,-0.0014507671881624905,"perpendicular,
+smooth profile"
+4,offset,A2s,-0.002851600575645029,"perpendicular,
+smooth profile"
+4,offset,A1s,-0.0011127341926180437,"perpendicular,
+smooth profile"
+4,offset,B2s,2.0301448771477967e-05,"perpendicular,
+smooth profile"
+4,separate,level,-0.0002092009930456842,"perpendicular,
+smooth profile"
+4,separate,center,-0.0012302544098472734,"perpendicular,
+smooth profile"
+4,separate,A2s,-0.0028439626890806226,"perpendicular,
+smooth profile"
+4,separate,A1s,-0.0011242913216523965,"perpendicular,
+smooth profile"
+4,separate,B2s,2.1254985433446334e-05,"perpendicular,
+smooth profile"
+5,offset,level,0.000779009466140514,"perpendicular,
+smooth profile"
+5,offset,center,-0.0026086290051514824,"perpendicular,
+smooth profile"
+5,offset,A2s,-0.0005095559813581426,"perpendicular,
+smooth profile"
+5,offset,A1s,-0.00019550637177711823,"perpendicular,
+smooth profile"
+5,offset,B2s,-0.0012247884996818288,"perpendicular,
+smooth profile"
+5,separate,level,0.000698551263946923,"perpendicular,
+smooth profile"
+5,separate,center,-0.0020588242470877824,"perpendicular,
+smooth profile"
+5,separate,A2s,-0.0005165979951777945,"perpendicular,
+smooth profile"
+5,separate,A1s,-0.0001887875920356069,"perpendicular,
+smooth profile"
+5,separate,B2s,-0.0012118783137973356,"perpendicular,
+smooth profile"
+6,offset,level,-0.0019009000935273548,"perpendicular,
+smooth profile"
+6,offset,center,0.00475028244297231,"perpendicular,
+smooth profile"
+6,offset,A2s,-0.002751029788092355,"perpendicular,
+smooth profile"
+6,offset,A1s,0.0003081890108896229,"perpendicular,
+smooth profile"
+6,offset,B2s,-0.00020010954845230003,"perpendicular,
+smooth profile"
+6,separate,level,-0.0018888826692236812,"perpendicular,
+smooth profile"
+6,separate,center,0.004730656888553625,"perpendicular,
+smooth profile"
+6,separate,A2s,-0.0027534982522694745,"perpendicular,
+smooth profile"
+6,separate,A1s,0.0003151391228408554,"perpendicular,
+smooth profile"
+6,separate,B2s,-0.00018907073576854077,"perpendicular,
+smooth profile"
+7,offset,level,-0.00036846346716103693,"perpendicular,
+smooth profile"
+7,offset,center,0.004003523868658451,"perpendicular,
+smooth profile"
+7,offset,A2s,-0.0020359026133444907,"perpendicular,
+smooth profile"
+7,offset,A1s,0.00023647202530212665,"perpendicular,
+smooth profile"
+7,offset,B2s,0.0010969105215520992,"perpendicular,
+smooth profile"
+7,separate,level,-0.00034839389206488025,"perpendicular,
+smooth profile"
+7,separate,center,0.003790777054531835,"perpendicular,
+smooth profile"
+7,separate,A2s,-0.0020604023218686015,"perpendicular,
+smooth profile"
+7,separate,A1s,0.00023701513196980242,"perpendicular,
+smooth profile"
+7,separate,B2s,0.0011087560595048592,"perpendicular,
+smooth profile"
+8,offset,level,0.0013790433023198566,"perpendicular,
+smooth profile"
+8,offset,center,0.0028773865354010295,"perpendicular,
+smooth profile"
+8,offset,A2s,-0.0021050327220475686,"perpendicular,
+smooth profile"
+8,offset,A1s,0.0007893283356556621,"perpendicular,
+smooth profile"
+8,offset,B2s,0.0007930531228428487,"perpendicular,
+smooth profile"
+8,separate,level,0.0014034474050301214,"perpendicular,
+smooth profile"
+8,separate,center,0.0026899307972526646,"perpendicular,
+smooth profile"
+8,separate,A2s,-0.0021181411333897567,"perpendicular,
+smooth profile"
+8,separate,A1s,0.0007752404385618017,"perpendicular,
+smooth profile"
+8,separate,B2s,0.0008023628504028056,"perpendicular,
+smooth profile"
+9,offset,level,-0.00034491188516776845,"perpendicular,
+smooth profile"
+9,offset,center,0.0005957237275384135,"perpendicular,
+smooth profile"
+9,offset,A2s,-0.0017178318076807209,"perpendicular,
+smooth profile"
+9,offset,A1s,2.8929518556615203e-05,"perpendicular,
+smooth profile"
+9,offset,B2s,-0.0012968563873787275,"perpendicular,
+smooth profile"
+9,separate,level,-0.0003960584567182801,"perpendicular,
+smooth profile"
+9,separate,center,0.00096239090265853,"perpendicular,
+smooth profile"
+9,separate,A2s,-0.0017274229950149174,"perpendicular,
+smooth profile"
+9,separate,A1s,2.15244806949201e-05,"perpendicular,
+smooth profile"
+9,separate,B2s,-0.0013108852427195475,"perpendicular,
+smooth profile"
+10,offset,level,-0.0009619949383354372,"perpendicular,
+smooth profile"
+10,offset,center,-0.00047078971840368923,"perpendicular,
+smooth profile"
+10,offset,A2s,-0.003787931921280809,"perpendicular,
+smooth profile"
+10,offset,A1s,0.0010641590797126196,"perpendicular,
+smooth profile"
+10,offset,B2s,0.0004257315844810643,"perpendicular,
+smooth profile"
+10,separate,level,-0.0009457151065729888,"perpendicular,
+smooth profile"
+10,separate,center,-0.0005496665521748738,"perpendicular,
+smooth profile"
+10,separate,A2s,-0.003778613688127154,"perpendicular,
+smooth profile"
+10,separate,A1s,0.0010657413378363245,"perpendicular,
+smooth profile"
+10,separate,B2s,0.00041822814947157654,"perpendicular,
+smooth profile"
+11,offset,level,-0.0014945739250350185,"perpendicular,
+smooth profile"
+11,offset,center,-0.0003832213415363593,"perpendicular,
+smooth profile"
+11,offset,A2s,-0.0021883140953792993,"perpendicular,
+smooth profile"
+11,offset,A1s,0.0011500279430936248,"perpendicular,
+smooth profile"
+11,offset,B2s,0.0009899819967258347,"perpendicular,
+smooth profile"
+11,separate,level,-0.001477720220322157,"perpendicular,
+smooth profile"
+11,separate,center,-0.000541753615926513,"perpendicular,
+smooth profile"
+11,separate,A2s,-0.0021883461487070908,"perpendicular,
+smooth profile"
+11,separate,A1s,0.0011407948554716418,"perpendicular,
+smooth profile"
+11,separate,B2s,0.0009884113285383706,"perpendicular,
+smooth profile"
+0,offset,level,0.0015622355684236232,"center + and
+perpendicular +"
+0,offset,center,0.0021358456647321677,"center + and
+perpendicular +"
+0,offset,A2s,-0.00485835821762224,"center + and
+perpendicular +"
+0,offset,A1s,-0.0019586021046780412,"center + and
+perpendicular +"
+0,offset,B2s,-0.0004506672587751536,"center + and
+perpendicular +"
+0,separate,level,0.0015175785964570065,"center + and
+perpendicular +"
+0,separate,center,0.002454090048345389,"center + and
+perpendicular +"
+0,separate,A2s,-0.004861887217613468,"center + and
+perpendicular +"
+0,separate,A1s,-0.0019602517721270985,"center + and
+perpendicular +"
+0,separate,B2s,-0.00045109217480440895,"center + and
+perpendicular +"
+1,offset,level,0.0008840972376606313,"center + and
+perpendicular +"
+1,offset,center,0.003034330479868092,"center + and
+perpendicular +"
+1,offset,A2s,-0.0031104622119248635,"center + and
+perpendicular +"
+1,offset,A1s,-0.0004678594161126638,"center + and
+perpendicular +"
+1,offset,B2s,-0.0010347087472769316,"center + and
+perpendicular +"
+1,separate,level,0.0009148589391116168,"center + and
+perpendicular +"
+1,separate,center,0.0028504853040036593,"center + and
+perpendicular +"
+1,separate,A2s,-0.003121250935766897,"center + and
+perpendicular +"
+1,separate,A1s,-0.0004592495436640649,"center + and
+perpendicular +"
+1,separate,B2s,-0.00104632782750661,"center + and
+perpendicular +"
+2,offset,level,-0.0002578596483918715,"center + and
+perpendicular +"
+2,offset,center,0.0059746929868991815,"center + and
+perpendicular +"
+2,offset,A2s,-0.003609908933643862,"center + and
+perpendicular +"
+2,offset,A1s,0.002237864828954535,"center + and
+perpendicular +"
+2,offset,B2s,-7.60449185970432e-05,"center + and
+perpendicular +"
+2,separate,level,-0.00020208536796905495,"center + and
+perpendicular +"
+2,separate,center,0.0056108249844979,"center + and
+perpendicular +"
+2,separate,A2s,-0.0036123633487884794,"center + and
+perpendicular +"
+2,separate,A1s,0.002235011582673068,"center + and
+perpendicular +"
+2,separate,B2s,-8.479045127419438e-05,"center + and
+perpendicular +"
+3,offset,level,0.0005704658275067277,"center + and
+perpendicular +"
+3,offset,center,0.004722951464879336,"center + and
+perpendicular +"
+3,offset,A2s,-0.004677645868504005,"center + and
+perpendicular +"
+3,offset,A1s,0.0006627593859481614,"center + and
+perpendicular +"
+3,offset,B2s,0.0009392677369474325,"center + and
+perpendicular +"
+3,separate,level,0.000562276900542154,"center + and
+perpendicular +"
+3,separate,center,0.004745413243927421,"center + and
+perpendicular +"
+3,separate,A2s,-0.004668124763249516,"center + and
+perpendicular +"
+3,separate,A1s,0.0006620484487633667,"center + and
+perpendicular +"
+3,separate,B2s,0.0009359441581770004,"center + and
+perpendicular +"
+4,offset,level,-0.00023809212381543666,"center + and
+perpendicular +"
+4,offset,center,0.005132063871977782,"center + and
+perpendicular +"
+4,offset,A2s,-0.0031389517936858606,"center + and
+perpendicular +"
+4,offset,A1s,3.58968978293799e-05,"center + and
+perpendicular +"
+4,offset,B2s,0.00029710609326751854,"center + and
+perpendicular +"
+4,separate,level,-0.00025594550175889495,"center + and
+perpendicular +"
+4,separate,center,0.005261222684133435,"center + and
+perpendicular +"
+4,separate,A2s,-0.003146014834209467,"center + and
+perpendicular +"
+4,separate,A1s,4.8206008618229576e-05,"center + and
+perpendicular +"
+4,separate,B2s,0.00028512613574473817,"center + and
+perpendicular +"
+5,offset,level,0.00015171770581152034,"center + and
+perpendicular +"
+5,offset,center,0.005006796352246486,"center + and
+perpendicular +"
+5,offset,A2s,-0.0037525204247489626,"center + and
+perpendicular +"
+5,offset,A1s,-0.00013948458770062942,"center + and
+perpendicular +"
+5,offset,B2s,-0.0012939166036965118,"center + and
+perpendicular +"
+5,separate,level,0.00017407576500603542,"center + and
+perpendicular +"
+5,separate,center,0.004847190434517468,"center + and
+perpendicular +"
+5,separate,A2s,-0.0037579319697322224,"center + and
+perpendicular +"
+5,separate,A1s,-0.0001375979922792975,"center + and
+perpendicular +"
+5,separate,B2s,-0.0012903728736890457,"center + and
+perpendicular +"
+6,offset,level,0.0008454340281329384,"center + and
+perpendicular +"
+6,offset,center,0.00523674206550825,"center + and
+perpendicular +"
+6,offset,A2s,-0.0034059797914195848,"center + and
+perpendicular +"
+6,offset,A1s,0.0020843679481835705,"center + and
+perpendicular +"
+6,offset,B2s,0.00042914867709549715,"center + and
+perpendicular +"
+6,separate,level,0.0008549402397150464,"center + and
+perpendicular +"
+6,separate,center,0.005206964818573355,"center + and
+perpendicular +"
+6,separate,A2s,-0.0034053396728963656,"center + and
+perpendicular +"
+6,separate,A1s,0.0020841095874858644,"center + and
+perpendicular +"
+6,separate,B2s,0.0004350301845637843,"center + and
+perpendicular +"
+7,offset,level,0.0004260546169088195,"center + and
+perpendicular +"
+7,offset,center,0.005077290691083768,"center + and
+perpendicular +"
+7,offset,A2s,-0.004464003865359965,"center + and
+perpendicular +"
+7,offset,A1s,0.0017916111067642713,"center + and
+perpendicular +"
+7,offset,B2s,0.0003968035928417517,"center + and
+perpendicular +"
+7,separate,level,0.0004101547301722237,"center + and
+perpendicular +"
+7,separate,center,0.005220188131038185,"center + and
+perpendicular +"
+7,separate,A2s,-0.004473276606238399,"center + and
+perpendicular +"
+7,separate,A1s,0.0017785732030024429,"center + and
+perpendicular +"
+7,separate,B2s,0.0004025522536872557,"center + and
+perpendicular +"
+8,offset,level,0.0014977546809898145,"center + and
+perpendicular +"
+8,offset,center,0.003539826625810538,"center + and
+perpendicular +"
+8,offset,A2s,-0.003032080849631234,"center + and
+perpendicular +"
+8,offset,A1s,0.001098529736302637,"center + and
+perpendicular +"
+8,offset,B2s,0.0006020839151790877,"center + and
+perpendicular +"
+8,separate,level,0.0015345745447016466,"center + and
+perpendicular +"
+8,separate,center,0.003254509861687389,"center + and
+perpendicular +"
+8,separate,A2s,-0.0030381305151343406,"center + and
+perpendicular +"
+8,separate,A1s,0.001094510236923752,"center + and
+perpendicular +"
+8,separate,B2s,0.000604601463291207,"center + and
+perpendicular +"
+9,offset,level,-0.0024277093746367566,"center + and
+perpendicular +"
+9,offset,center,0.00683236423159383,"center + and
+perpendicular +"
+9,offset,A2s,-0.003916184775784282,"center + and
+perpendicular +"
+9,offset,A1s,0.0011648644065286582,"center + and
+perpendicular +"
+9,offset,B2s,0.0005902860232355712,"center + and
+perpendicular +"
+9,separate,level,-0.0023681084756043626,"center + and
+perpendicular +"
+9,separate,center,0.006461152070224595,"center + and
+perpendicular +"
+9,separate,A2s,-0.003912674091349453,"center + and
+perpendicular +"
+9,separate,A1s,0.001173068370593647,"center + and
+perpendicular +"
+9,separate,B2s,0.0006110740741458842,"center + and
+perpendicular +"
+10,offset,level,-0.00028262180317851506,"center + and
+perpendicular +"
+10,offset,center,0.0030075890591044927,"center + and
+perpendicular +"
+10,offset,A2s,-0.003807698677644004,"center + and
+perpendicular +"
+10,offset,A1s,0.0009293543159906727,"center + and
+perpendicular +"
+10,offset,B2s,0.0014040628451232316,"center + and
+perpendicular +"
+10,separate,level,-0.00027500715719419296,"center + and
+perpendicular +"
+10,separate,center,0.002938800320556381,"center + and
+perpendicular +"
+10,separate,A2s,-0.0038134733124284754,"center + and
+perpendicular +"
+10,separate,A1s,0.0009283576753268576,"center + and
+perpendicular +"
+10,separate,B2s,0.0014139614759921392,"center + and
+perpendicular +"
+11,offset,level,0.0005113323790555905,"center + and
+perpendicular +"
+11,offset,center,0.0037716814067865734,"center + and
+perpendicular +"
+11,offset,A2s,-0.004471892524783693,"center + and
+perpendicular +"
+11,offset,A1s,0.00026043013601818074,"center + and
+perpendicular +"
+11,offset,B2s,-0.0008659922723118946,"center + and
+perpendicular +"
+11,separate,level,0.0004949125426927656,"center + and
+perpendicular +"
+11,separate,center,0.0038331828234589426,"center + and
+perpendicular +"
+11,separate,A2s,-0.004466569015915555,"center + and
+perpendicular +"
+11,separate,A1s,0.000268373132956384,"center + and
+perpendicular +"
+11,separate,B2s,-0.0008652007338589566,"center + and
+perpendicular +"

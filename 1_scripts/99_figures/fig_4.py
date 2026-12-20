@@ -11,7 +11,7 @@ from rfgeometry.paths import output_dir, pipeline_dir
 
 FIGDIR = output_dir('figures')
 
-dir_06c = pipeline_dir('06c_GR_geometry_across', 'out')
+dir_06c = pipeline_dir('07c_GR_geometry_across', 'out')
 
 rows = [
     [('a', os.path.join(dir_06c, 'TODO_GR_collinear_maps_V1-PM_PM-V1.pdf')),

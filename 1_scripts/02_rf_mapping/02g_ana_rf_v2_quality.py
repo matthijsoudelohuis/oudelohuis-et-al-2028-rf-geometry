@@ -4,7 +4,7 @@ Analysis of 02f_run_rf_v2_quality: do the v2 RFs improve the results, and which 
 use? Per neuron selection (RF version x quality metric x threshold), across GR sessions (mean +- SEM, t = mean/SEM):
 local RF jitter (to the own neuropil RF and to the neighbours' median RF; lower = better), the decay of noise
 correlations with delta RF (near - far; V1-V1, PM-PM, V1-PM; higher = better) and the co-tuned surround CSI within
-area (05f: collinear - perpendicular for delta ori <= 22.5; more negative = the established effect). Paired tests
+area (06e: collinear - perpendicular for delta ori <= 22.5; more negative = the established effect). Paired tests
 against the current default (v1 r2 > 0.1). Ranked selections (top fraction per session and area by a metric) compare
 metrics at equal numbers of neurons.
 """

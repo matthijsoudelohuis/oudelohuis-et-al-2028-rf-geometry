@@ -12,7 +12,7 @@ FIGDIR = output_dir('figures')
 
 dir_02a = pipeline_dir('02a_quantification_RF', 'out')
 dir_02b = pipeline_dir('02b_cortical_mag', 'out')
-dir_05d = pipeline_dir('05d_validation_collinear', 'out')
+dir_05d = pipeline_dir('06c_validation_collinear', 'out')
 
 rows = [
     [('a', os.path.join(dir_02a, 'TODO_schematic_setup_labeling.pdf')),

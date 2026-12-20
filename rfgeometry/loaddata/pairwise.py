@@ -14,13 +14,18 @@ Layout in 2_pipeline/01b_run_pairwise/store/:
         trace_corr_FA   trace_corr after removing the first FA factor of the binned traces per area (GR, GN, SP)
         noise_corr_FA   noise_corr after removing per area and per condition the first FA factor of the residuals
                         (GR, GN); see corr_lib.compute_trace_corr_fa / compute_noise_corr_fa
+        <corr>_logp     significance of each pairwise correlation, for trace_corr, noise_corr, trace_corr_FA and
+                        noise_corr_FA (float16): signed -log10 one-sided p of the calibrated test of
+                        corrsign_lib.signed_logp_matrix (Bartlett z, circular-shift null stratified by tail shape;
+                        validated in 06i/06j). > 0: upper tail. Significantly positive at two-sided alpha:
+                        logp > -log10(alpha / 2); negative: logp < log10(alpha / 2) (corr_lib.corr_sign_masks).
     <protocol>_pairs/<session_id>.npz              geometry (same for both calcium versions):
         delta_pref                      difference in preferred orientation, 0-90 deg (direction ignored)
         distmat_xyz, distmat_xy         anatomical distance (um); across-area pairs are NaN
         distmat_rf_F, _Fneu, _Fsmooth   Euclidean delta RF (deg) for each RF estimate
 
-All matrices are full and symmetric (N x N, float32) with NaN on the diagonal, except the covariances, which keep
-the variances on the diagonal. Rows/columns are in the order of ses.celldata (checked against celldata['cell_id']).
+All matrices are full and symmetric (N x N, float32; the _logp fields float16) with NaN on the diagonal, except the
+covariances, which keep the variances on the diagonal. Rows/columns are in the order of ses.celldata (checked against celldata['cell_id']).
 
 Usage, after loading a dataset:
     from rfgeometry.loaddata.pairwise import load_pairwise
@@ -41,6 +46,9 @@ celldata, so the delta ori always matches the pref_ori used for the rotation and
 The covariances and the FA-removed correlations are not loaded by default (memory); ask for them with
     sessions = load_pairwise(sessions, protocol='GR', cov_fields=COV_FIELDS)
     sessions = load_pairwise(sessions, protocol='GR', corr_fields=['noise_corr_FA'], pair_fields=[])
+The significance (<corr>_logp) of every loaded correlation in SIGN_CORR is loaded with it (sign=True, default);
+bin_corr_deltarf_ses uses it for filtersign='pos'/'neg' (method 'frac' or 'mean') at two-sided alpha
+params['corr_thr']. sign=False skips it (memory).
 """
 import os
 import numpy as np
@@ -52,6 +60,8 @@ SCRIPT          = '01b_run_pairwise'
 CORR_FIELDS     = ['trace_corr', 'sig_corr', 'noise_corr']
 COV_FIELDS      = ['trace_cov', 'noise_cov']
 FA_FIELDS       = ['trace_corr_FA', 'noise_corr_FA']     # stored with the correlations, loaded only on request
+SIGN_CORR       = ['trace_corr', 'noise_corr', 'trace_corr_FA', 'noise_corr_FA']   # correlations with a significance
+SIGN_FIELDS     = [f + '_logp' for f in SIGN_CORR]       # their signed -log10 p, loaded with the correlation
 RF_TYPES        = ['F', 'Fneu', 'Fsmooth']
 PAIR_FIELDS     = ['delta_pref', 'distmat_xyz', 'distmat_xy'] + ['distmat_rf_' + r for r in RF_TYPES]
 
@@ -98,7 +108,8 @@ def pairwise_path(protocol, session_id, calciumversion=None, create=False):
 
 def save_pairwise(ses, fields, protocol, calciumversion=None):
     """Save the attributes `fields` of session `ses` (float32) plus its cell_ids."""
-    data = {f: np.asarray(getattr(ses, f), dtype=np.float32) for f in fields if hasattr(ses, f)}
+    data = {f: np.asarray(getattr(ses, f), dtype=np.float16 if f.endswith('_logp') else np.float32)
+            for f in fields if hasattr(ses, f)}
     data['cell_id'] = ses.celldata['cell_id'].to_numpy().astype(str)
     path = pairwise_path(protocol, ses.session_id, calciumversion, create=True)
     np.savez(path, **data)
@@ -114,15 +125,21 @@ def _load_into(ses, path, fields):
         for field in fields:
             if field in f.files:
                 setattr(ses, field, f[field])
+            elif field.endswith('_logp') and field[:-5] in f.files:
+                raise KeyError('%s has %s but not its significance %s: rerun 1_scripts/01_datasets/01b_run_pairwise.py'
+                               % (path, field[:-5], field))
 
 
 def load_pairwise(sessions, protocol, calciumversion=None, corr_fields=CORR_FIELDS, pair_fields=PAIR_FIELDS,
-                  rf_type=None, cov_fields=(), delta_pref=True):
+                  rf_type=None, cov_fields=(), delta_pref=True, sign=True):
     """Attach stored pairwise matrices to each session (in place; also returned).
     calciumversion and rf_type default to params['calciumversion'] and params['rf_type']. Pass corr_fields=[]
     or pair_fields=[] to skip either file (saves memory); cov_fields=COV_FIELDS also loads the covariances.
-    delta_pref=True (default) also sets ses.delta_pref_ori and ses.delta_pref_dir (see the module docstring)."""
+    delta_pref=True (default) also sets ses.delta_pref_ori and ses.delta_pref_dir (see the module docstring).
+    sign=True (default) also loads <corr>_logp for every loaded correlation in SIGN_CORR (see the module docstring)."""
     corr_fields     = list(corr_fields) + list(cov_fields)
+    if sign:
+        corr_fields += [f + '_logp' for f in corr_fields if f in SIGN_CORR]
     calciumversion  = params['calciumversion'] if calciumversion is None else calciumversion
     rf_type         = params['rf_type'] if rf_type is None else rf_type
     for ses in sessions:

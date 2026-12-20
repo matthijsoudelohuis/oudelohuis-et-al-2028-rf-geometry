@@ -410,15 +410,9 @@ def hist_corr_areas_labeling(sessions,corr_type='trace_corr',filternear=True,min
                             meancorr[ises,iap,ilp,ipp]      = np.nanmean(data)
                             varcorr[ises,iap,ilp,ipp]       = np.nanstd(data)
 
-                            if corr_type == 'trace_corr':
-                                n = len(sessions[ises].ts_F)
-                            elif corr_type in ['noise_corr','sig_corr','resp_corr','corr_shuffle']:
-                                n = np.shape(sessions[ises].respmat)[1]
-
-                            sigcorrdata = corrdata.copy()
-                            sigcorrdata = filter_corr_p(sigcorrdata,n,p_thr=0.01)
-                            fraccorr[0,ises,iap,ilp,ipp]       = np.sum(np.logical_and(cellfilter,sigcorrdata>0)) / np.sum(cellfilter)
-                            fraccorr[1,ises,iap,ilp,ipp]       = np.sum(np.logical_and(cellfilter,sigcorrdata<0)) / np.sum(cellfilter)
+                            sigpos, signeg = corr_sign_masks(sessions[ises], corr_type)
+                            fraccorr[0,ises,iap,ilp,ipp]       = np.sum(np.logical_and(cellfilter,sigpos)) / np.sum(cellfilter)
+                            fraccorr[1,ises,iap,ilp,ipp]       = np.sum(np.logical_and(cellfilter,signeg)) / np.sum(cellfilter)
 
     return bincenters,histcorr,meancorr,varcorr,fraccorr
 
@@ -441,11 +435,18 @@ def remove_fa_mode(R, areas, n_components=1):
     return Rc
 
 
-def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None):
+def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None, trial_filter=None, regressors=None,
+                          fa_scope='condition'):
     """Noise correlations without the first FA mode(s), as 04c's noise_corr_condFA: per stimulus condition (GR:
     direction, GN: center orientation x speed) the residuals (respmat minus the condition mean), the first
     n_components FA factors removed per area (remove_fa_mode), correlations per condition, then averaged over the
-    conditions with >= min_trials trials (default params['noise_min_trials']), NaN ignored. Full N x N, float32."""
+    conditions with >= min_trials trials (default params['noise_min_trials']), NaN ignored. Full N x N, float32.
+    trial_filter: boolean per trial, only these trials (e.g. one GN speed condition: the average over its
+    orientations). regressors: trials x k array (e.g. pupil x, y): per condition the residuals of every neuron are
+    regressed on the (condition-centered) regressors before the FA, coefficients fitted per condition; trials with a
+    NaN regressor are left out. n_components=0: no FA mode removed. fa_scope: 'condition' (default, as 01b: FA fitted
+    per condition, so the loadings can differ between stimuli) or 'pooled' (one FA per area on the residuals of all
+    conditions together: one stimulus-independent set of loadings, removed from every trial)."""
     min_trials  = params['noise_min_trials'] if min_trials is None else min_trials
     td          = ses.trialdata
     if protocol == 'GR':
@@ -454,17 +455,35 @@ def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None):
         cond    = (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
     else:
         raise ValueError('protocol must be GR or GN')
+    if trial_filter is not None:
+        cond    = np.where(np.asarray(trial_filter, dtype=bool), cond.astype(object), None)
+    if regressors is not None:
+        regressors = np.asarray(regressors, dtype=float).reshape(len(cond), -1)
+        cond    = np.where(np.all(np.isfinite(regressors), axis=1), cond.astype(object), None)
     X           = np.asarray(ses.respmat, dtype=float)
     areas       = ses.celldata['roi_name'].to_numpy()
     N           = X.shape[0]
     s, n        = np.zeros((N, N)), np.zeros((N, N), dtype=np.int32)
     with np.errstate(invalid='ignore', divide='ignore'):
-        for c in np.unique(cond):
+        res     = []
+        for c in pd.unique(cond[cond != None]):
             idx = np.where(cond == c)[0]
             if len(idx) < min_trials:
                 continue
             R   = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
-            C   = np.corrcoef(remove_fa_mode(R, areas, n_components))
+            if regressors is not None:
+                Z   = regressors[idx] - regressors[idx].mean(axis=0, keepdims=True)
+                R   = R - (np.linalg.lstsq(Z, R.T, rcond=None)[0].T) @ Z.T
+            if n_components > 0 and fa_scope == 'condition':
+                R   = remove_fa_mode(R, areas, n_components)
+            res.append(R)
+        if n_components > 0 and fa_scope == 'pooled' and len(res):
+            sizes   = np.cumsum([R.shape[1] for R in res])[:-1]
+            res     = np.split(remove_fa_mode(np.concatenate(res, axis=1), areas, n_components), sizes, axis=1)
+        elif fa_scope not in ('condition', 'pooled'):
+            raise ValueError("fa_scope must be 'condition' or 'pooled'")
+        for R in res:
+            C   = np.corrcoef(R)
             ok  = np.isfinite(C)
             s[ok] += C[ok]
             n   += ok
@@ -489,8 +508,27 @@ def compute_trace_corr_fa(ses, n_components=1, binwidth=None):
     return out
 
 
+def corr_sign_masks(ses, corr_type, alpha=None):
+    """Significantly positive and negative pairs (two boolean N x N matrices) of the correlation corr_type of session
+    ses at two-sided level alpha (default params['corr_thr']), from the stored per-pair test (01b: <corr>_logp, signed
+    -log10 one-sided p of rfgeometry.utils.corrsign_lib.signed_logp_matrix, loaded by load_pairwise with the
+    correlation). Covariances use the significance of the matching correlation (same sign). Raises if not loaded."""
+    alpha       = params['corr_thr'] if alpha is None else alpha
+    field       = corr_type.replace('_cov', '_corr') + '_logp'
+    if not hasattr(ses, field):
+        raise AttributeError('%s has no %s: load it with load_pairwise (sign=True, the default; rerun 01b if it is '
+                             'not stored). Significance exists for trace_corr, noise_corr and their _FA versions.'
+                             % (ses.session_id, field))
+    lp          = np.asarray(getattr(ses, field), dtype=np.float32)
+    thr         = -np.log10(alpha / 2)
+    with np.errstate(invalid='ignore'):
+        return lp > thr, lp < -thr
+
+
 def filter_corr_p(r,n,p_thr=0.01):
-    """Filter out non-significant correlations in a correlation matrix.
+    """DEPRECATED (December 2026): not a valid test (uses the t-distribution pdf, not a p-value, with n = frames or
+    trials; ~10x too many significant pairs for SP, see 06i/06j). Use corr_sign_masks (the stored calibrated test).
+    Filter out non-significant correlations in a correlation matrix.
     Parameters
     r : array
         Correlation matrix.
@@ -613,7 +651,7 @@ def mean_corr_areas_labeling(sessions,corr_type='trace_corr',absolute=False,
 def bin_corr_deltaxy(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='F',
                     rotate_prefori=False,deltaori=None,noise_thr=None,onlysameplane=False,
                     binresolution=5,tuned_thr=0,absolute=False,normalize=False,dsi_thr=0,
-                    filtersign=None,corr_thr=0.05,shufflefield=None):
+                    filtersign=None,corr_thr=None,shufflefield=None):
     """
     Binning pairwise correlations as a function of pairwise delta x and y position.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
@@ -706,12 +744,10 @@ def bin_corr_deltaxy(sessions,method='mean',areapairs=' ',layerpairs=' ',projpai
                     corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
             elif method=='frac':
                 corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
-                if filtersign == 'neg':
-                    fracsignfilter              = corrdata < np.nanpercentile(corrdata,(corr_thr*100))
-                elif filtersign =='pos':
-                    fracsignfilter              = corrdata > np.nanpercentile(corrdata,(100-corr_thr*100))
-                else:
+                if filtersign not in ['pos','neg']:
                     raise ValueError('filtersign must be either pos or neg if metohd==frac is chosen')
+                sigpos, signeg = corr_sign_masks(sessions[ises], corr_type, corr_thr)   # stored calibrated test (01b)
+                fracsignfilter = sigpos if filtersign == 'pos' else signeg
             else: 
                 raise ValueError('invalid method to apply to bins')
 
@@ -1281,12 +1317,18 @@ def _deltaori_range(deltaori):
 
 def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',projpairs=' ',corr_type='noise_corr',rf_type='Fsmooth',
                     r2_thr=0.2,noise_thr=None,filternear=False,binresolution=5,binlim=75,tuned_thr=0,tuned_filter='both',absolute=False,
-                    normalize=False,dsi_thr=0,dsi_filter='both',min_dist=None,filtersign=None,corr_thr=0.05,
+                    normalize=False,dsi_thr=0,dsi_filter='both',min_dist=None,filtersign=None,corr_thr=None,
                     rotate_prefori=False,deltaori=None,deltaoris=None,dpref_field='delta_pref',
                     centerori=None,centeroris=None,surroundori=None,
-                    shufflefield=None,center=None,surround=None,min_ncells=10):
+                    shufflefield=None,center=None,surround=None,min_ncells=10,space='rf'):
     """
     Binning pairwise correlations as a function of pairwise delta azimuth and elevation.
+    space='xy' bins by the anatomical offset in the imaging plane instead (um, celldata xloc / yloc as stored: delta
+    xloc on the 'azimuth' axis, delta yloc on the 'elevation' axis, target minus source; note that preprocesslib
+    fills xloc from suite2p med[0], the image row, and yloc from med[1], the column); then binlim,
+    binresolution, center and surround are in um (center and surround must be given: they do not default to params),
+    and there is no RF fit filter (r2_thr, rf_type ignored). With rotate_prefori the cortical offset is rotated by the
+    source's preferred (visual) orientation, as delta RF is.
     - Sessions are binned by areapairs, layerpairs, and projpairs.
     - Returns bincenters_2d, bin_2d, bin_2d_count, bin_dist, bin_dist_count, bincenters_dist, bin_angle_cent,
       bin_angle_cent_count, bin_angle_surr, bin_angle_surr_count, bincenters_angle.
@@ -1341,6 +1383,10 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
     """
     nSessions = len(sessions)
     min_dist  = params['min_dist'] if min_dist is None else min_dist
+    if space == 'xy':
+        assert center is not None and surround is not None, "space='xy': give center and surround in um"
+    elif space != 'rf':
+        raise ValueError("space must be 'rf' or 'xy'")
     center    = params['geom_center'] if center is None else center
     surround  = params['geom_surround'] if surround is None else surround
 
@@ -1396,15 +1442,25 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
             elif shufflefield == 'XY':
                 celldata['xloc'],celldata['yloc'] = my_shuffle_celldata_joint(celldata['xloc'],celldata['yloc'],
                                                                 celldata['roi_name'])
+            elif shufflefield == 'corrdata' and filtersign is not None:
+                # shuffle the correlations and their significance jointly
+                sigpos, signeg  = corr_sign_masks(sessions[ises], corr_type, corr_thr)
+                perm            = np.random.permutation(corrdata.size)
+                corrdata        = corrdata.ravel()[perm].reshape(corrdata.shape)
+                sigpos, signeg  = sigpos.ravel()[perm].reshape(corrdata.shape), signeg.ravel()[perm].reshape(corrdata.shape)
             elif shufflefield == 'corrdata':
                 corrdata = my_shuffle(corrdata,method='random',axis=None)
             elif shufflefield is not None:
                 celldata = my_shuffle_celldata(celldata,shufflefield,keep_roi_name=True)
 
-            if 'rf_r2_' + rf_type in celldata:
+            if space == 'xy' or 'rf_r2_' + rf_type in celldata:
 
-                el              = celldata['rf_el_' + rf_type].to_numpy()
-                az              = celldata['rf_az_' + rf_type].to_numpy()
+                if space == 'xy':   # anatomical offset (um): x on the azimuth axis, y on the elevation axis
+                    el          = celldata['yloc'].to_numpy(dtype=float)
+                    az          = celldata['xloc'].to_numpy(dtype=float)
+                else:
+                    el          = celldata['rf_el_' + rf_type].to_numpy()
+                    az          = celldata['rf_az_' + rf_type].to_numpy()
 
                 # delta_az[i,j] = az_j - az_i: row i is the source, column j the target (TARGET minus SOURCE, the
                 # vector from the source RF to the target RF; see the sign convention note in the docstring)
@@ -1429,27 +1485,24 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 if normalize:
                     corrdata = corrdata - np.nanmean(corrdata,axis=None)
 
-                if sessions[ises].sessiondata['protocol'][0] == 'SP':
-                    n = len(sessions[ises].ts_F)
-                elif corr_type == 'trace_corr':
-                    n = len(sessions[ises].ts_F)
-                elif corr_type in ['noise_corr','noise_cov','sig_corr']:
-                    n = np.shape(sessions[ises].respmat)[1]
-                sigcorrdata = corrdata.copy()
+                # Significantly positive / negative pairs: the stored calibrated per-pair test (01b <corr>_logp,
+                # loaded by load_pairwise) at two-sided alpha corr_thr (default params['corr_thr'])
+                if filtersign in ['pos','neg'] and shufflefield != 'corrdata':
+                    sigpos, signeg  = corr_sign_masks(sessions[ises], corr_type, corr_thr)
 
                 if method=='mean':
                     if filtersign == 'neg':
-                        corrsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) < 0
+                        corrsignfilter              = signeg
                     elif filtersign =='pos':
-                        corrsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) > 0
+                        corrsignfilter              = sigpos
                     else:
                         corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
                 elif method=='frac':
                     corrsignfilter = np.ones((len(celldata),len(celldata))).astype(bool)
                     if filtersign == 'neg':
-                        fracsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) < 0
+                        fracsignfilter              = signeg
                     elif filtersign =='pos':
-                        fracsignfilter              = filter_corr_p(sigcorrdata,n,p_thr=corr_thr) > 0
+                        fracsignfilter              = sigpos
                     else:
                         raise ValueError('filtersign must be either pos or neg if metohd==frac is chosen')
                 else: 
@@ -1462,8 +1515,11 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
                 else: 
                     nearfilter      = np.ones((len(celldata),len(celldata))).astype(bool)
 
-                rffilter        = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
-                rffilter        = np.logical_and(rffilter[0],rffilter[1])
+                if space == 'xy':
+                    rffilter    = np.ones((len(celldata),len(celldata)),dtype=bool)
+                else:
+                    rffilter    = np.meshgrid(celldata['rf_r2_' + rf_type]> r2_thr,celldata['rf_r2_'  + rf_type] > r2_thr)
+                    rffilter    = np.logical_and(rffilter[0],rffilter[1])
                 
                 signalfilter    = np.meshgrid(noise_ok(celldata,noise_thr),noise_ok(celldata,noise_thr))
                 signalfilter    = np.logical_and(signalfilter[0],signalfilter[1])
@@ -2877,7 +2933,8 @@ def session_mean_map(data_ses,count_ses,min_counts=None,min_sessions=1,gaussian_
 
 
 def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,areapairs=' ',layerpairs=' ',projpairs=' ',
-                      ilp=0,ipp=0,gaussian_sigma=0.8,centerthr=20,min_counts=None,min_sessions=1,cmap='hot',perclim=2):
+                      ilp=0,ipp=0,gaussian_sigma=0.8,centerthr=20,min_counts=None,min_sessions=1,cmap='hot',perclim=2,
+                      lim=60,unit='deg'):
     """2D (rotated) delta RF maps per delta ori (columns) and area pair (rows), averaged over sessions.
 
     bin_2d_ses, bin_2d_count_ses: per session, as returned by bin_corr_deltarf_ses with deltaoris=...:
@@ -2885,14 +2942,15 @@ def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,a
     ipp (default the first, e.g. the only one when layerpairs=' '). In each session, bins with fewer than min_counts
     pairs (default params['min_counts']) are left out; the map is the mean over sessions (each session weighs the
     same), shown where at least min_sessions sessions contribute. deltaoris=[None] for a single map without delta ori
-    split (add a leading axis of length 1 to the arrays).
+    split (add a leading axis of length 1 to the arrays). lim: axis limits (+-lim), unit: axis label unit ('deg' for
+    delta RF; e.g. lim=300, unit='um' for the anatomical maps of bin_corr_deltarf_ses(space='xy')).
     """
     #Definitions of azimuth, elevation and delta RF 2D space:
     delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
     # delta_el,delta_az   = np.meshgrid(bincenters_2d,bincenters_2d)
     # delta_az,delta_el   = np.meshgrid(bincenters_2d,bincenters_2d)
     
-    deglim              = 60
+    deglim              = lim
     clrs_areapairs      = get_clr_area_pairs(areapairs)
     if len(areapairs)==1:
         clrs_areapairs =[clrs_areapairs]
@@ -2927,8 +2985,8 @@ def plot_2D_mean_corr_dori(bin_2d_ses,bin_2d_count_ses,bincenters_2d,deltaoris,a
             ax.set_title(areapair if deltaori is None else '%s-%s deg' % (areapair, deltaori),c=clrs_areapairs[iap])
             ax.set_xlim([-deglim,deglim])
             ax.set_ylim([-deglim,deglim])
-            ax.set_ylabel(u'Δ deg Orthogonal')
-            ax.set_xlabel(u'Δ deg Collinear')
+            ax.set_ylabel(u'Δ %s Orthogonal' % unit)
+            ax.set_xlabel(u'Δ %s Collinear' % unit)
             circle=plt.Circle((0,0),centerthr, color='white', fill=False,linestyle='--')
             ax.add_patch(circle)
             

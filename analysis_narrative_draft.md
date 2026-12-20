@@ -53,7 +53,7 @@ Advantages over binned maps plus CSI/RAI:
 
 1. **Upper/lower asymmetry in the V1-PM maps (slide 32, 0°).** Such maps should be point-symmetric. Slide 16
    shows V1-PM ΔAz offset by about −30°, so V1-PM pairs sample one side of ΔRF space. A point-symmetry check and
-   the shuffled-orientation null should be part of validation (`05d`) before any across-area geometry claim.
+   the shuffled-orientation null should be part of validation (`06c`) before any across-area geometry claim.
 2. **Spontaneous-activity results disagree between slides.** The conclusions slide (62) says "iso-tuned
    collinear surround in spontaneous". Slide 30 says V1 collinear is not significant and PM is perpendicular;
    gratings give perpendicular in both areas (slide 50). Step W4 has to settle this with one fixed metric.
@@ -76,7 +76,7 @@ Advantages over binned maps plus CSI/RAI:
 - **Q0b.** How are preferred orientations distributed? Cardinal and 90° (visual-flow) over-representation in PM
   means that "collinear" partly means "along azimuth".
 - **Output:** the shuffled-orientation null map per area pair, used by all later geometry steps.
-- Scripts: `02a`–`02c`, `03a`; null map in `05d`.
+- Scripts: `02a`–`02c`, `03a`; null map in `06c`.
 
 ### Within area (05)
 
@@ -84,11 +84,11 @@ Order follows the original points 1–4, with spontaneous activity tested before
 
 | Step | Question | Test | Data | Script |
 |---|---|---|---|---|
-| W1 | Are correlations organized in visual space beyond cortical distance? | ΔRF effect within anatomical-distance bins (2D distance × ΔRF, or the regression). PM's scatter of ΔRF at fixed distance gives leverage. | GR+GN noise corr, SP trace corr | `05a`, `05b` |
-| W2 | Is the Δori dependence shared multiplicative gain (cortical state)? | Δori curve before vs after removing the first FA mode / a gain model; Δori × ΔRF interaction ≈ 0 (additive) | GR+GN | new, `05c` extended |
-| W3 | Like-to-like correlations locally, without a stimulus? | Δori × distance and Δori × ΔRF interaction | SP (tuning from the same-day GR/GN session) | `05g` part 1 |
-| W4a | Is the map anisotropic regardless of tuning? | Unrotated ΔAz/ΔEl maps vs the sampling null | SP, then GR+GN | `05d`, `05e`–`05g` |
-| W4b | Is there anisotropy relative to preferred orientation (collinear vs perpendicular)? | cos 2θ_rel coefficient (> 0 = collinear), vs the shuffled-orientation null | SP first; GR+GN on gain-removed correlations | `05e`–`05g` |
+| W1 | Are correlations organized in visual space beyond cortical distance? | ΔRF effect within anatomical-distance bins (2D distance × ΔRF, or the regression). PM's scatter of ΔRF at fixed distance gives leverage. | GR+GN noise corr, SP trace corr | `05a`, `06a` |
+| W2 | Is the Δori dependence shared multiplicative gain (cortical state)? | Δori curve before vs after removing the first FA mode / a gain model; Δori × ΔRF interaction ≈ 0 (additive) | GR+GN | new, `06b` extended |
+| W3 | Like-to-like correlations locally, without a stimulus? | Δori × distance and Δori × ΔRF interaction | SP (tuning from the same-day GR/GN session) | `06f` part 1 |
+| W4a | Is the map anisotropic regardless of tuning? | Unrotated ΔAz/ΔEl maps vs the sampling null | SP, then GR+GN | `06c`, `06d`–`06f` |
+| W4b | Is there anisotropy relative to preferred orientation (collinear vs perpendicular)? | cos 2θ_rel coefficient (> 0 = collinear), vs the shuffled-orientation null | SP first; GR+GN on gain-removed correlations | `06d`–`06f` |
 | W4c | Does the geometry depend on tuning similarity? | β per Δori class (iso / oblique / ortho) | same | same |
 | W4d | Ahead vs behind for direction-selective neurons | Rotate by preferred direction, DS neurons only; cos θ_dir term | GR (16 directions) | new |
 
@@ -98,11 +98,11 @@ Control for W4 on gratings: rotation by stimulus orientation, per condition.
 
 | Step | Question | Test | Script |
 |---|---|---|---|
-| A1 | Are V1–PM interactions retinotopically matched? | Correlation vs ΔRF and vs **RF overlap** (PM RFs are about 2.5× larger, so overlap may predict better than ΔRF) | `06a`, `06b` |
+| A1 | Are V1–PM interactions retinotopically matched? | Correlation vs ΔRF and vs **RF overlap** (PM RFs are about 2.5× larger, so overlap may predict better than ΔRF) | `07a`, `07b` |
 | A2 | Gain across areas, and whose tuning matters? | Δori effect; 2×2 split by V1 tuned/untuned × PM tuned/untuned | new, 06 |
-| A3 | Layer | V1L2/3–PML2/3 vs V1L2/3–PML5 for A1 and A2 | `06a`, `06c` |
-| A4 | Geometry | Directed maps: V1-PM (rotated by the V1 neuron) vs PM-V1 (rotated by the PM neuron); same regression as W4. Does across differ from within (perpendicular surround)? | `06b`–`06d` |
-| A5 | Center vs surround sign (Fisek inverse Mexican hat) | Radial profile split into positive and negative correlations, per layer | `06a` |
+| A3 | Layer | V1L2/3–PML2/3 vs V1L2/3–PML5 for A1 and A2 | `07a`, `07c` |
+| A4 | Geometry | Directed maps: V1-PM (rotated by the V1 neuron) vs PM-V1 (rotated by the PM neuron); same regression as W4. Does across differ from within (perpendicular surround)? | `07b`–`07d` |
+| A5 | Center vs surround sign (Fisek inverse Mexican hat) | Radial profile split into positive and negative correlations, per layer | `07a` |
 
 ### Projection identity (07): only after 06 is established
 
@@ -117,7 +117,7 @@ Control for W4 on gratings: rotation by stimulus orientation, per condition.
 - **L4. Directionality:** lagged correlations (t+1 frame) for FF vs FB pairs.
 - **Power:** lab-lab is essentially empty (slides 56–58). Drop it, pool Δori into iso and ortho, and use paired
   within-session comparisons.
-- Scripts: `07a`–`07g`.
+- Scripts: `08a`–`07g`.
 
 ### Generalization (08, 09)
 Multivariate checks (RRR between matched vs mismatched RF populations, CCA weight maps vs ΔRF), then whether the
