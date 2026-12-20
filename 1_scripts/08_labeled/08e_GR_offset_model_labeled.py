@@ -3,7 +3,8 @@
 Labeled vs unlabeled source neurons with the offset model (geom_lib.fit_offset_model, validated in 08d), GR noise
 correlations. First comparison: feedback, AREAPAIR = 'PM-V1': PM source neurons labeled as V1-projecting (PMlab, 'lab')
 vs PM neurons without label ('unl', not determined), partners unlabeled V1 neurons (projection pairs 'lab-unl' vs
-'unl-unl'). Other comparisons with AREAPAIR 'V1-PM' (feedforward), 'V1-V1', 'PM-PM' (outputs in out/<AREAPAIR>/).
+'unl-unl'). Feedforward (V1lab vs V1unl -> PM) is in 08f_GR_offset_model_labeled_FF; other comparisons with AREAPAIR
+'V1-V1', 'PM-PM' (outputs in out/<AREAPAIR>/).
 1. Rotated ΔRF maps per Δori (the source's preferred direction rotates ΔRF; Δori from 01b delta_pref) for the mean
    correlation and the fractions of significantly positive / negative pairs (01b per-pair test, two-sided alpha
    params['corr_thr']): labeled, unlabeled and the per-session difference lab - unl (mean over sessions).

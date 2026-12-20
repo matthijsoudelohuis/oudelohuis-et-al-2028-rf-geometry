@@ -233,7 +233,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   Offset model (`geom_lib.fit_offset_model`): harmonic baseline per |ΔRF| bin shared by all pairs (so estimated mostly
   from unlabeled sources) plus five offsets for labeled-source pairs (level, center, surround A2/A1/B2), per session,
   then across sessions; explained and validated on simulated sessions in `08d_offset_model_validation` (recovery per
-  scenario, false positive rate, spread vs separate fits).
+  scenario, false positive rate, spread vs separate fits); fitted to GR noise correlations (k0 and k1) for feedback
+  (`08e_GR_offset_model_labeled`, PMlab vs PMunl -> V1) and feedforward (`08f_GR_offset_model_labeled_FF`, V1lab vs
+  V1unl -> PM): lab/unl/lab - unl maps per Δori and the offsets per session and Δori group.
 - `09_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
   populations (`09a`), the covariance dimensions carrying the collinear structure (`09b`, sketch), CCA weight
   maps vs ΔRF (`09c`).
