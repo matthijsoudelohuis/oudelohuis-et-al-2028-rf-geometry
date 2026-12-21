@@ -12,8 +12,9 @@ Angular bins (bin_corr_deltarf_ses): 0 and 180 deg = collinear, 90 deg = ahead (
 
 Sections: rotated 2D maps for all pairs (only the source neuron direction selective), maps per delta_pref_dir
 (0-180 in steps of 22.5; mean, fraction positive / negative), and per delta_pref_dir the ahead - behind difference
-(center and surround) and the surround CSI (collinear - perpendicular). Last section: composition control, the surround
+(center and surround) and the surround CSI (collinear - perpendicular). Last sections: composition control, the surround
 terms estimated within source preferred directions (stratified) vs naive and composition-only, k0 and k1.
+Then the origin of the V1-PM ahead / behind composition term: RF offset, sampling and correlation level per direction.
 Preferred direction is only meaningful for direction-selective neurons: neurons are filtered on DSI > dsi_thr
 (both neurons for the delta_pref_dir split, the source only for the all-pairs map), plus the tuning threshold.
 Data: the GR dataset (01a) with the noise correlations and pair geometry (01b, load_pairwise; delta_pref_dir is
@@ -278,3 +279,97 @@ for it, (term, ylabel) in enumerate(terms.items()):
 axes[0, 0].legend(frameon=False, fontsize=5)
 fig.tight_layout()
 my_savefig(fig, savedir, 'Direction_stratified_surround_terms_GR')
+
+#%% ##############################################################################################################
+# Where does the ahead / behind composition term come from (V1-PM, k0)? Candidate: a systematic V1-PM RF offset in
+# azimuth plus higher correlations for neurons preferring horizontal motion. An offset puts targets ahead of sources
+# preferring one horizontal direction and behind those preferring the opposite one, so this cancels unless the two
+# directions differ in number of pairs, offset or correlation level.
+# Composition term (A1, surround) with the correlation of each pair replaced by the mean of its |ΔRF| bin and source
+#   orientation = preferred orientation (mod 180): level differences between orientations only (the candidate above)
+#   direction   = preferred direction (mod 360): also level differences between opposite directions
+# Also per session: mean ΔRF on the screen (target PM - source V1, + azimuth = right, + elevation = up), and per source
+# preferred direction the fraction of surround pairs, their mean sin(theta) (> 0: ahead) and correlation level.
+# p values: t-tests across sessions, not corrected.
+# ##############################################################################################################
+offgroups   = {'all': (0, 180), 'same (0-22.5)': (0, 22.5), 'opposite (157.5-180)': (157.5, 180)}
+rows_a, rows_d = [], []
+for ses in sessions:
+    if not np.isin(['V1', 'PM'], ses.celldata['roi_name'].unique()).all():
+        continue
+    az, el      = (ses.celldata['rf_%s_%s' % (c, params['rf_type'])].to_numpy(float) for c in ('az', 'el'))
+    P           = pd.DataFrame(extract_pairs(ses, 'V1-PM', corr_type='noise_corr', tuned_thr=params['tuned_thr'],
+                                             dsi_thr=dsi_thr, dpref_field='delta_pref_dir', rmax=redges[-1]))
+    P['pref_dir'] = np.mod(ses.celldata['pref_ori'].to_numpy(float), 360)[P['src']]
+    P['pref_ax']  = np.mod(P['pref_dir'], 180)
+    P['rbin']     = np.digitize(P['r'], redges)
+    P['daz'], P['del'] = az[P['tgt']] - az[P['src']], el[P['tgt']] - el[P['src']]
+    for group, (dmin, dmax) in offgroups.items():
+        Q       = P[(P['dori'] >= dmin) & (P['dori'] <= dmax)]
+        if len(Q) < 10 * params['min_counts']:
+            continue
+        U       = Q[(Q['r'] >= params['geom_surround'][0]) & (Q['r'] <= params['geom_surround'][1])]
+        row     = dict(session_id=ses.session_id, group=group, npairs=len(Q), daz=U['daz'].mean(), delev=U['del'].mean(),
+                       frac_azimuth=np.mean(U['daz'].abs() > U['del'].abs()))
+        for name, y in [('observed', Q['corr']),
+                        ('orientation', Q.groupby(['pref_ax', 'rbin'])['corr'].transform('mean')),
+                        ('direction', Q.groupby(['pref_dir', 'rbin'])['corr'].transform('mean'))]:
+            row['a1_' + name] = harmonic_surround(fit_harmonic(Q['r'], Q['theta'], y, redges, weights=Q['w']), redges, 'A1')
+        rows_a.append(row)
+        for d, G in U.groupby('pref_dir'):
+            rows_d.append(dict(session_id=ses.session_id, group=group, pref_dir=d, npairs=len(G), frac_pairs=len(G) / len(U),
+                               sin_theta=np.sin(G['theta']).mean(), corr=G['corr'].mean()))
+offdf, dirdf = pd.DataFrame(rows_a), pd.DataFrame(rows_d)
+offdf.to_csv(os.path.join(savedir, 'AheadBehind_origin_per_session_V1-PM_GR.csv'), index=False)
+dirdf.to_csv(os.path.join(savedir, 'AheadBehind_origin_per_direction_V1-PM_GR.csv'), index=False)
+
+#%% Statistics: offset, A1 predictions, and horizontal (90, 270) vs vertical (0, 180) and 90 vs 270 sources
+rows        = []
+for group in offgroups:
+    O       = offdf[offdf['group'] == group].set_index('session_id')
+    tests   = {c: O[c] for c in ['daz', 'delev', 'a1_observed', 'a1_orientation', 'a1_direction']}
+    for col in ['frac_pairs', 'corr']:
+        W   = dirdf[dirdf['group'] == group].pivot(index='session_id', columns='pref_dir', values=col)
+        tests[col + ' horizontal - vertical'] = (W[90] + W[270] - W[0] - W[180]) / 2
+        tests[col + ' 90 - 270']              = W[90] - W[270]
+    for name, v in tests.items():
+        v   = v.dropna()
+        rows.append(dict(group=group, measure=name, nses=len(v), mean=v.mean(), sem=v.sem(), p=stats.ttest_1samp(v, 0).pvalue))
+offstats    = pd.DataFrame(rows)
+offstats.to_csv(os.path.join(savedir, 'AheadBehind_origin_tests_V1-PM_GR.csv'), index=False)
+print(offstats.round(4).to_string(index=False))
+print('surround pairs separated mainly in azimuth: %.2f' % offdf.loc[offdf['group'] == 'all', 'frac_azimuth'].mean())
+
+#%% Figure: RF offset per session, sampling and correlation level per source preferred direction, A1 predictions
+groupcolors = {'all': 'k', 'same (0-22.5)': 'tab:blue', 'opposite (157.5-180)': 'tab:orange'}
+fig, axes   = plt.subplots(1, 4, figsize=panel_figsize(4, 1))
+O           = offdf[offdf['group'] == 'all']
+axes[0].scatter(O['daz'], O['delev'], s=8, color='grey')
+axes[0].errorbar(O['daz'].mean(), O['delev'].mean(), xerr=O['daz'].sem(), yerr=O['delev'].sem(), color='k', marker='o', ms=4)
+axes[0].axhline(0, color='grey', lw=0.5, ls='--')
+axes[0].axvline(0, color='grey', lw=0.5, ls='--')
+axes[0].set_xlabel('Mean Δ azimuth, PM - V1 (deg)')
+axes[0].set_ylabel('Mean Δ elevation, PM - V1 (deg)')
+axes[0].set_title('RF offset per session\n(surround pairs)', fontsize=6)
+for ax, col, ylabel in [(axes[1], 'sin_theta', 'Mean sin θ (>0 ahead)'), (axes[2], 'corr', 'Noise corr. (surround)')]:
+    for group, color in groupcolors.items():
+        g   = dirdf[dirdf['group'] == group].groupby('pref_dir')[col]
+        ax.errorbar(g.mean().index, g.mean(), g.sem(), color=color, marker='o', ms=2, label=group)
+    ax.set_xticks([0, 90, 180, 270])
+    ax.set_xlabel('V1 pref. direction (deg)\n(90 = right, 270 = left)')
+    ax.set_ylabel(ylabel)
+axes[1].axhline(0, color='grey', lw=0.5, ls='--')
+axes[2].legend(frameon=False, fontsize=5, title='Δ pref. dir', title_fontsize=5, loc='lower center',
+               bbox_to_anchor=(0.5, 1))
+for ig, group in enumerate(offgroups):
+    for ifit, (name, color) in enumerate([('observed', 'k'), ('orientation', 'tab:purple'), ('direction', 'tab:orange')]):
+        T   = offstats[(offstats['group'] == group) & (offstats['measure'] == 'a1_' + name)].iloc[0]
+        axes[3].errorbar(ig + (ifit - 1) * 0.22, T['mean'], T['sem'], color=color, marker='o', ms=3, ls='none',
+                         label=name if ig == 0 else None)
+axes[3].axhline(0, color='grey', lw=0.5, ls='--')
+axes[3].set_xticks(range(len(offgroups)), [g.replace(' (', '\n(') for g in offgroups], fontsize=5)
+axes[3].set_ylabel('Ahead - behind (A1, surround)')
+axes[3].legend(frameon=False, fontsize=5, title='A1 observed / predicted from level per', title_fontsize=5,
+               loc='lower center', bbox_to_anchor=(0.5, 1))
+fig.tight_layout()
+my_savefig(fig, savedir, 'AheadBehind_origin_V1-PM_GR')
