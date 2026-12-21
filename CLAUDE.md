@@ -251,7 +251,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   `ImageNumber` indexes the image array directly (offset checked in 10h); image row 0 is the bottom of the screen
   (fixed after the sparse-noise check gave el r = -0.6). Pair measures in 10i are cross-fitted (source RF from the
   presentation-1 filter, target from presentation 2): filters fitted on the same trials pick up the noise correlation
-  and double the apparent filter-similarity effect.
+  and inflate the filter-similarity effect 1.6-3.4x. Report with example fits: `report_IM_noisecorr.md` in 10i's `out/`
+  (06q has `report_shared_mode_anisotropy.md`).
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning

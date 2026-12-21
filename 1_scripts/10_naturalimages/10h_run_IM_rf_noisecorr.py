@@ -256,3 +256,36 @@ for ses in sessions:
              rf_cos_self=np.diag(C).astype(np.float32))           # split-half reliability of each filter
     print(ses.session_id, 'cross-fit: median split-half filter cosine %.2f' % np.median(np.diag(C)), flush=True)
     del ses.respmat, R
+
+
+#%% 6. Example neurons for 10i: filters (mean fit, presentation 1, presentation 2) and held-out predictions
+# Chosen by rule, not by eye: in LPE13959 (has sparse-noise RFs), per area the included neurons (10i criteria; V1 also
+# sparse-noise r2 > 0.2, PM not: only one included PM neuron passes that) at fixed percentiles of the RF quality q.
+EX_SESSION  = 'LPE13959_2025_02_24'
+EX_PCT      = [95, 75, 50, 5]
+fe          = os.path.join(resultdir, 'IM_examples.npz')
+if not os.path.exists(fe):
+    ses     = [s for s in sessions if s.session_id == EX_SESSION][0]
+    d       = np.load(os.path.join(resultdir, 'IM_%s.npz' % EX_SESSION))
+    rf      = pd.read_csv(os.path.join(resultdir, 'IM_rf_%s.csv' % EX_SESSION))
+    ok      = (rf['q'] > 0.3) & (rf['r_test'] > 0.15) & (rf['ev'] > 0.1)
+    ex      = []
+    for area in ['V1', 'PM']:
+        idx = np.where(ok & (rf['roi_name'] == area) & ((area == 'PM') | (rf['rf_r2_F'] > 0.2)))[0]
+        idx = idx[np.argsort(rf['q'].to_numpy()[idx])]
+        ex += [idx[int(round(p / 100 * (len(idx) - 1)))] for p in EX_PCT]
+    ex      = np.array(ex)
+    ses.load_respmat(calciumversion='deconv', keepraw=False)
+    R       = np.asarray(ses.respmat, float)[ex] / ses.celldata['meanF'].to_numpy()[ex][:, None]
+    img     = ses.trialdata['ImageNumber'].to_numpy()
+    uimg, cnt = np.unique(img, return_counts=True)
+    rep10, rep2 = uimg[cnt >= 10], uimg[(cnt >= 2) & (cnt < 10)]
+    lam     = rf['lam'].to_numpy()[ex]
+    Yh      = [np.array([R[:, np.where(img == i)[0][p]] for i in rep2]) for p in (0, 1)]
+    W       = d['W'][:, ex].astype(float)
+    base    = np.mean([R[:, img == i].mean(1) for i in rep2], axis=0)
+    np.savez(fe, ex=ex, W=W, W1=ridge_fixed(Ximg[rep2], Yh[0], lam), W2=ridge_fixed(Ximg[rep2], Yh[1], lam),
+             pred=Ximg[rep10] @ W + base, obs=np.array([R[:, img == i].mean(1) for i in rep10]),
+             obs_sem=np.array([R[:, img == i].std(1, ddof=1) / np.sqrt((img == i).sum()) for i in rep10]),
+             ny=ny, nx=nx, az_c=az_c, el_c=el_c)
+    print('examples saved', ex)

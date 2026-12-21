@@ -16,7 +16,7 @@ Pair measures are cross-fitted (10h, cell 5): source RF (position, orientation) 
 1, target RF from presentation 2, filter similarity between presentation-1 and presentation-2 filters; with filters
 fitted on the same trials, the noise correlation itself makes the filters of correlated pairs alike ('cos_same', kept
 to show the size of that leak).
-Inclusion: RF quality q = r_test / r_max > Q_THR and r_test > R_THR (both neurons), pairs >= params['min_dist'] um
+Inclusion: RF quality q = r_test / r_max > Q_THR and r_test > R_THR and explainable variance > EV_THR (both neurons), pairs >= params['min_dist'] um
 apart; orientation analyses also filter OSI > OSI_THR (filter orientation selectivity) for both neurons.
 """
 
@@ -38,6 +38,7 @@ SESSIONS    = ['LPE11495_2024_02_29', 'LPE11622_2024_03_27', 'LPE11998_2024_05_0
                'LPE13959_2025_02_24']
 Q_THR       = 0.3       # RF quality (r_test / noise ceiling)
 R_THR       = 0.15      # held-out prediction correlation
+EV_THR      = 0.1       # explainable variance of the 10-repeat means; below it the ceiling is ~0 and q is meaningless
 OSI_THR     = 0.2       # orientation selectivity of the filter spectrum (orientation analyses)
 AREAPAIRS   = ['V1-V1', 'PM-PM', 'V1-PM']
 redges      = np.arange(0, 55, 5)
@@ -57,7 +58,7 @@ def session_pairs(sid):
     d       = np.load(os.path.join(resultdir, 'IM_%s.npz' % sid))
     dx      = np.load(os.path.join(resultdir, 'IM_xfit_%s.npz' % sid))
     rf      = pd.read_csv(os.path.join(resultdir, 'IM_rf_%s.csv' % sid))
-    good    = ((rf['q'] > Q_THR) & (rf['r_test'] > R_THR)).to_numpy()
+    good    = ((rf['q'] > Q_THR) & (rf['r_test'] > R_THR) & (rf['ev'] > EV_THR)).to_numpy()
     out     = []
     for ap in AREAPAIRS:
         a1, a2  = ap.split('-')
@@ -101,11 +102,11 @@ for sid in SESSIONS:
 
 #%% 0. RF quality, position vs sparse noise, orientation distribution
 RF      = pd.concat([rf.assign(session_id=s) for s, rf in rfs.items()])
-RF['good'] = (RF['q'] > Q_THR) & (RF['r_test'] > R_THR)
+RF['good'] = (RF['q'] > Q_THR) & (RF['r_test'] > R_THR) & (RF['ev'] > EV_THR)
 print(RF.groupby(['session_id', 'roi_name'])['good'].agg(['mean', 'sum']).round(2))
 fig, axes = plt.subplots(1, 4, figsize=panel_figsize(4, 1))
 for area, clr in zip(['V1', 'PM'], get_clr_areas(['V1', 'PM'])):
-    axes[0].hist(RF.loc[RF['roi_name'] == area, 'q'].clip(-0.5, 1.5), bins=40, histtype='step', color=clr, label=area,
+    axes[0].hist(RF.loc[(RF['roi_name'] == area) & (RF['ev'] > EV_THR), 'q'].clip(-0.5, 1.5), bins=40, histtype='step', color=clr, label=area,
                  density=True)
 axes[0].axvline(Q_THR, color='k', ls=':', lw=0.5)
 axes[0].set_xlabel('RF quality r_test / r_max')
@@ -259,3 +260,86 @@ for (ap, sel), G in harm.groupby(['ap', 'sel']):
 htab    = pd.DataFrame(htab)
 htab.to_csv(os.path.join(savedir, 'IM_orientation_frame_summary.csv'), index=False)
 print(htab.round(5).to_string())
+
+fig, axes = plt.subplots(1, len(AREAPAIRS), figsize=panel_figsize(len(AREAPAIRS), 1), sharey=True, squeeze=False)
+for iap, ap in enumerate(AREAPAIRS):
+    ax  = axes[0, iap]
+    for isel, sel in enumerate(['iso', 'ortho', 'all']):
+        for ic, (c, clr, mfc) in enumerate([('naive_k0', 'grey', 'none'), ('stratified_k0', 'grey', 'grey'),
+                                            ('naive_k1', 'k', 'none'), ('stratified_k1', 'k', 'k')]):
+            v   = harm.loc[(harm['ap'] == ap) & (harm['sel'] == sel), c].dropna()
+            if len(v) < 3:                                        # PM-PM iso / ortho: 2 sessions
+                continue
+            m, s, p, n = msp(v)
+            xp  = isel + (ic - 1.5) * 0.18
+            ax.errorbar(xp, m, s, marker='o', ms=3, color=clr, mfc=mfc, ls='none', label=c.replace('_', ' ') if isel == 2 else None)
+            if p < 0.05:
+                ax.text(xp, m + s, '*', ha='center', fontsize=6)
+    ax.axhline(0, color='grey', lw=0.5, ls=':')
+    ax.set_xticks(range(3), ['iso', 'ortho', 'all'])
+    ax.set_xlim(-0.5, 2.5)
+    ax.set_title(ap, fontsize=6)
+axes[0, 0].set_ylabel('perpendicular enhancement\n(perp. - coll., surround, corr.)')
+axes[0, 0].legend(frameon=False, fontsize=5)
+fig.tight_layout()
+my_savefig(fig, savedir, 'IM_orientation_frame')
+
+
+#%% 4. Example RF fits (10h, cell 6): neurons at fixed percentiles of the RF quality per area, not hand-picked
+D       = np.load(os.path.join(resultdir, 'IM_examples.npz'))
+rf      = rfs['LPE13959_2025_02_24']
+ny, nx  = int(D['ny']), int(D['nx'])
+fig, axes = plt.subplots(len(D['ex']), 4, figsize=panel_figsize(4, len(D['ex'])))
+for i, n in enumerate(D['ex']):
+    c   = rf.iloc[n]
+    for j, (key, ttl) in enumerate([('W', 'filter, both presentations'), ('W1', 'presentation 1'), ('W2', 'presentation 2')]):
+        ax  = axes[i, j]
+        F   = D[key][:, i].reshape(ny, nx)
+        v   = np.abs(F).max()
+        ax.pcolormesh(D['az_c'], D['el_c'], F, cmap='RdBu_r', vmin=-v, vmax=v, shading='nearest', rasterized=True)
+        if c['rf_r2_F'] > 0.2:
+            ax.plot(c['rf_az_F'], c['rf_el_F'], 'k+', ms=5, mew=0.8)      # sparse-noise RF center
+        ax.plot(c['rf_az_IM'], c['rf_el_IM'], 'o', mfc='none', mec='k', ms=5, mew=0.6)
+        ax.set_xlim(max(0, c['rf_az_IM'] - 35), min(135, c['rf_az_IM'] + 35))
+        ax.set_aspect('equal')
+        ax.set_title(('%s, q = %.2f\n' % (c['roi_name'], c['q']) if j == 0 else '') + ttl, fontsize=6)
+        ax.set_xlabel('azimuth (deg)')
+        if j == 0:
+            ax.set_ylabel('elevation (deg)')
+    ax  = axes[i, 3]
+    ax.errorbar(D['pred'][:, i], D['obs'][:, i], D['obs_sem'][:, i], fmt='o', ms=1.5, color='k', ecolor='lightgrey', elinewidth=0.4)
+    ax.set_xlabel('predicted response')
+    ax.set_ylabel('measured (10 repeats)')
+    ax.set_title('100 held-out images: r = %.2f\n(ceiling %.2f)' % (c['r_test'], np.sqrt(c['ev'])), fontsize=6)
+fig.tight_layout()
+my_savefig(fig, savedir, 'IM_example_RF_fits')
+
+
+#%% 5. Noise correlation vs cross-fitted filter similarity, for near and distant RFs (raw data behind section 2)
+cedges  = np.arange(-0.25, 0.51, 0.125)
+ccent   = (cedges[:-1] + cedges[1:]) / 2
+rows_c  = []
+for sid, P in pairs.items():
+    for ap, G in P.groupby('ap'):
+        for rl, (r0, r1) in {'0-10': (0, 10), '10-20': (10, 20), '20-50': (20, 50)}.items():
+            H   = G[(G['r'] >= r0) & (G['r'] < r1)]
+            ib  = np.digitize(H['cos'], cedges) - 1
+            for b in range(len(ccent)):
+                m   = ib == b
+                if m.sum() >= params['min_counts']:
+                    rows_c.append(dict(session_id=sid, ap=ap, dRF=rl, cos=ccent[b], k1=H.loc[m, 'k1'].mean(), n=m.sum()))
+simprof = pd.DataFrame(rows_c)
+fig, axes = plt.subplots(1, len(AREAPAIRS), figsize=panel_figsize(len(AREAPAIRS), 1), squeeze=False)
+for iap, ap in enumerate(AREAPAIRS):
+    ax  = axes[0, iap]
+    for rl, clr in zip(['0-10', '10-20', '20-50'], ['k', 'tab:blue', 'tab:orange']):
+        g   = simprof[(simprof['ap'] == ap) & (simprof['dRF'] == rl)].groupby('cos')['k1']
+        g   = g.agg(['mean', 'sem', 'count']).query('count >= 3')
+        ax.errorbar(g.index, g['mean'], g['sem'], color=clr, marker='o', ms=2, label='|ΔRF| %s°' % rl)
+    ax.axhline(0, color='grey', lw=0.5, ls=':')
+    ax.set_title(ap, fontsize=6)
+    ax.set_xlabel('RF filter similarity (cross-fitted cosine)')
+axes[0, 0].set_ylabel('noise corr. (k1)')
+axes[0, 0].legend(frameon=False, fontsize=5)
+fig.tight_layout()
+my_savefig(fig, savedir, 'IM_noisecorr_vs_filter_similarity')

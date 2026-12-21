@@ -294,6 +294,7 @@ areas during gratings.
 6. `07g_GR_centerinh_dOri`: center inhibition as a function of Δori (per projection pair, V1-PM).
 
 **Result: the GR iso-tuned perpendicular enhancement is a composition confound (December 2026, `06o`-`06q`).**
+Full report with figures: `2_pipeline/06q_ana_shared_mode_anisotropy/out/report_shared_mode_anisotropy.md`.
 - The stripe along the motion axis in GR V1 iso-tuned maps at k = 0 (06e) disappears with any removal of the shared
   fluctuation (k1 per direction or pooled, population-mean regression, k3; 06o). It is not spatial structure: the
   per-session RF sampling is elongated in azimuth, rotation maps it onto the motion axis only for vertical-bar
@@ -413,18 +414,16 @@ offset model) rather than per-bin 2D maps.
    not; labeled FF / FB neurons with the offset model (08d), expected to be underpowered with 5 sessions.
 
 **Result (10h/10i, December 2026; 5 sessions, cross-fitted pair measures, per session then mean ± SEM).**
-- RFs: 20-54% of neurons with quality q > 0.3 (V1 > PM). Position vs sparse noise (LPE13959): az r = 0.75,
-  el r = 0.60, median |d| 6.8° after fixing the image row order.
-- ΔRF decay replicates: near - far V1-V1 +0.0048 ± 0.0012 (k1 +0.0041 ± 0.0003), PM-PM +0.0042 / +0.0033,
-  V1-PM +0.0020 ± 0.0010 (k1 +0.0006 ± 0.0003): across areas weak.
-- At matched |ΔRF|, noise correlation follows feature similarity: cross-fitted filter cosine (per SD: V1 +0.007,
-  PM +0.006-0.007, V1-PM +0.004, all p < 0.01, k0 and k1), envelope overlap (k1 all p < 0.05) and, within area,
-  signal correlation (V1 +0.009, PM +0.006 k1). Same-trial filters double the cosine effect (leak of the noise
-  correlation into the filters): only cross-fitted similarity is valid. Δori adds little beyond the filter: iso vs
-  ortho V1-PM k1 +0.0010 ± 0.0003 (p = 0.04), V1 and PM n.s.
-- Orientation frame: no collinear / perpendicular anisotropy within area or across areas once stratified by the
-  source's orientation (all |perp| < 0.0025, n.s.; V1 iso naive k1 +0.0013 p = 0.008 disappears stratified).
-  Consistent with the GR result: the GR iso perpendicular enhancement is the composition confound (§6), not motion.
+- Full report with figures: `2_pipeline/10i_ana_IM_noisecorr/out/report_IM_noisecorr.md`. Inclusion now also requires
+  explainable variance > 0.1 (q is meaningless when the ceiling is ~0; removed 12% of PM, 1% of V1 neurons).
+- RFs: 17-54% of neurons included (V1 > PM). Position vs sparse noise (LPE13959): az r = 0.76, el r = 0.60.
+- ΔRF decay replicates within areas: near - far V1-V1 +0.0050 ± 0.0012 (k1 +0.0042 ± 0.0003), PM-PM +0.0053 / +0.0040;
+  V1-PM +0.0023 ± 0.0008 (p = 0.05), k1 +0.0007 ± 0.0003 (p = 0.08): not significant.
+- At matched |ΔRF| (k1, per SD): cross-fitted filter cosine V1 +0.007, PM +0.006, V1-PM +0.004 (all p < 0.01); signal
+  correlation V1 +0.009, PM +0.008, V1-PM ~0; envelope overlap small, positive. Same-trial filters inflate the cosine
+  effect 1.6-3.4x. Iso vs ortho adds little (V1-PM k1 +0.0010, p = 0.02; V1, PM n.s.).
+- Orientation frame: no significant stratified anisotropy, but underpowered. V1 iso k1 naive +0.0013 (p = 0.006),
+  stratified +0.0016 ± 0.0009 (p = 0.15): same size, less precise, so unresolved rather than shown to be a confound.
 
 ---
 
