@@ -56,6 +56,92 @@ carries weight; they come before any of the laminar/projection refinements (sect
 
 ---
 
+## Next analyses (added 21 December 2026)
+
+Follow-up list after the co-author presentation, not started. Sections 5, 6, 7 and 8 have the background.
+
+**Headline result to emphasize: spontaneous V1-PM correlations are higher for retinotopically matched pairs.** Without
+any visual stimulus, V1-PM pairs with matched RFs (0-15°) are more correlated than distant pairs: 0.0113 vs 0.0085,
+difference +0.0028 ± 0.0010, p = 0.002, 18 sessions (`07a`); with gratings +0.0039 ± 0.0009, p < 0.001, 20 sessions.
+Ongoing activity is therefore coordinated between areas according to retinotopy, which a shared stimulus cannot
+explain, and the two neurons lie in different areas, so neuropil or optical crosstalk is an unlikely explanation.
+- [ ] Give it its own main-figure panel (proposal: lead Fig 2 with it) and a place in the abstract: curve per session
+      and mean, unrotated 2D ΔRF map, and the effect per animal.
+- [ ] Controls: k = 1, still frames only (item 1), RF-label shuffle within area, matched RF coverage per session,
+      leave-one-animal-out.
+- [ ] Effect size relative to the overall V1-PM level, next to the within-area effects (V1-V1, PM-PM).
+
+1. **Does the 2D geometry of spontaneous V1 correlations depend on locomotion?** (extends 06d, key check 3)
+   - [ ] Split the SP frames into still and locomotion with `runspeed_F` (e.g. < 0.5 and > 1 cm/s, minimum bout duration,
+         a margin around transitions); recompute the trace correlations per state with the same amount of
+         data in both (subsample the longer state); keep sessions with enough of both states.
+   - [ ] Per state: unrotated and rotated V1-V1 maps (all, iso, ortho), correlation vs |ΔRF|, stratified harmonic fit;
+         paired comparison over sessions, k = 0 and k = 1. Locomotion probably raises the overall level, so compare
+         structure, not only level. Same split for V1-PM.
+2. **V1 2D map per orientation: show the artefactual structure directly** (extends 06q)
+   - [ ] GR, k = 0: one map per stimulus orientation (noise correlations of those trials only) and one per preferred
+         orientation, on one color scale, each with its pair-count map, next to the pooled map.
+   - [ ] Expected if the perpendicular stripe is a composition effect: the pairs lie along the collinear axis for
+         horizontal bars and along the motion axis for vertical bars, the level differs between the maps, no single
+         map has a stripe, and pooling them creates it. A stripe within single orientations would contradict 06q.
+   - [ ] Same at k = 1, where the level difference should be gone.
+3. **V1 map for 0° vs 180°: directionality** (extends 07e to within area)
+   - [ ] Rotate by the preferred direction; compare pairs with Δdir 0° and 180°, DSI-filtered. For V1-V1 at Δdir 0° each
+         pair enters in both orders, so the map is point-symmetric and ahead - behind is 0 by construction. Only
+         Δdir 180° can show it: neurons whose preferred directions point towards each other vs away from each other.
+   - [ ] Also per stimulus direction, 0° vs 180° (and 90° vs 270°): same bar axis, opposite motion. For the same pairs,
+         plotted without rotation, the RF sampling is identical, so the difference isolates direction.
+   - [ ] Stratify by preferred direction (`strata='pref_dir'`).
+4. **Maps of the fraction of significantly positive and negative pairs**
+   - [ ] V1-V1 first (SP and GR; unrotated, all pairs, iso, ortho), then PM-PM and V1-PM, with the calibrated per-pair
+         test (`method='frac'`, α = `params['corr_thr']`), k = 0 and k = 1. Existing posf/negf maps from before the new test
+         must be rerun; this needs the `_logp` fields, so rerun `01b` where they are missing.
+   - [ ] Show the chance level (α/2 per sign), pairs per bin and N sessions. The fractions follow the overall
+         correlation level, so the composition confound applies here too: also show them per preferred orientation.
+   - [ ] Validates (or not) the ΔRF version of surround inhibition; so far 06j/06k find no robust negative surround.
+5. **V1 CSI, done carefully** (extends 06d, 06e, 06g, 06h, 04e/04f)
+   - [ ] Fix one tuning filter in advance, from tuning reliability and not from the size of the CSI. Candidates:
+         cross-validated von Mises fit (`vm_r2_cv`) and the bootstrap SD of the preferred orientation (`vm_pref_ori_sd`).
+         06d and 06e now override `tuned_thr` with different values (0.05 and 0.025). For SP, rebuild the
+         dataset to get the `vm_*` columns, and treat GN-tuned sessions (3 orientations) separately.
+   - [ ] Tuned vs untuned maps as a control (untuned = no reliable preferred orientation): real geometry should
+         be present for tuned pairs and grow with tuning reliability. Match the groups on ΔRF sampling, preferred
+         orientation and activity. Also test which neuron has to be tuned: source, target or both.
+   - [ ] Report naive, composition-only and stratified CSI side by side, k = 0 and k = 1, plus the preferred-orientation
+         shuffle null. The tuned vs untuned difference in GR (06g: iso CSI -0.0099 vs -0.0031) and the 04f filter ranking
+         are naive k = 0 estimates and therefore include the composition confound; redo both stratified.
+   - [ ] Current SP status (06h): tuned iso +0.0005 ± 0.0005, untuned -0.0003 ± 0.0005 (18 sessions), n.s.
+         Test the sensitivity to the surround range and sector width, and report the smallest detectable effect.
+6. **Decay constant τ of V1 L2/3 - PM L5 vs PM L2/3: outliers and test** (07a)
+   - [x] Paired or unpaired? **Paired**: Wilcoxon signed-rank over sessions with a valid τ in both layers. Only 5 of 20
+         grating sessions (p = 1.0) and 8 of 18 spontaneous sessions (p = 0.46) qualify, but the plot also shows
+         the unpaired sessions, and the medians use them: the visible difference is not what is tested.
+   - [ ] Outliers: 71° (PM L5, gratings) and ~54° (PM L2/3, spontaneous), both in paired sessions. A τ beyond the fitted
+         range (0-50°) is an extrapolation. Inspect the two curves and fits, then set a criterion that applies to all
+         fits (e.g. discard τ > 50°, stricter relative SE) instead of removing single points. The 54° point
+         is only just beyond a 50° limit, so report the result with and without the exclusion.
+   - [ ] Show paired sessions separately from unpaired ones; add a test that uses all sessions (mixed model with session
+         as random effect, or Mann-Whitney as a secondary test).
+   - [ ] More robust than τ per session: fit both layers jointly with a hierarchical model or on session-averaged curves
+         (bootstrap over sessions), and compare the matched - distant effect, which is defined in more sessions
+         (spontaneous: L5 +0.0045 vs L2/3 +0.0025, paired p = 0.051, n = 16).
+7. **Natural images: use all sessions where the 10 repeats are not needed** (extends 10h/10i)
+   - Data: 14 IM sessions from 11 mice, 5600 trials each. 5 have 100 images x 10 + 2300 x 2; the other 9 have
+     2800 images x 2 (now unused). Two presentations per image give noise residuals too (~2800 dof per session, vs
+     3200 in the 5 sessions now used).
+   - [ ] All 14 sessions: linear RFs, noise correlations (k = 0, k = 1), ΔRF decay, filter similarity (cross-fitted between
+         presentations 1 and 2), orientation-frame harmonic fits (now underpowered) and per-animal consistency.
+   - [ ] The 100 images x 10 are for validation only: RF prediction against the noise ceiling, never for fitting the RFs.
+         In the other 9 sessions, hold out images with their 2 presentations (100 images, or cross-validation over all
+         images, which is less noisy) and estimate the ceiling from the correlation between the presentations.
+   - [ ] Check in the 5 repeat sessions that the 2-presentation quality measure selects the same neurons as the
+         10-repeat measure before applying one inclusion criterion to all 14 sessions.
+   - [ ] Only the 5 repeat sessions: noise correlations per image and the 900-dof `rep` variant.
+
+Suggested order: 4 and 2 first (they decide which map claims stand), then 5, 1 and 3; 6 and 7 are independent.
+
+---
+
 ## 0. Framework and shared conventions
 
 ### 0.1 Research questions
@@ -379,6 +465,8 @@ from PM L2/3 feedback, perpendicular distal-RF facilitation from L5. Natural ima
 the motion axis in GR (perpendicular enhancement, the V1-PM "behind" asymmetry) should disappear if it is stimulus
 driven, and an SP-like collinear structure should appear if it reflects wiring.
 
+**All 14 IM sessions are to be used where the 10 repeats are not needed: see "Next analyses", item 7.**
+
 **Data constraints (checked December 2026).** 5 IM sessions have the repeats (100 images x 10; LPE11495_2024_02_29,
 LPE11622_2024_03_27, LPE11998_2024_05_08, LPE12223_2024_06_11, LPE13959_2025_02_24), each 5600 trials (1000 repeat
 trials + 4600 single presentations). None has a same-day GR session (no grating tuning for the same ROIs) and only
@@ -433,7 +521,8 @@ Figure scripts in `1_scripts/99_figures/` (`fig_1`–`fig_5`, `fig_s1`–`fig_s5
 panel lists there are placeholders until the panels are final.
 - **Fig 1** Simultaneous imaging of V1 and PM with labeled FF/FB neurons, RF mapping, ΔRF framework `[02, 07a]`.
 - **Fig 2** Tuning-independent structure: correlations decay with ΔRF, carried by behavior-unrelated activity,
-  increased between labeled neurons (sections 4–5) `[05]`.
+  increased between labeled neurons (sections 4–5) `[05]`. Lead with the spontaneous V1–PM ΔRF dependence (see "Next
+  analyses").
 - **Fig 3** Tuning-dependent geometry within area: rotated maps, RAI, CSI per Δori, SP and GR (section 6) `[07b–d]`.
 - **Fig 4** Across-area geometry V1-PM, with the three key checks: per animal, per orientation, running vs
   stationary (section 7 and Key checks) `[07c]`.
