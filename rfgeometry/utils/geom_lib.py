@@ -213,9 +213,13 @@ def fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=
     surround B2), a1 (surround A1), each (deltaoris, sessions, areapairs); and with bincenters_2d also map (deltaoris,
     sessions, ny, nx, areapairs), the fitted maps on that grid. Fits with fewer than min_pairs pairs (default
     10 * params['min_counts']) are NaN.
-    strata: None, or 'pref' = ring per source preferred orientation (pref_ori mod 180) and |delta RF| bin
+    strata: None, 'pref' = ring per source preferred orientation (pref_ori mod 180) and |delta RF| bin
     (fit_harmonic(strata=...)): angular terms estimated within preferred orientations, free of the confound between
-    preference-dependent correlation levels and preference-dependent rotated RF sampling (06p/06q)."""
+    preference-dependent correlation levels and preference-dependent rotated RF sampling (06p/06q). 'pref_dir' = the
+    same per source preferred direction (mod 360), needed for A1 (ahead / behind), which flips between opposite
+    directions (07e)."""
+    if strata not in (None, 'pref', 'pref_dir'):
+        raise ValueError("strata must be None, 'pref' or 'pref_dir'")
     min_pairs   = 10 * params['min_counts'] if min_pairs is None else min_pairs
     nO, nS, nA  = len(deltaoris), len(sessions), len(areapairs)
     nb          = len(redges) - 1
@@ -234,8 +238,9 @@ def fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=
                 if sel.sum() < min_pairs:
                     continue
                 st  = None
-                if strata == 'pref':
-                    st  = np.mod(ses.celldata['pref_ori'].to_numpy(float), 180)[P['src'][sel]]
+                if strata is not None:
+                    period = 180 if strata == 'pref' else 360
+                    st  = np.mod(ses.celldata['pref_ori'].to_numpy(float), period)[P['src'][sel]]
                 fit = fit_harmonic(P['r'][sel], P['theta'][sel], P['corr'][sel], redges, weights=P['w'][sel],
                                    strata=st)
                 for k in out['fit']:

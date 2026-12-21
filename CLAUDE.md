@@ -335,7 +335,7 @@ hard-coded drive paths.
   preferred orientations then shows up as collinear/perpendicular anisotropy without any angular dependence within a
   preference (the GR V1 iso k = 0 'perpendicular enhancement' is entirely this; k = 1 removes the level difference).
   Estimate anisotropy within preferred orientations: `geom_lib.fit_harmonic(strata=...)` /
-  `fit_harmonic_sessions(strata='pref')`; the 2D maps and sector CSI from `bin_corr_deltarf_ses` are not corrected. Plotting
+  `fit_harmonic_sessions(strata='pref')` (`'pref_dir'` for ahead/behind, see the last section of 07e); the 2D maps and sector CSI from `bin_corr_deltarf_ses` are not corrected. Plotting
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
   `06c_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** The center vs surround effect (matched vs distant RFs) is measured in `06a`/`06b` (within area),

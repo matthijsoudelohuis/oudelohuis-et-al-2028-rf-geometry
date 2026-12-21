@@ -12,7 +12,8 @@ Angular bins (bin_corr_deltarf_ses): 0 and 180 deg = collinear, 90 deg = ahead (
 
 Sections: rotated 2D maps for all pairs (only the source neuron direction selective), maps per delta_pref_dir
 (0-180 in steps of 22.5; mean, fraction positive / negative), and per delta_pref_dir the ahead - behind difference
-(center and surround) and the surround CSI (collinear - perpendicular).
+(center and surround) and the surround CSI (collinear - perpendicular). Last section: composition control, the surround
+terms estimated within source preferred directions (stratified) vs naive and composition-only, k0 and k1.
 Preferred direction is only meaningful for direction-selective neurons: neurons are filtered on DSI > dsi_thr
 (both neurons for the delta_pref_dir split, the source only for the all-pairs map), plus the tuning threshold.
 Data: the GR dataset (01a) with the noise correlations and pair geometry (01b, load_pairwise; delta_pref_dir is
@@ -187,3 +188,93 @@ for iap, areapair in enumerate(areapairs):
                              pcorr=pcorr, dlabel='Δdir')
     my_savefig(fig, savedir, 'Harmonic_maps_deltadir_%s_%s_GR' % (areapair, params['corr_type']))
 
+#%% ##############################################################################################################
+# Composition control (as 06p/06q, here for the direction terms): is the ahead / behind (A1) or perpendicular (A2)
+# structure present within preferred directions? The RF sampling differs between sources of different preferred
+# direction after rotation, so differences in correlation level between preferred directions give spurious A1 / A2.
+# Per session, area pair and Δdir group, surround terms from three fits on the same pairs:
+#   naive       = as above, all pairs together
+#   composition = each pair's correlation replaced by the mean of its source preferred direction x |ΔRF| bin (no angular
+#                 dependence left): what sampling and level differences produce on their own
+#   stratified  = ring per source preferred direction, angular terms estimated within preferred directions
+# Strata are preferred DIRECTIONS (0-360), not orientations: opposite directions have opposite 'ahead'.
+# k0 = noise_corr, k1 = noise_corr_FA (first FA mode removed per area and direction, 01b); k1 is skipped if not stored.
+# p values: t-tests across sessions, not corrected.
+# ##############################################################################################################
+from rfgeometry.utils.geom_lib import extract_pairs, fit_harmonic, harmonic_csi, harmonic_surround
+
+if not all(hasattr(ses, 'noise_corr_FA') for ses in sessions):
+    load_pairwise(sessions, protocol='GR', corr_fields=['noise_corr_FA'], pair_fields=[], sign=False)
+corr_ks     = {'k0': 'noise_corr', 'k1': 'noise_corr_FA'}
+if not all(hasattr(ses, 'noise_corr_FA') for ses in sessions):
+    print('noise_corr_FA not stored for all sessions: k0 only (rerun 01b_run_pairwise for k1)')
+    del corr_ks['k1']
+dirgroups   = {'all': (0, 180), 'same (0-22.5)': (0, 22.5), 'mid (45-135)': (45, 135), 'opposite (157.5-180)': (157.5, 180)}
+fits        = ['naive', 'composition', 'stratified']
+terms       = {'a1': 'Ahead - behind\n(A1, surround)', 'perp': 'Perpendicular - collinear\n(-4/π·A2, surround)'}
+
+rows        = []
+for ses in sessions:
+    pref_dir = np.mod(ses.celldata['pref_ori'].to_numpy(float), 360)
+    for areapair in areapairs:
+        if not np.isin(areapair.split('-'), ses.celldata['roi_name'].unique()).all():
+            continue
+        for k, corr_type in corr_ks.items():
+            P       = pd.DataFrame(extract_pairs(ses, areapair, corr_type=corr_type, tuned_thr=params['tuned_thr'],
+                                                 dsi_thr=dsi_thr, dpref_field='delta_pref_dir', rmax=redges[-1]))
+            P['pref_dir'] = pref_dir[P['src']]
+            P['rbin']     = np.digitize(P['r'], redges)
+            for group, (dmin, dmax) in dirgroups.items():
+                Q   = P[(P['dori'] >= dmin) & (P['dori'] <= dmax)]
+                if len(Q) < 10 * params['min_counts']:
+                    continue
+                pred = Q.groupby(['pref_dir', 'rbin'])['corr'].transform('mean')
+                for name, y, strata in [('naive', Q['corr'], None), ('composition', pred, None),
+                                        ('stratified', Q['corr'], Q['pref_dir'])]:
+                    f = fit_harmonic(Q['r'], Q['theta'], y, redges, weights=Q['w'], strata=strata)
+                    rows.append(dict(areapair=areapair, k=k, group=group, fit=name, session_id=ses.session_id,
+                                     npairs=len(Q), a1=harmonic_surround(f, redges, 'A1'), perp=-harmonic_csi(f, redges)))
+stratdf     = pd.DataFrame(rows)
+stratdf.to_csv(os.path.join(savedir, 'Direction_stratified_per_session_GR.csv'), index=False)
+
+#%% Statistics across sessions: each fit against 0, and naive - stratified (paired)
+rows        = []
+for (areapair, k, group), G in stratdf.groupby(['areapair', 'k', 'group'], sort=False):
+    for term in terms:
+        W       = G.pivot(index='session_id', columns='fit', values=term)
+        W['naive - stratified'] = W['naive'] - W['stratified']
+        for name in fits + ['naive - stratified']:
+            v   = W[name].dropna()
+            rows.append(dict(areapair=areapair, k=k, group=group, term=term, fit=name, nses=len(v), mean=v.mean(),
+                             sem=v.sem(), p=stats.ttest_1samp(v, 0).pvalue))
+stratstats  = pd.DataFrame(rows)
+stratstats.to_csv(os.path.join(savedir, 'Direction_stratified_tests_GR.csv'), index=False)
+print(stratstats.round(4).to_string(index=False))
+
+#%% Figure: naive, composition and stratified surround terms per Δdir group (mean +- SEM over sessions; * p < 0.05)
+fitcolors   = {'naive': 'k', 'composition': 'tab:orange', 'stratified': 'tab:blue'}
+panels      = [(areapair, k) for k in corr_ks for areapair in areapairs]
+fig, axes   = plt.subplots(len(terms), len(panels), figsize=panel_figsize(len(panels), len(terms)), sharey='row',
+                           squeeze=False)
+for it, (term, ylabel) in enumerate(terms.items()):
+    for ip, (areapair, k) in enumerate(panels):
+        ax  = axes[it, ip]
+        for ifit, name in enumerate(fits):
+            T   = stratstats[(stratstats['areapair'] == areapair) & (stratstats['k'] == k) &
+                             (stratstats['term'] == term) & (stratstats['fit'] == name)].set_index('group')
+            T   = T.reindex(list(dirgroups))
+            x   = np.arange(len(dirgroups)) + (ifit - 1) * 0.22
+            ax.errorbar(x, T['mean'], T['sem'], color=fitcolors[name], marker='o', ms=3, ls='none', label=name)
+            for xi, m, s, p in zip(x, T['mean'], T['sem'], T['p']):
+                if p < 0.05:
+                    ax.text(xi, m + s, '*', ha='center', va='bottom', color=fitcolors[name])
+        ax.axhline(0, color='grey', lw=0.5, ls='--')
+        ax.set_xticks(range(len(dirgroups)), [g.replace(' (', '\n(') for g in dirgroups], fontsize=5)
+        ax.set_title('%s %s (n=%d)' % (areapair, k, T['nses'].max()), fontsize=6)
+        if ip == 0:
+            ax.set_ylabel(ylabel)
+        if it == len(terms) - 1:
+            ax.set_xlabel('Δ pref. dir (deg)')
+axes[0, 0].legend(frameon=False, fontsize=5)
+fig.tight_layout()
+my_savefig(fig, savedir, 'Direction_stratified_surround_terms_GR')
