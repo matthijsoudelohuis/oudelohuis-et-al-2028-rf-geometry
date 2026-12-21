@@ -180,7 +180,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   V1–PM sampling overlap (`02d`), RF jitter relative to the neuropil RF vs fit r² (`02e`).
 - `03_tuning/` — `03a_tuning_overview`: orientation tuning of V1 and PM neurons from the datasets (preferred
   orientation, OSI/gOSI/DSI/tuning variance per area, layer and label, fraction tuned, GN preferred speed);
-  `03b_vonmises_validation`: the double von Mises fit of GR direction tuning (`vm_*` columns, see below).
+  `03b_vonmises_validation`: the double von Mises fit of GR direction tuning (`vm_*` columns, see below);
+  `03c_poprate_gain_tuning`: GR tuning curves per population rate quantile for each preferred direction (quantiles within
+  direction, rate from the other half of the neurons, preference from the other half of the trials), gain and offset.
 - `04_noise_correlations/` — validation of the pairwise correlations (computed by `01b`): stability across the
   session (`04a`), which single-cell properties drive a neuron's mean correlation (`04b`), and the pipeline grid
   of analysis choices (`04c_run_pipeline_grid`, `04d_ana_pipeline_grid`, see the analysis choices above), and the
