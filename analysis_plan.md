@@ -25,6 +25,15 @@ carries weight; they come before any of the laminar/projection refinements (sect
          and leave-one-animal-out: does the effect survive dropping any single mouse?
 2. **Present for all orientations, not a sampling artifact.** Is it present for each preferred orientation
    separately, and/or is it driven by a systematic difference between the sampled V1 and PM RFs?
+   - [x] **Answered December 2026 (`06p`/`06q`): within area it IS a sampling artifact for GR k = 0.** Per-session
+         RF sampling is elongated in azimuth (V1: ~90% of surround pairs separated mainly in azimuth; PM ~60%, V1-PM
+         ~70%), so rotation puts horizontal-bar sources' pairs on the collinear axis and vertical-bar sources' pairs
+         on the motion axis; iso-pair correlation levels differ by preferred orientation at k = 0 (vertical >
+         horizontal bars), so the pooled map shows a perpendicular stripe (GR V1 iso +0.0075) that a
+         composition-only model (orientation x |ΔRF| bin means, no angle) reproduces (+0.0080) and that is absent
+         within orientations (stratified harmonic fit −0.0007 ± 0.0022). Use `fit_harmonic(strata=...)` /
+         `fit_harmonic_sessions(strata='pref')` for every geometry estimate; redo the V1-PM (07c) and labeled (08)
+         geometry with it. Earlier sub-item kept for reference:
    - [ ] Split the source neurons by preferred orientation (0, 45, 90, 135; or the 8 GR orientations) and
          compute the map and CSI per orientation. With rotation, a fixed offset between the V1 and PM RF
          populations (e.g. PM RFs systematically above or nasal of V1 RFs) projects onto the collinear axis for
@@ -284,6 +293,25 @@ areas during gratings.
    speed tuning, or on the stimulus speed (compute correlations per speed condition)?
 6. `07g_GR_centerinh_dOri`: center inhibition as a function of Δori (per projection pair, V1-PM).
 
+**Result: the GR iso-tuned perpendicular enhancement is a composition confound (December 2026, `06o`-`06q`).**
+- The stripe along the motion axis in GR V1 iso-tuned maps at k = 0 (06e) disappears with any removal of the shared
+  fluctuation (k1 per direction or pooled, population-mean regression, k3; 06o). It is not spatial structure: the
+  per-session RF sampling is elongated in azimuth, rotation maps it onto the motion axis only for vertical-bar
+  preferences, and vertical-bar (horizontal-motion) iso pairs are more correlated at k = 0 (surround 0.073 vs 0.046
+  for horizontal bars, p = 0.004). A composition-only model reproduces the full effect; the stratified harmonic fit
+  (anisotropy within preferred orientations) is −0.0007 ± 0.0022 (k0) and +0.0006 ± 0.0005 (k1), n.s. Same in the
+  stimulus frame (ΔRF rotated by the stimulus direction): +0.0117 for driven pairs, composition +0.0144, residual
+  −0.0027 n.s. The level difference: the shared fluctuation of the stimulus-driven population is 1.5x larger during
+  horizontal than vertical motion, not explained by running or measured eye movements (ratio 1.43 after regressing
+  both out); k = 1 equalizes it. Also explains the 06l GN speed trend at k1 (composition +0.0039 -> -0.0018 over
+  periods 6 -> 30 deg) and the tuned vs untuned density difference in 06h.
+- What survives within orientations: only GN V1 iso k1, +0.0017 ± 0.0005 (p = 0.01, 7 sessions). SP: no anisotropy
+  (V1 iso stratified +0.0014 n.s.). GR across areas V1-PM iso: naive +0.0039, stratified −0.0003.
+- Consequences: 2D maps and sector CSI from `bin_corr_deltarf_ses` mix preferred orientations with different
+  angular sampling and must not be used to claim anisotropy; use the stratified harmonic fit (or per-orientation
+  maps with equal angular sampling). Correlation-level differences between groups (Δori, labels, layers) interact
+  with sampling the same way, so the labeled offset model (08d-08f) needs the source orientation as a stratum too.
+
 **Checks.**
 - [ ] Inconsistency: the heatmap of negative correlations shows perpendicular structure but the CSI for
       negative correlations is high (collinear). Check the sign conventions, which sectors enter the CSI and
@@ -383,6 +411,20 @@ offset model) rather than per-bin 2D maps.
 6. Exploratory: stimulus-conditioned noise correlations per image (both neurons driven vs not: recruitment), and
    images with an edge extending through both RFs along the source's orientation (edge co-occurrence statistics) vs
    not; labeled FF / FB neurons with the offset model (08d), expected to be underpowered with 5 sessions.
+
+**Result (10h/10i, December 2026; 5 sessions, cross-fitted pair measures, per session then mean ± SEM).**
+- RFs: 20-54% of neurons with quality q > 0.3 (V1 > PM). Position vs sparse noise (LPE13959): az r = 0.75,
+  el r = 0.60, median |d| 6.8° after fixing the image row order.
+- ΔRF decay replicates: near - far V1-V1 +0.0048 ± 0.0012 (k1 +0.0041 ± 0.0003), PM-PM +0.0042 / +0.0033,
+  V1-PM +0.0020 ± 0.0010 (k1 +0.0006 ± 0.0003): across areas weak.
+- At matched |ΔRF|, noise correlation follows feature similarity: cross-fitted filter cosine (per SD: V1 +0.007,
+  PM +0.006-0.007, V1-PM +0.004, all p < 0.01, k0 and k1), envelope overlap (k1 all p < 0.05) and, within area,
+  signal correlation (V1 +0.009, PM +0.006 k1). Same-trial filters double the cosine effect (leak of the noise
+  correlation into the filters): only cross-fitted similarity is valid. Δori adds little beyond the filter: iso vs
+  ortho V1-PM k1 +0.0010 ± 0.0003 (p = 0.04), V1 and PM n.s.
+- Orientation frame: no collinear / perpendicular anisotropy within area or across areas once stratified by the
+  source's orientation (all |perp| < 0.0025, n.s.; V1 iso naive k1 +0.0013 p = 0.008 disappears stratified).
+  Consistent with the GR result: the GR iso perpendicular enhancement is the composition confound (§6), not motion.
 
 ---
 

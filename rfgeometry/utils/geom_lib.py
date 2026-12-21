@@ -93,11 +93,17 @@ def extract_pairs(ses, areapair=' ', layerpair=' ', projpair=' ', corr_type=None
     return out
 
 
-def fit_harmonic(r, theta, y, redges, weights=None, direction=True, min_counts=None):
+def fit_harmonic(r, theta, y, redges, weights=None, direction=True, min_counts=None, strata=None):
     """Weighted least-squares fit of corr = ring + A2 cos 2theta + B2 sin 2theta (+ A1 sin theta if direction) with a
     separate coefficient of each term per |delta RF| bin (redges), fitted jointly so the angular terms are estimated
     at matched |delta RF|. Returns a dict of arrays (nbins,): ring, A2, B2, (A1), n (summed weights per bin).
-    Bins with fewer than min_counts (default params['min_counts']) pairs are NaN for all terms."""
+    Bins with fewer than min_counts (default params['min_counts']) pairs are NaN for all terms.
+    strata (optional, one label per pair, e.g. the source neuron's preferred orientation): the ring is fitted per
+    stratum and |delta RF| bin (the angular terms stay shared per bin), so the angular terms are estimated within
+    strata. Needed when the correlation level differs between strata whose pairs sample delta RF angles differently:
+    rotating by the preferred orientation maps the session's (azimuth-elongated) RF sampling onto different rotated
+    axes for different preferences, so level differences between preferences become spurious A2 (06p/06q). The
+    returned ring is then the count-weighted mean over strata."""
     min_counts  = params['min_counts'] if min_counts is None else min_counts
     r, theta, y = (np.asarray(a, float) for a in (r, theta, y))
     w           = np.ones_like(y) if weights is None else np.asarray(weights, float)
@@ -114,6 +120,8 @@ def fit_harmonic(r, theta, y, redges, weights=None, direction=True, min_counts=N
     out['n']    = n
     if not ok.any():
         return out
+    if strata is not None:
+        return _fit_harmonic_strata(ib, ok, w, y, terms, np.asarray(strata)[ok], good, nb, out)
     bins        = np.nonzero(good)[0]
     col         = np.full(nb, -1)
     col[bins]   = np.arange(len(bins))
@@ -125,6 +133,34 @@ def fit_harmonic(r, theta, y, redges, weights=None, direction=True, min_counts=N
     coef        = np.linalg.lstsq(D, y[ok] * sw, rcond=None)[0]
     for it, k in enumerate(terms):
         out[k][bins] = coef[it * nbg:(it + 1) * nbg]
+    return out
+
+
+def _fit_harmonic_strata(ib, ok, w, y, terms, strata, good, nb, out):
+    """fit_harmonic with a ring coefficient per (stratum, |delta RF| bin) and the angular terms per bin."""
+    bins        = np.nonzero(good)[0]
+    col         = np.full(nb, -1)
+    col[bins]   = np.arange(len(bins))
+    nbg         = len(bins)
+    cb          = col[ib[ok]]
+    _, sidx     = np.unique(strata, return_inverse=True)
+    cell        = sidx * nbg + cb                                   # (stratum, bin) cell of each pair
+    ucell, cidx = np.unique(cell, return_inverse=True)
+    ang         = [k for k in terms if k != 'ring']
+    nrow        = ok.sum()
+    sw          = np.sqrt(w[ok])
+    D           = np.zeros((nrow, len(ucell) + nbg * len(ang)))
+    D[np.arange(nrow), cidx] = sw
+    for it, k in enumerate(ang):
+        D[np.arange(nrow), len(ucell) + it * nbg + cb] = terms[k][ok] * sw
+    coef        = np.linalg.lstsq(D, y[ok] * sw, rcond=None)[0]
+    for it, k in enumerate(ang):
+        out[k][bins] = coef[len(ucell) + it * nbg:len(ucell) + (it + 1) * nbg]
+    wc          = np.bincount(cidx, weights=w[ok])                  # weight per cell
+    cbin        = ucell % nbg
+    for b in range(nbg):
+        m       = cbin == b
+        out['ring'][bins[b]] = np.average(coef[:len(ucell)][m], weights=wc[m])
     return out
 
 
@@ -170,13 +206,16 @@ def reconstruct_harmonic_map(fit, redges, bincenters_2d, terms=HARMONIC_TERMS):
 
 
 def fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=None, dpref_field='delta_pref',
-                          min_pairs=None, **pairkwargs):
+                          min_pairs=None, strata=None, **pairkwargs):
     """fit_harmonic per session, area pair and delta ori (pairs with dpref_field == each value of deltaoris), on the
     pairs of extract_pairs(**pairkwargs) with r <= redges[-1]. Returns a dict of arrays:
     fit[term] (deltaoris, sessions, nbins, areapairs) for ring, A2, B2, A1 and n; csi (4/pi * surround A2), b2 (4/pi *
     surround B2), a1 (surround A1), each (deltaoris, sessions, areapairs); and with bincenters_2d also map (deltaoris,
     sessions, ny, nx, areapairs), the fitted maps on that grid. Fits with fewer than min_pairs pairs (default
-    10 * params['min_counts']) are NaN."""
+    10 * params['min_counts']) are NaN.
+    strata: None, or 'pref' = ring per source preferred orientation (pref_ori mod 180) and |delta RF| bin
+    (fit_harmonic(strata=...)): angular terms estimated within preferred orientations, free of the confound between
+    preference-dependent correlation levels and preference-dependent rotated RF sampling (06p/06q)."""
     min_pairs   = 10 * params['min_counts'] if min_pairs is None else min_pairs
     nO, nS, nA  = len(deltaoris), len(sessions), len(areapairs)
     nb          = len(redges) - 1
@@ -194,7 +233,11 @@ def fit_harmonic_sessions(sessions, areapairs, deltaoris, redges, bincenters_2d=
                 sel = P['dori'] == dori
                 if sel.sum() < min_pairs:
                     continue
-                fit = fit_harmonic(P['r'][sel], P['theta'][sel], P['corr'][sel], redges, weights=P['w'][sel])
+                st  = None
+                if strata == 'pref':
+                    st  = np.mod(ses.celldata['pref_ori'].to_numpy(float), 180)[P['src'][sel]]
+                fit = fit_harmonic(P['r'][sel], P['theta'][sel], P['corr'][sel], redges, weights=P['w'][sel],
+                                   strata=st)
                 for k in out['fit']:
                     out['fit'][k][iori, ises, :, iap] = fit[k]
                 out['csi'][iori, ises, iap] = harmonic_csi(fit, redges)

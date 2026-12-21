@@ -6,7 +6,8 @@ GN protocol. GN: 3 orientations x 3 SF/TF conditions (centerSpeed 6, 25, 120 deg
 speed covary and cannot be separated). Per speed condition: noise correlations per orientation (residuals to the
 condition mean, first FA factor removed per area, k = 1, as 01b's noise_corr_FA), averaged over the three
 orientations of that speed (corr_lib.compute_noise_corr_fa(trial_filter=...)); 'all' = 01b's noise_corr_FA over the
-nine conditions, for reference.
+nine conditions, for reference. K_FA switches between k = 1 (default, outputs in out/) and k = 0 (no FA removal,
+01b's noise_corr for 'all', outputs in out/k0/); the last cell compares the two.
 Pairs: iso-tuned (Δori 0: same preferred orientation) and cross-tuned (Δori 60: the GN orientations differ by 60 or
 120 deg, both 60 deg as orientation difference). ΔRF rotated by the source neuron's preferred direction (as 06f).
 Harmonic model per session, area, Δori and condition (geom_lib.fit_harmonic_sessions: corr = ring(r) + A2(r) cos2θ +
@@ -37,14 +38,16 @@ from rfgeometry.utils.geom_lib import fit_harmonic_sessions
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 
-savedir     = pipeline_dir('06l_GN_geometry_sftf', 'out')
+K_FA        = 1                                     # FA factors removed per area and condition: 1 (default) or 0
+FA_TAG      = {0: 'noise_corr', 1: 'noise_corr_FA'}[K_FA]
+savedir     = pipeline_dir('06l_GN_geometry_sftf', 'out') if K_FA == 1 else pipeline_dir('06l_GN_geometry_sftf', 'out', 'k0')
 resultdir   = pipeline_dir('06l_GN_geometry_sftf', 'store')
 
 areapairs   = ['V1-V1', 'PM-PM']
 SPEEDS      = [6, 25, 120]                          # centerSpeed, deg/s
 PERIOD      = {6: 6.0, 25: 10.0, 120: 30.0}         # grating period 1 / centerSF, deg
 CONDS       = ['all'] + SPEEDS
-FIELD       = {'all': 'noise_corr_FA', **{s: 'noise_corr_FA_spd%d' % s for s in SPEEDS}}
+FIELD       = {'all': FA_TAG, **{s: '%s_spd%d' % (FA_TAG, s) for s in SPEEDS}}
 CONDLABEL   = {'all': 'all (9 cond.)', **{s: '%d deg/s (%.0f deg period)' % (s, PERIOD[s]) for s in SPEEDS}}
 DORIS       = [0, 60]
 DORILABEL   = {0: 'iso-tuned (Δori 0)', 60: 'cross-tuned (Δori 60)'}
@@ -54,21 +57,21 @@ rcent       = (redges[:-1] + redges[1:]) / 2
 SPREAD_R    = (0, 50)                               # deg, range of the A2 centroid
 
 
-#%% Load GN with the k = 1 noise correlations of 01b and compute them per speed condition (cached per session)
+#%% Load GN with the k = K_FA noise correlations of 01b and compute them per speed condition (cached per session)
 sessions, nSessions = load_dataset('dataset_GN_%s_2_all' % params['calciumversion'])
-sessions            = load_pairwise(sessions, protocol='GN', corr_fields=['noise_corr_FA'],
+sessions            = load_pairwise(sessions, protocol='GN', corr_fields=[FA_TAG],
                                     pair_fields=['delta_pref', 'distmat_xy'], sign=False)
 report_sessions(sessions)
 
 for ses in sessions:
-    fn      = os.path.join(resultdir, 'noise_corr_FA_speed_%s_%s.npz' % (ses.session_id, params['calciumversion']))
+    fn      = os.path.join(resultdir, '%s_speed_%s_%s.npz' % (FA_TAG, ses.session_id, params['calciumversion']))
     if os.path.exists(fn):
         d   = np.load(fn)
         assert np.array_equal(d['cell_id'], ses.celldata['cell_id'].to_numpy().astype(str)), ses.session_id
     else:
         spd = ses.trialdata['centerSpeed'].to_numpy()
         assert set(np.unique(spd)) == set(SPEEDS), (ses.session_id, np.unique(spd))
-        d   = {FIELD[s]: compute_noise_corr_fa(ses, 'GN', n_components=1, trial_filter=spd == s) for s in SPEEDS}
+        d   = {FIELD[s]: compute_noise_corr_fa(ses, 'GN', n_components=K_FA, trial_filter=spd == s) for s in SPEEDS}
         np.savez(fn, cell_id=ses.celldata['cell_id'].to_numpy().astype(str), **d)
     for s in SPEEDS:
         setattr(ses, FIELD[s], d[FIELD[s]])
@@ -113,7 +116,7 @@ for iap, areapair in enumerate(areapairs):
             if io == len(DORIS) - 1:
                 ax.set_xlabel(u'Δ deg collinear')
         fig.colorbar(pc, ax=axes[io, -1], fraction=0.05)
-    fig.suptitle('%s, noise corr. (k=1 FA removed), session means' % areapair, fontsize=7)
+    fig.suptitle('%s, noise corr. (k=%d FA removed), session means' % (areapair, K_FA), fontsize=7)
     fig.tight_layout()
     my_savefig(fig, savedir, 'GN_sftf_maps_%s' % areapair)
 
@@ -258,3 +261,42 @@ for term in ['A2', 'ring']:
     my_savefig(fig, savedir, 'GN_sftf_%s_profiles' % term)
 
 # %%
+
+
+#%% k0 vs k1: perpendicular enhancement and ring center vs grating period (mean +- SEM over sessions), from the
+# measures tables of both runs (run the script with K_FA = 1 and K_FA = 0 first)
+fns     = {k: os.path.join(pipeline_dir('06l_GN_geometry_sftf', 'out', *([] if k == 1 else ['k0'])),
+                           'GN_sftf_harmonic_measures.csv') for k in [0, 1]}
+if all(os.path.exists(f) for f in fns.values()):
+    mk      = pd.concat([pd.read_csv(f).assign(k=k) for k, f in fns.items()])
+    mk      = mk[mk['cond'] != 'all']
+    mk['period'] = mk['period'].astype(float)
+    cmp_measures = ['perp_enh', 'ring_center']
+    fig, axes = plt.subplots(len(cmp_measures), len(areapairs) * len(DORIS),
+                             figsize=panel_figsize(len(areapairs) * len(DORIS), len(cmp_measures)), squeeze=False)
+    rows    = []
+    for im, mname in enumerate(cmp_measures):
+        for iap, areapair in enumerate(areapairs):
+            for io, dori in enumerate(DORIS):
+                ax  = axes[im, iap * len(DORIS) + io]
+                for k, col in zip([0, 1], ['grey', 'black']):
+                    g   = mk[(mk['k'] == k) & (mk['areapair'] == areapair) & (mk['dori'] == dori)]
+                    agg = g.groupby('period')[mname].agg(['mean', 'sem'])
+                    ax.errorbar(agg.index, agg['mean'], agg['sem'], color=col, marker='o', ms=3, label='k%d' % k)
+                    for per, x in g.groupby('period')[mname]:
+                        x   = x.dropna()
+                        rows.append(dict(k=k, areapair=areapair, dori=dori, measure=mname, period=per, nses=len(x),
+                                         mean=x.mean(), sem=x.sem(), p=stats.ttest_1samp(x, 0).pvalue))
+                ax.axhline(0, color='k', lw=0.5, ls=':')
+                ax.set_xscale('log', base=2)
+                ax.set_xticks(sorted(PERIOD.values()), ['%g' % v for v in sorted(PERIOD.values())])
+                ax.set_title('%s, %s' % (areapair, DORILABEL[dori]), fontsize=6)
+                ax.set_xlabel('grating period (deg)')
+                if iap == 0 and io == 0:
+                    ax.set_ylabel(mname)
+                    ax.legend(frameon=False, fontsize=5)
+    fig.tight_layout()
+    my_savefig(fig, pipeline_dir('06l_GN_geometry_sftf', 'out'), 'GN_sftf_k0_vs_k1')
+    cmp_tab = pd.DataFrame(rows)
+    cmp_tab.to_csv(os.path.join(pipeline_dir('06l_GN_geometry_sftf', 'out'), 'GN_sftf_k0_vs_k1.csv'), index=False)
+    print(cmp_tab.round(5).to_string())

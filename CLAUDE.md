@@ -214,7 +214,10 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   A2 centroid vs grating period: does the extent scale with the period (stimulus) or stay fixed (wiring)?); the
   eye-movement control for GR V1–V1 (`06m_run_eye_regression`: pupil x, y regressed out of the trial residuals per
   direction (`compute_noise_corr_fa(regressors=...)`), with/without FA mode 1 and a shuffled-pupil control, same trials
-  for all variants; `06n_ana_eye_regression`: maps, sector CSI and harmonic terms per variant, paired differences).
+  for all variants; `06n_ana_eye_regression`: maps, sector CSI and harmonic terms per variant, paired differences);
+  the scope of the shared-mode removal (`06o_fa_scope`: k1 per direction vs pooled, population-mean regression, k3);
+  and the origin of the GR iso-tuned perpendicular enhancement at k = 0 (`06p_run_shared_mode_anisotropy`,
+  `06q_ana_shared_mode_anisotropy`): a composition (Simpson) confound, see the rotated-map convention below.
 - `07_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`07a`), and the
   tuning-dependent geometry for SP (`07b`), GR (`07c`, with old sections for center orientation, delta direction and
@@ -241,7 +244,14 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   maps vs ΔRF (`09c`).
 - `10_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells, RF estimates from
   natural images (response-triggered average, linear RF, digital-twin in-silico mapping) and their match with
-  sparse-noise RFs; test of the FF/FB motifs on natural images.
+  sparse-noise RFs; test of the FF/FB motifs on natural images. `10h_run_IM_rf_noisecorr` / `10i_ana_IM_noisecorr`:
+  the 5 sessions with repeats (100 images x 10 + 2300 x 2): ridge linear RFs (position, orientation, SF, quality vs
+  the noise ceiling), noise correlations from the image residuals (k0/k1, per-pair test), signal correlations, RF
+  filter similarity; noise correlation vs IM ΔRF, its predictors at matched ΔRF, orientation-frame harmonic fits.
+  `ImageNumber` indexes the image array directly (offset checked in 10h); image row 0 is the bottom of the screen
+  (fixed after the sparse-noise check gave el r = -0.6). Pair measures in 10i are cross-fitted (source RF from the
+  presentation-1 filter, target from presentation 2): filters fitted on the same trials pick up the noise correlation
+  and double the apparent filter-similarity effect.
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning
@@ -317,7 +327,14 @@ hard-coded drive paths.
   and `plot_2D_mean_corr_dori`; rerun that test after any change to the ΔRF, rotation, binning or plotting code.
   Direction-specific maps made before the fix are reversed.
 - **Rotated ΔRF maps.** ΔRF vectors are rotated by the source neuron's preferred orientation so the x-axis is
-  "collinear" (along the preferred orientation) and the y-axis "orthogonal" (perpendicular to it). Plotting
+  "collinear" (along the preferred orientation) and the y-axis "orthogonal" (perpendicular to it).
+  **Composition confound (06p/06q, December 2026):** the RF sampling of a session is elongated on the screen (V1:
+  ~90% of surround pairs separated mainly in azimuth), so the rotation puts the pairs of horizontal-bar sources on
+  the collinear axis and those of vertical-bar sources on the motion axis. Any correlation-level difference between
+  preferred orientations then shows up as collinear/perpendicular anisotropy without any angular dependence within a
+  preference (the GR V1 iso k = 0 'perpendicular enhancement' is entirely this; k = 1 removes the level difference).
+  Estimate anisotropy within preferred orientations: `geom_lib.fit_harmonic(strata=...)` /
+  `fit_harmonic_sessions(strata='pref')`; the 2D maps and sector CSI from `bin_corr_deltarf_ses` are not corrected. Plotting
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
   `06c_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** The center vs surround effect (matched vs distant RFs) is measured in `06a`/`06b` (within area),
