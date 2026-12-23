@@ -72,29 +72,37 @@ def trace_matrix(B, k_fa=0, areas=None):
     return standardize_rows(B)
 
 
-def noise_matrix(respmat, cond, k_fa=0, min_trials=None, areas=None):
+def noise_matrix(respmat, cond, k_fa=0, min_trials=None, areas=None, fa_scope='condition'):
     """GR/GN: responses (neurons x trials) -> residuals per condition (minus the condition mean), first k_fa FA
-    factors removed per condition and per area (areas: label per neuron; None = one area; as
-    corr_lib.compute_noise_corr_fa), standardized per condition, pooled in trial
-    order. Conditions with < min_trials (default params['noise_min_trials']) trials are dropped. Returns Z (neurons x
+    factors removed per area (areas: label per neuron; None = one area; as corr_lib.compute_noise_corr_fa),
+    standardized per condition, pooled in trial order. fa_scope 'condition' (default): FA fitted per condition (01b
+    noise_corr_FA); 'pooled': one FA per area on the residuals of all kept conditions together (01b noise_corr_FApool).
+    Conditions with < min_trials (default params['noise_min_trials']) trials are dropped. Returns Z (neurons x
     kept trials, trial order) and the number of conditions kept."""
+    if fa_scope not in ('condition', 'pooled'):
+        raise ValueError("fa_scope must be 'condition' or 'pooled'")
     min_trials  = params['noise_min_trials'] if min_trials is None else min_trials
     X           = np.asarray(respmat, dtype=float)
     areas       = np.zeros(X.shape[0]) if areas is None else np.asarray(areas)
-    Z           = np.full(X.shape, np.nan)
+    R           = np.full(X.shape, np.nan)
     keep        = np.zeros(X.shape[1], dtype=bool)
-    nconds      = 0
+    groups      = []
     for c in np.unique(cond):
         idx     = np.where(cond == c)[0]
         if len(idx) < min_trials:
             continue
-        R       = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
-        if k_fa > 0:
-            R   = remove_fa_mode(R, areas, n_components=k_fa)
-        Z[:, idx] = standardize_rows(R)
+        Rc      = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
+        if k_fa > 0 and fa_scope == 'condition':
+            Rc  = remove_fa_mode(Rc, areas, n_components=k_fa)
+        R[:, idx] = Rc
         keep[idx] = True
-        nconds  += 1
-    return Z[:, keep], nconds
+        groups.append(idx)
+    if k_fa > 0 and fa_scope == 'pooled' and len(groups):
+        R[:, keep] = remove_fa_mode(R[:, keep], areas, n_components=k_fa)
+    Z           = np.full(X.shape, np.nan)
+    for idx in groups:
+        Z[:, idx] = standardize_rows(R[:, idx])
+    return Z[:, keep], len(groups)
 
 
 def corr_from_Z(Z):

@@ -14,8 +14,12 @@ Layout in 2_pipeline/01b_run_pairwise/store/:
         trace_corr_FA   trace_corr after removing the first FA factor of the binned traces per area (GR, GN, SP)
         noise_corr_FA   noise_corr after removing per area and per condition the first FA factor of the residuals
                         (GR, GN); see corr_lib.compute_trace_corr_fa / compute_noise_corr_fa
-        <corr>_logp     significance of each pairwise correlation, for trace_corr, noise_corr, trace_corr_FA and
-                        noise_corr_FA (float16): signed -log10 one-sided p of the calibrated test of
+        noise_corr_FApool  noise_corr after removing per area the first factor of ONE FA fitted on the residuals of
+                        all conditions together (one stimulus-independent set of loadings; compute_noise_corr_fa
+                        fa_scope='pooled'), then correlations per condition, averaged (GR, GN; added December 2026,
+                        used by 05c and 06o; older stores lack it: rerun 01b)
+        <corr>_logp     significance of each pairwise correlation, for trace_corr, noise_corr, trace_corr_FA,
+                        noise_corr_FA and noise_corr_FApool (float16): signed -log10 one-sided p of the calibrated test of
                         corrsign_lib.signed_logp_matrix (Bartlett z, circular-shift null stratified by tail shape;
                         validated in 06i/06j). > 0: upper tail. Significantly positive at two-sided alpha:
                         logp > -log10(alpha / 2); negative: logp < log10(alpha / 2) (corr_lib.corr_sign_masks).
@@ -59,8 +63,8 @@ from rfgeometry.utils.params import params
 SCRIPT          = '01b_run_pairwise'
 CORR_FIELDS     = ['trace_corr', 'sig_corr', 'noise_corr']
 COV_FIELDS      = ['trace_cov', 'noise_cov']
-FA_FIELDS       = ['trace_corr_FA', 'noise_corr_FA']     # stored with the correlations, loaded only on request
-SIGN_CORR       = ['trace_corr', 'noise_corr', 'trace_corr_FA', 'noise_corr_FA']   # correlations with a significance
+FA_FIELDS       = ['trace_corr_FA', 'noise_corr_FA', 'noise_corr_FApool']   # stored with the correlations, loaded only on request
+SIGN_CORR       = ['trace_corr', 'noise_corr', 'trace_corr_FA', 'noise_corr_FA', 'noise_corr_FApool']   # with a significance
 SIGN_FIELDS     = [f + '_logp' for f in SIGN_CORR]       # their signed -log10 p, loaded with the correlation
 RF_TYPES        = ['F', 'Fneu', 'Fsmooth']
 PAIR_FIELDS     = ['delta_pref', 'distmat_xyz', 'distmat_xy'] + ['distmat_rf_' + r for r in RF_TYPES]
@@ -125,6 +129,9 @@ def _load_into(ses, path, fields):
         for field in fields:
             if field in f.files:
                 setattr(ses, field, f[field])
+            elif field == 'noise_corr_FApool' and ses.sessiondata['protocol'].iloc[0] in ('GR', 'GN'):
+                raise KeyError('%s has no %s (added to 01b after this store was made): rerun '
+                               '1_scripts/01_datasets/01b_run_pairwise.py' % (path, field))
             elif field.endswith('_logp') and field[:-5] in f.files:
                 raise KeyError('%s has %s but not its significance %s: rerun 1_scripts/01_datasets/01b_run_pairwise.py'
                                % (path, field[:-5], field))

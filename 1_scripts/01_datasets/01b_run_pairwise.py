@@ -2,7 +2,8 @@
 """
 Run script: computes for every GR, GN and SP session the trace, signal and noise correlations and the trace and
 noise covariances (dF and deconv), the trace and noise correlations without the first FA mode per area
-(trace_corr_FA: FA on the binned traces; noise_corr_FA: FA per stimulus condition on the trial residuals; as 04c),
+(trace_corr_FA: FA on the binned traces; noise_corr_FA: FA per stimulus condition on the trial residuals;
+noise_corr_FApool: one FA per area on the residuals of all conditions together, used by 05c and 06o),
 the significance of each trace and noise correlation, with and without the FA mode (<corr>_logp: signed -log10 p of
 the calibrated per-pair test, rfgeometry.utils.corrsign_lib.signed_logp_matrix, validated in 06i/06j; used for the
 fractions of significantly positive / negative pairs), plus the pair geometry (delta preferred orientation,
@@ -72,16 +73,20 @@ def noise_conditions(ses, protocol):
 def compute_significance(ses, kind, protocol=None):
     """Signed -log10 p of every pairwise correlation (corrsign_lib.signed_logp_matrix) without (k=0) and with (k=1)
     the first FA factor per area: sets <kind>_logp and <kind>_FA_logp, kind 'trace_corr' (binned ses.calciumdata, as
-    compute_trace_correlation) or 'noise_corr' (residuals per condition, as compute_noise_corr_fa)."""
+    compute_trace_correlation) or 'noise_corr' (residuals per condition, as compute_noise_corr_fa; also
+    noise_corr_FApool_logp, the FA fitted once on the residuals of all conditions)."""
     areas   = ses.celldata['roi_name'].to_numpy()
     if kind == 'trace_corr':
         B, _    = binned_traces(ses.calciumdata, ses.sessiondata['fs'][0])
-    for k, field in [(0, kind), (1, kind + '_FA')]:
+        variants = [(0, kind, None), (1, kind + '_FA', None)]
+    else:
+        variants = [(0, kind, 'condition'), (1, kind + '_FA', 'condition'), (1, kind + '_FApool', 'pooled')]
+    for k, field, fa_scope in variants:
         if kind == 'trace_corr':
             Z       = trace_matrix(B, k, areas=areas)
             Tdof    = Z.shape[1]
         else:
-            Z, nc   = noise_matrix(ses.respmat, noise_conditions(ses, protocol), k, areas=areas)
+            Z, nc   = noise_matrix(ses.respmat, noise_conditions(ses, protocol), k, areas=areas, fa_scope=fa_scope)
             Tdof    = Z.shape[1] - nc
         logp, _ = signed_logp_matrix(Z, Tdof)
         setattr(ses, field + '_logp', logp)
@@ -94,6 +99,7 @@ def compute_correlations(ses, protocol, calciumversion):
         np.random.seed(seed)
         ses = compute_signal_noise_correlation([ses], uppertriangular=False, compute_cov=True)[0]
         ses.noise_corr_FA = compute_noise_corr_fa(ses, protocol)
+        ses.noise_corr_FApool = compute_noise_corr_fa(ses, protocol, fa_scope='pooled')
         ses = compute_significance(ses, 'noise_corr', protocol)
         ses.calciumdata = load_traces(ses, calciumversion)
     ses = compute_trace_correlation([ses], binwidth=params['trace_corr_binwidth'], uppertriangular=False, compute_cov=True)[0]

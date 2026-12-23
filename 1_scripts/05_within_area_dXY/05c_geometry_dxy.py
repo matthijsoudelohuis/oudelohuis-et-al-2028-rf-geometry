@@ -8,10 +8,10 @@ source's preferred orientation, here in cortical coordinates. Surround CSI = col
 annulus (SURROUND, um; 90 deg angular bins), per session, then mean +- SEM / t-test across sessions.
 Correlations with the first FA factor removed per area, k = 1, pooled (one FA over the whole session, one set of
 loadings): SP trace correlations (trace_corr_FA from 01b: FA on the binned traces, already pooled); GR noise
-correlations with k1 pooled over directions (06o's 'k1_pooled': residuals per direction, one FA per area on all
-directions together, then standardized per direction and correlated over the pooled trials; computed here with the
-same per-pair significance test as 01b, corrsign_lib.signed_logp_matrix, and cached in store/). 01b's noise_corr_FA
-fits the FA per direction instead (December 2026: changed to pooled here). Fractions of significantly positive /
+correlations with k1 pooled over directions (noise_corr_FApool from 01b, = 06o's 'k1_pooled': residuals per
+direction, one FA per area on all directions together, correlations per direction, averaged; with its per-pair
+significance from 01b). 01b's noise_corr_FA fits the FA per direction instead (December 2026: changed to pooled here;
+the pooled correlations were computed and cached in this script until they were added to 01b). Fractions of significantly positive /
 negative pairs from the per-pair test of the same correlations (two-sided alpha params['corr_thr']).
 Spatial binning as in the ΔXY profiles of 05b: 25 um bins, pairs closer than params['min_dist'] left out, center
 0-100 um; surround 100-300 um (covers the peak of the fraction of negative pairs, 150-400 um in 05b). All neurons (no RF filter: ΔXY needs no RF), tuned neurons
@@ -39,7 +39,6 @@ from rfgeometry.loaddata.pairwise import load_pairwise
 from rfgeometry.loaddata.session_info import report_sessions
 from rfgeometry.utils.plot_lib import *  # get all the fixed color schemes
 from rfgeometry.utils.corr_lib import *
-from rfgeometry.utils.corrsign_lib import standardize_rows, signed_logp_matrix
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 
@@ -47,7 +46,7 @@ savedir     = pipeline_dir('05c_geometry_dxy', 'out')
 resultdir   = pipeline_dir('05c_geometry_dxy', 'store')
 
 PROTOCOLS   = ['SP', 'GR']
-CORR_FIELD  = {'SP': 'trace_corr_FA', 'GR': 'noise_corr_k1pooled'}   # k = 1 FA factor removed per area, pooled
+CORR_FIELD  = {'SP': 'trace_corr_FA', 'GR': 'noise_corr_FApool'}   # k = 1 FA factor removed per area, pooled (01b)
 TUNED_THR   = {'SP': 0.05, 'GR': 0.025}     # local override of params['tuned_thr'] (tuning_var, as 06d / 06e)
 areapairs   = ['V1-V1', 'PM-PM']
 layerpairs  = ' '
@@ -69,48 +68,17 @@ mapkw       = dict(areapairs=areapairs, layerpairs=layerpairs, projpairs=projpai
 # bin_angle_cent, bin_angle_cent_count, bin_angle_surr, bin_angle_surr_count, bincenters_angle
 
 
-def noise_corr_k1pooled(ses):
-    """GR noise correlations with the first FA factor removed per area from the residuals of all directions together
-    (one set of loadings; as corr_lib.compute_noise_corr_fa(fa_scope='pooled')), standardized per direction and
-    correlated over the pooled trials (= the mean of the per-direction correlations for equal trials per direction),
-    plus the signed -log10 p of each pair (corrsign_lib.signed_logp_matrix, dof = trials - directions, as 01b).
-    Directions with < params['noise_min_trials'] trials are dropped. Returns (corr float32, logp float16), N x N."""
-    X       = np.asarray(ses.respmat, dtype=float)
-    cond    = ses.trialdata['Orientation'].to_numpy()
-    areas   = ses.celldata['roi_name'].to_numpy()
-    conds   = [c for c in np.unique(cond) if (cond == c).sum() >= params['noise_min_trials']]
-    idx     = [np.where(cond == c)[0] for c in conds]
-    R       = np.concatenate([X[:, i] - X[:, i].mean(axis=1, keepdims=True) for i in idx], axis=1)
-    R       = remove_fa_mode(R, areas, n_components=1)
-    bounds  = np.cumsum([0] + [len(i) for i in idx])
-    Z       = np.concatenate([standardize_rows(R[:, a:b]) for a, b in zip(bounds[:-1], bounds[1:])], axis=1)
-    logp, r = signed_logp_matrix(Z, Z.shape[1] - len(conds))
-    np.fill_diagonal(r, np.nan)
-    return r.astype(np.float32), logp
-
-
 def load_sessions(protocol):
-    """Dataset with the k = 1 correlations (and their significance), delta pref and anatomical distance (01b; GR:
-    the pooled k = 1 noise correlations computed here, cached in store/)."""
+    """Dataset with the k = 1 correlations and their significance, delta pref and anatomical distance (01b)."""
     sessions, _ = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
     if protocol == 'SP':        # tuning from the same-day GR session only (GN: 3 orientations)
         sessions = [ses for ses in sessions if ses.sessiondata['tuning_protocol'][0] == 'GR']
     for ses in sessions:
-        if hasattr(ses, 'calciumdata'):
-            del ses.calciumdata
-    corr_fields = [CORR_FIELD[protocol]] if protocol == 'SP' else []
-    sessions = load_pairwise(sessions, protocol=protocol, corr_fields=corr_fields,
-                             pair_fields=['delta_pref', 'distmat_xy'], sign=protocol == 'SP')
-    if protocol == 'GR':
-        for ses in sessions:
-            fn  = os.path.join(resultdir, '%s_noise_corr_k1pooled_%s.npz' % (ses.session_id, params['calciumversion']))
-            if not os.path.exists(fn):
-                r, logp = noise_corr_k1pooled(ses)
-                np.savez(fn, corr=r, logp=logp)
-            d   = np.load(fn)
-            ses.noise_corr_k1pooled, ses.noise_corr_k1pooled_logp = d['corr'], d['logp']
-            del ses.respmat
-            print(ses.session_id, 'k1 pooled mean corr %.4f' % np.nanmean(ses.noise_corr_k1pooled))
+        for f in ['calciumdata', 'respmat']:     # not needed here (memory)
+            if hasattr(ses, f):
+                delattr(ses, f)
+    sessions = load_pairwise(sessions, protocol=protocol, corr_fields=[CORR_FIELD[protocol]],
+                             pair_fields=['delta_pref', 'distmat_xy'])
     report_sessions(sessions)
     return sessions
 

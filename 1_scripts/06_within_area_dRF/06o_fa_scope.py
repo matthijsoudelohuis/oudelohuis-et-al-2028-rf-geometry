@@ -7,13 +7,16 @@ Variants of the GR noise correlations (per direction, then averaged; corr_lib.co
   k1_cond    first FA mode per area fitted and removed per direction (= 01b noise_corr_FA): loadings may differ
              between stimulus directions (e.g. follow each neuron's response to that direction)
   k1_pooled  one FA per area on the residuals of all directions together: one stimulus-independent set of loadings
+             (= 01b noise_corr_FApool)
   popmean    the area's population-mean activity regressed out per direction (one regressor, a gain proxy with no
              fitted loading pattern; coefficients per neuron and direction)
   k3_cond    first three FA modes per direction
 If k1_pooled keeps the stripe, the removed structure is stimulus-direction specific (loadings that change with the
 stimulus); if popmean removes it too, a simple shared gain produces it (no fitted spatial loading pattern needed).
-Computed per session and area (V1, PM separately; the FA is per area anyway) and cached in store/; then rotated
-ΔRF maps per Δori and harmonic surround terms per variant (same pair filters as 06e).
+k0, k1_cond and k1_pooled are loaded from 01b (within-area blocks; the FA is per area, so identical to fitting each
+area separately); popmean and k3_cond are computed here per session and area (V1, PM separately) and cached in
+store/ (with the cell_ids, checked on load). Then rotated ΔRF maps per Δori and harmonic surround terms per variant
+(same pair filters as 06e).
 """
 
 #%% ###################################################
@@ -41,6 +44,10 @@ TUNED_THR   = 0.025                     # local override of params['tuned_thr'] 
 redges      = np.arange(0, 55, 5)
 
 
+FIELDS_01B  = {'k0': 'noise_corr', 'k1_cond': 'noise_corr_FA', 'k1_pooled': 'noise_corr_FApool'}  # loaded from 01b
+COMPUTED    = [v for v in VARIANTS if v not in FIELDS_01B]                                         # computed here
+
+
 def compute_variants(ses, area):
     iA      = np.where(ses.celldata['roi_name'] == area)[0]
     sub     = type('S', (), {})()
@@ -48,31 +55,38 @@ def compute_variants(ses, area):
     sub.celldata = ses.celldata.iloc[iA].reset_index(drop=True)
     Xz      = (sub.respmat - sub.respmat.mean(1, keepdims=True)) / (sub.respmat.std(1, keepdims=True) + 1e-12)
     popm    = Xz.mean(axis=0)[:, None]                                  # population-mean activity per trial
-    out     = {'k0': compute_noise_corr_fa(sub, 'GR', n_components=0),
-               'k1_cond': compute_noise_corr_fa(sub, 'GR', n_components=1),
-               'k1_pooled': compute_noise_corr_fa(sub, 'GR', n_components=1, fa_scope='pooled'),
-               'popmean': compute_noise_corr_fa(sub, 'GR', n_components=0, regressors=popm),
+    out     = {'popmean': compute_noise_corr_fa(sub, 'GR', n_components=0, regressors=popm),
                'k3_cond': compute_noise_corr_fa(sub, 'GR', n_components=3)}
     return iA, {k: v.astype(np.float16) for k, v in out.items()}
 
 
-#%% Load GR, compute (or load cached) variants per session and area, attach as full N x N matrices
+#%% Load GR with k0, k1_cond and k1_pooled from 01b, compute (or load cached) the other variants per session and
+# area, attach all as full N x N matrices (within-area blocks only)
 sessions, nSessions = load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])
-sessions            = load_pairwise(sessions, protocol='GR', corr_fields=[], pair_fields=['delta_pref', 'distmat_xy'],
-                                    sign=False)
+sessions            = load_pairwise(sessions, protocol='GR', corr_fields=list(FIELDS_01B.values()),
+                                    pair_fields=['delta_pref', 'distmat_xy'], sign=False)
 for ses in sessions:
     N       = len(ses.celldata)
+    cell_id = ses.celldata['cell_id'].to_numpy().astype(str)
     full    = {v: np.full((N, N), np.nan, dtype=np.float32) for v in VARIANTS}
     for area in AREAS:
         fn  = os.path.join(resultdir, '%s_%s_%s.npz' % (ses.session_id, area, params['calciumversion']))
         if os.path.exists(fn):
             d   = np.load(fn)
             iA  = d['idx']
-        else:
+            if 'cell_id' not in d.files or not np.array_equal(d['cell_id'], cell_id[iA]) \
+                    or not all(v in d.files for v in COMPUTED):
+                d = None        # cache from an older dataset or version of this script: recompute
+        if not os.path.exists(fn) or d is None:
             iA, d = compute_variants(ses, area)
-            np.savez(fn, idx=iA, **d)
-        for v in VARIANTS:
-            full[v][np.ix_(iA, iA)] = d[v]
+            np.savez(fn, idx=iA, cell_id=cell_id[iA], **d)
+        blk = np.ix_(iA, iA)
+        for v in COMPUTED:
+            full[v][blk] = d[v]
+        for v, f in FIELDS_01B.items():
+            full[v][blk] = getattr(ses, f)[blk]
+    for f in FIELDS_01B.values():
+        delattr(ses, f)
     for v in VARIANTS:
         setattr(ses, 'nc_' + v, full[v])
     del ses.respmat

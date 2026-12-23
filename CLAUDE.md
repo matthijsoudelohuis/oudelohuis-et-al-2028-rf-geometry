@@ -98,7 +98,8 @@ them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr
 `delta_pref` 0–90°; `distmat_xyz`, `distmat_xy`; `distmat_rf_F/_Fneu/_Fsmooth`, and `distmat_rf` for
 `params['rf_type']`). The covariances `trace_cov`, `noise_cov` (same data, variances on the diagonal) are stored
 too but only loaded on request, as are the correlations without the first FA mode per area (`FA_FIELDS`:
-`trace_corr_FA` on the binned traces, `noise_corr_FA` per stimulus condition; `corr_fields=['noise_corr_FA']`).
+`trace_corr_FA` on the binned traces, `noise_corr_FA` per stimulus condition, `noise_corr_FApool` one FA on the
+residuals of all conditions together (05c, 06o; added December 2026, older stores lack it); `corr_fields=['noise_corr_FA']`).
 Every trace and noise correlation (also `_FA`) has its per-pair significance stored next to it (`<corr>_logp`,
 float16: signed −log10 one-sided p of the calibrated test `corrsign_lib.signed_logp_matrix`, Bartlett z with a
 circular-shift null stratified by tail shape; validated in 06i/06j), loaded automatically with the correlation
@@ -192,7 +193,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   with vs without the first FA mode (`05a`, GR, GN and SP, from the `04c` binned sums); the fractions of significantly
   positive / negative pairs vs ΔXY (V1–V1, PM–PM, k = 1, all neurons; exponential decay of the positive fraction, peak
   of the negative fraction) in `05b_ana_corr_sign_dxy`; the rotated ΔXY maps (`05c_geometry_dxy`, SP and GR, k = 1 pooled: one FA
-  per area over the whole session; for GR computed in 05c over all directions together, with its own per-pair test):
+  per area over the whole session; for GR 01b's `noise_corr_FApool`, one FA over all directions together):
   the cortical offset rotated by the source's preferred orientation like ΔRF in 06d/06e
   (`bin_corr_deltarf_ses(space='xy')`, 25 µm bins, center 0–100 µm, surround 100–300 µm), mean and fraction
   positive / negative maps, surround CSI per Δori and co-tuned vs orthogonal, and a preferred-orientation shuffle null
