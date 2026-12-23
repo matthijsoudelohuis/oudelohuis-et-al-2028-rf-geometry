@@ -235,7 +235,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned).
 - `08_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
-  within PM, V1→PM, PM→V1), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
+  within PM, V1→PM, PM→V1, and V1 L2/3 → PM L2/3 vs PM L5), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
   Δori (`08a`, GR+GN and SP, like 06b/07a), the rotated 2D maps, surround CSI, harmonic terms, co-tuned vs orthogonal
   and PM layers for SP (`08b`) and GR (`08c`, like 06d/07b and 06e/07c). Relaxed inclusion (local overrides: RF r² >
   0.05, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median ~35 labeled neurons

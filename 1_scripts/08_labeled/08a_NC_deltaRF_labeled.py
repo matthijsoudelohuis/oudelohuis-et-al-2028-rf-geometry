@@ -8,7 +8,9 @@ Every comparison differs only in the label of the source neuron; its partners ar
     within PM       PMlab-PMunl vs PMunl-PMunl
     V1 -> PM (FF)   V1lab-PMunl vs V1unl-PMunl      (feedforward projection neurons with the target area)
     PM -> V1 (FB)   PMlab-V1unl vs PMunl-V1unl      (feedback projection neurons with the target area)
-plus V1lab-PMlab (both labeled) across areas in part 1. Unordered pairs, each counted once (unl-unl within an area:
+plus V1lab-PMlab (both labeled) across areas in part 1, and the FF comparison per PM target layer (V1 L2/3 sources,
+as 07a): V1 L2/3 -> PM L2/3 and V1 L2/3 -> PM L5 (labeled V1 neurons are all L2/3), and the FB comparison per PM
+source layer (PM L2/3 -> V1, PM L5 -> V1). Unordered pairs, each counted once (unl-unl within an area:
 upper triangle).
 Part 1 (delta RF, all pairs, no tuning filter): grating stimuli = GR and GN sessions pooled (noise correlations), and
 all SP sessions (trace correlations). Part 2 (delta ori): GR sessions and SP sessions with GR tuning (GN has 3
@@ -77,16 +79,34 @@ CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlati
 corrlabel   = lambda f: CORRLABELS[f.replace('_FA', '')] + FALABEL
 MIN_PAIRED_FRAC = 0.8   # lab vs unl tau: paired test only if >= this fraction of sessions has both fits (decay_lib)
 N_BOOT      = 1000      # bootstrap over sessions of the tau fit on the mean curve
-# pair groups: (source area, source label, target area, target label)
+# pair groups: (source area, source label, target area, target label[, source depth, target depth]); depth 'sup' =
+# L2/3, 'deep' = L5 (params['layer_splitdepth']), None or left out = all depths
 GROUPS      = {'V1lab-V1unl': ('V1', 'lab', 'V1', 'unl'), 'V1unl-V1unl': ('V1', 'unl', 'V1', 'unl'),
                'PMlab-PMunl': ('PM', 'lab', 'PM', 'unl'), 'PMunl-PMunl': ('PM', 'unl', 'PM', 'unl'),
                'V1lab-PMunl': ('V1', 'lab', 'PM', 'unl'), 'V1unl-PMunl': ('V1', 'unl', 'PM', 'unl'),
                'PMlab-V1unl': ('PM', 'lab', 'V1', 'unl'), 'PMunl-V1unl': ('PM', 'unl', 'V1', 'unl'),
-               'V1lab-PMlab': ('V1', 'lab', 'PM', 'lab')}
+               'V1lab-PMlab': ('V1', 'lab', 'PM', 'lab'),
+               # FF per PM target layer, V1 L2/3 sources (labeled V1 neurons are all L2/3; as 07a)
+               'V1lab-PMunlL2/3': ('V1', 'lab', 'PM', 'unl', 'sup', 'sup'),
+               'V1unl-PMunlL2/3': ('V1', 'unl', 'PM', 'unl', 'sup', 'sup'),
+               'V1lab-PMunlL5': ('V1', 'lab', 'PM', 'unl', 'sup', 'deep'),
+               'V1unl-PMunlL5': ('V1', 'unl', 'PM', 'unl', 'sup', 'deep'),
+               # FB per PM source layer, all V1 targets
+               'PMlabL2/3-V1unl': ('PM', 'lab', 'V1', 'unl', 'sup', None),
+               'PMunlL2/3-V1unl': ('PM', 'unl', 'V1', 'unl', 'sup', None),
+               'PMlabL5-V1unl': ('PM', 'lab', 'V1', 'unl', 'deep', None),
+               'PMunlL5-V1unl': ('PM', 'unl', 'V1', 'unl', 'deep', None)}
+GROUPS      = {g: v + (None,) * (6 - len(v)) for g, v in GROUPS.items()}
 gnames      = list(GROUPS)
 # comparisons: (labeled source group, unlabeled source group)
 COMPS       = {'Within V1': ('V1lab-V1unl', 'V1unl-V1unl'), 'Within PM': ('PMlab-PMunl', 'PMunl-PMunl'),
-               'V1 -> PM (FF)': ('V1lab-PMunl', 'V1unl-PMunl'), 'PM -> V1 (FB)': ('PMlab-V1unl', 'PMunl-V1unl')}
+               'V1 -> PM (FF)': ('V1lab-PMunl', 'V1unl-PMunl'), 'PM -> V1 (FB)': ('PMlab-V1unl', 'PMunl-V1unl'),
+               'V1 L2/3 -> PM L2/3': ('V1lab-PMunlL2/3', 'V1unl-PMunlL2/3'),
+               'V1 L2/3 -> PM L5': ('V1lab-PMunlL5', 'V1unl-PMunlL5'),
+               'PM L2/3 -> V1': ('PMlabL2/3-V1unl', 'PMunlL2/3-V1unl'),
+               'PM L5 -> V1': ('PMlabL5-V1unl', 'PMunlL5-V1unl')}
+# V1-PM comparisons per PM layer (figure of part 1)
+COMPS_PMLAYERS = ['V1 L2/3 -> PM L2/3', 'V1 L2/3 -> PM L5', 'PM L2/3 -> V1', 'PM L5 -> V1']
 CLR_LAB, CLR_UNL, CLR_LABLAB = get_clr_labelpairs(['lab-unl', 'unl-unl', 'lab-lab'])
 deltaoris   = np.arange(0, 90 + 1e-9, 22.5)     # deg
 clrs_dori   = sns.color_palette('viridis', len(deltaoris))
@@ -105,15 +125,16 @@ def bin_session(ses, corr_field, tuning):
                & np.isfinite(cd['pref_ori'].to_numpy(dtype=float))
     area    = cd['roi_name'].to_numpy()
     lab     = cd['labeled'].to_numpy()
+    depth   = np.where(cd['depth'].to_numpy(dtype=float) < params['layer_splitdepth'], 'sup', 'deep')
     az      = cd['rf_az_' + RF_TYPE].to_numpy(dtype=float)
     el      = cd['rf_el_' + RF_TYPE].to_numpy(dtype=float)
     corrmat = getattr(ses, corr_field)
     S       = np.zeros((len(GROUPS), len(deltaoris), len(drf_edges) - 1))
     C       = np.zeros_like(S)
     nsrc    = np.zeros(len(GROUPS), int)
-    for ig, (sa, sl, ta, tl) in enumerate(GROUPS.values()):
-        isrc    = np.where(keep & (area == sa) & (lab == sl))[0]
-        itgt    = np.where(keep & (area == ta) & (lab == tl))[0]
+    for ig, (sa, sl, ta, tl, sd, td) in enumerate(GROUPS.values()):
+        isrc    = np.where(keep & (area == sa) & (lab == sl) & ((depth == sd) if sd else True))[0]
+        itgt    = np.where(keep & (area == ta) & (lab == tl) & ((depth == td) if td else True))[0]
         nsrc[ig] = len(isrc)
         if len(isrc) < MIN_NCELLS or len(itgt) < MIN_NCELLS:
             continue
@@ -198,25 +219,34 @@ def paired_test(a, b):
 #%% ##############################################################################################################
 # Part 1: correlation vs delta RF, all pairs (no tuning filter)
 # ##############################################################################################################
-#%% Figure: correlation vs delta RF, labeled vs unlabeled source neurons (rows: stimulus sets, columns: comparisons)
-fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
-for i_s, (s, r) in enumerate(results.items()):
-    M = r['A']['M']
-    for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
-        ax = axes[i_s, ic]
-        curves = [(gunl, CLR_UNL), (glab, CLR_LAB)] + ([('V1lab-PMlab', CLR_LABLAB)] if 'FF' in comp else [])
-        for g, clr in curves:
-            ig = gnames.index(g)
-            shaded_error(drf_centers, M[:, ig], error='sem', ax=ax, color=clr)
-            ax.plot([], [], color=clr, label='%s (n=%d)' % (g, np.sum(np.any(np.isfinite(M[:, ig]), 1))))
-        ax.set_xlim([0, drf_edges[-1]])
-        ax.set_title('%s, %s' % (s, comp))
-        ax.set_xlabel('$\\Delta$RF (deg)')
-        ax.set_ylabel(corrlabel(r['corr_field']))
-        ax.legend(frameon=False, fontsize=5)
-sns.despine(fig=fig, top=True, right=True, offset=3)
-plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_deltaRF_lab_unl_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
+#%% Figure: correlation vs delta RF, labeled vs unlabeled source neurons (rows: stimulus sets, columns: comparisons);
+# all comparisons, and the V1-PM comparisons per PM layer (FF: PM target layer, FB: PM source layer)
+def plot_lab_unl_deltarf(comps, name):
+    fig, axes = plt.subplots(len(STIMSETS), len(comps), figsize=panel_figsize(len(comps), len(STIMSETS)), squeeze=False,
+                             sharey='row')
+    for i_s, (s, r) in enumerate(results.items()):
+        M = r['A']['M']
+        for ic, comp in enumerate(comps):
+            glab, gunl = COMPS[comp]
+            ax = axes[i_s, ic]
+            curves = [(gunl, CLR_UNL), (glab, CLR_LAB)] + ([('V1lab-PMlab', CLR_LABLAB)] if 'FF' in comp else [])
+            for g, clr in curves:
+                ig = gnames.index(g)
+                shaded_error(drf_centers, M[:, ig], error='sem', ax=ax, color=clr)
+                ax.plot([], [], color=clr, label='%s (n=%d)' % (g, np.sum(np.any(np.isfinite(M[:, ig]), 1))))
+            ax.set_xlim([0, drf_edges[-1]])
+            ax.set_title('%s, %s' % (s, comp))
+            ax.set_xlabel('$\\Delta$RF (deg)')
+            ax.set_ylabel(corrlabel(r['corr_field']))
+            ax.axhline(0, color='k', lw=0.5, ls=':')
+            ax.tick_params(labelleft=True)
+            ax.legend(frameon=False, fontsize=5)
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    plt.tight_layout()
+    my_savefig(fig, savedir, '%s_%s_%s' % (name, RF_TYPE, params['calciumversion'] + FATAG))
+
+plot_lab_unl_deltarf(list(COMPS), 'Corr_deltaRF_lab_unl')
+plot_lab_unl_deltarf(COMPS_PMLAYERS, 'Corr_deltaRF_lab_unl_V1PM_PMlayers')
 
 #%% Figure: per-session difference lab - unl vs delta RF (mean +- SEM over sessions; * bins with p < 0.05 after
 # correction over bins, one-sample t-test)
@@ -289,6 +319,51 @@ for _, rw in stats_all.iterrows():
           % (rw.stimset, rw.comparison, rw.measure, rw.lab, rw.unl, rw.lab_minus_unl, rw.n_ses,
              format_pval(rw.p_ttest) if np.isfinite(rw.p_ttest) else 'nan',
              format_pval(rw.p_wilcoxon) if np.isfinite(rw.p_wilcoxon) else 'nan'))
+
+#%% Label x PM layer interaction (FB): do labeled PM L2/3 neurons correlate more with matched-RF V1 neurons than
+# unlabeled PM L2/3 neurons, and labeled PM L5 neurons less than unlabeled PM L5 neurons? Per session
+# (lab - unl)_L2/3 - (lab - unl)_L5, paired over the sessions with both layers (all pairs, no tuning filter), for the
+# matched-RF correlation and for matched - distant RF. Hypothesis: lab - unl > 0 for L2/3, < 0 for L5, so the
+# interaction is > 0 (p two-sided).
+LAYERCOMP   = {'L2/3': ('PMlabL2/3-V1unl', 'PMunlL2/3-V1unl'), 'L5': ('PMlabL5-V1unl', 'PMunlL5-V1unl')}
+layrows     = []
+fig, axes = plt.subplots(len(STIMSETS), 2, figsize=panel_figsize(2, len(STIMSETS)), squeeze=False)
+for i_s, (s, r) in enumerate(results.items()):
+    nr, fr  = matched_distant(r['A']['S'], r['A']['C'])
+    for im, (mname, X) in enumerate({'matched RF': nr, 'matched - distant': nr - fr}.items()):
+        D   = {ly: X[:, gnames.index(gl)] - X[:, gnames.index(gu)] for ly, (gl, gu) in LAYERCOMP.items()}
+        p_ly = {ly: stats.wilcoxon(d[np.isfinite(d)]).pvalue if np.isfinite(d).sum() > 2 else np.nan for ly, d in D.items()}
+        n, d, pt, pw = paired_test(D['L2/3'], D['L5'])
+        ok  = np.isfinite(D['L2/3']) & np.isfinite(D['L5'])
+        layrows.append(dict(stimset=s, measure=mname, n_paired=n, lab_minus_unl_L23=np.nanmean(D['L2/3']),
+                            p_L23_vs_0=p_ly['L2/3'], lab_minus_unl_L5=np.nanmean(D['L5']), p_L5_vs_0=p_ly['L5'],
+                            interaction=d, sem=np.std(D['L2/3'][ok] - D['L5'][ok]) / np.sqrt(ok.sum()) if ok.sum() else np.nan,
+                            n_L23_larger=np.sum(D['L2/3'][ok] > D['L5'][ok]), p_ttest=pt, p_wilcoxon=pw))
+        ax  = axes[i_s, im]
+        ax.plot([0, 1], np.stack([D['L2/3'][ok], D['L5'][ok]]), color='grey', lw=0.4, alpha=0.5)
+        for ix, ly in enumerate(LAYERCOMP):
+            v = D[ly][ok]
+            ax.scatter(np.full(len(v), ix), v, s=5, color=CLR_LAB, linewidths=0)
+            if len(v):
+                ax.errorbar(ix + 0.15, v.mean(), yerr=stats.sem(v) if len(v) > 1 else 0, fmt='o', color='k', ms=2.5)
+        ax.axhline(0, color='k', lw=0.5, ls=':')
+        ax.set_xticks([0, 1], ['PM L2/3', 'PM L5'])
+        ax.set_xlim([-0.5, 1.5])
+        ax.set_title('%s, PM -> V1, %s\nlabel x layer: %s (n=%d)'
+                     % (s, mname, format_pval(pw) if np.isfinite(pw) else 'nan', n), fontsize=6)
+        ax.set_ylabel('Lab - unl source\n(%s)' % mname)
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_label_PMlayer_interaction_FB_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
+laystats = pd.DataFrame(layrows)
+laystats.to_csv(os.path.join(savedir, 'Corr_label_PMlayer_interaction_FB_%s_%s.csv'
+                             % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+print('Label x PM layer (PM -> V1): (lab - unl)_L2/3 - (lab - unl)_L5, paired over sessions:')
+for _, rw in laystats.iterrows():
+    print('  %-16s %-18s: L2/3 %+.4f (vs 0 %s), L5 %+.4f (vs 0 %s), interaction %+.4f +- %.4f (%d/%d L2/3 larger, '
+          't %s, W %s)' % (rw.stimset, rw.measure, rw.lab_minus_unl_L23, format_pval(rw.p_L23_vs_0), rw.lab_minus_unl_L5,
+                           format_pval(rw.p_L5_vs_0), rw.interaction, rw['sem'], rw.n_L23_larger, rw.n_paired,
+                           format_pval(rw.p_ttest), format_pval(rw.p_wilcoxon)))
 
 #%% Exponential decay with delta RF (decay_lib), labeled vs unlabeled sources: per-session fits (5 deg bins, weighted
 # by pairs per bin; paired Wilcoxon if >= MIN_PAIRED_FRAC of the sessions have both fits, else Mann-Whitney) and the fit
@@ -380,7 +455,9 @@ my_savefig(fig, savedir, 'Tau_lab_vs_unl_meancurve_%s_%s' % (RF_TYPE, params['ca
 #%% Figures: correlation vs delta RF per delta ori, one figure per area pair (within V1, within PM, V1-PM), columns
 # = source populations (unlabeled first, then labeled), rows = stimulus sets; y axis shared per row
 FIGSETS = {'WithinV1': ['V1unl-V1unl', 'V1lab-V1unl'], 'WithinPM': ['PMunl-PMunl', 'PMlab-PMunl'],
-           'V1PM': ['V1unl-PMunl', 'V1lab-PMunl', 'PMlab-V1unl', 'V1lab-PMlab']}
+           'V1PM': ['V1unl-PMunl', 'V1lab-PMunl', 'PMlab-V1unl', 'V1lab-PMlab'],
+           'V1PMlayers': ['V1unl-PMunlL2/3', 'V1lab-PMunlL2/3', 'V1unl-PMunlL5', 'V1lab-PMunlL5'],
+           'PMV1layers': ['PMunlL2/3-V1unl', 'PMlabL2/3-V1unl', 'PMunlL5-V1unl', 'PMlabL5-V1unl']}
 for fname, groups in FIGSETS.items():
     fig, axes = plt.subplots(len(STIMSETS), len(groups), figsize=panel_figsize(len(groups), len(STIMSETS)),
                              squeeze=False, sharey='row')
