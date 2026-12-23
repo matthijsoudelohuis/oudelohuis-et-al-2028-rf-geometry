@@ -190,7 +190,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   tuning grid (`04e_run_tuning_grid`, `04f_ana_tuning_grid`: co-tuned within-area CSI for argmax vs von Mises
   preferred direction, for rotation and Δori separately, and tuning-quality filters).
 - `05_within_area_dXY/` — V1–V1 and PM–PM pairs as a function of anatomical distance ΔXY: noise/trace correlation
-  with vs without the first FA mode (`05a`, GR, GN and SP, from the `04c` binned sums); the fractions of significantly
+  with vs without the first FA mode (`05a`, GR, GN and SP, from the datasets and the `01b` correlations); the fractions of significantly
   positive / negative pairs vs ΔXY (V1–V1, PM–PM, k = 1, all neurons; exponential decay of the positive fraction, peak
   of the negative fraction) in `05b_ana_corr_sign_dxy`; the rotated ΔXY maps (`05c_geometry_dxy`, SP and GR, k = 1 pooled: one FA
   per area over the whole session; for GR 01b's `noise_corr_FApool`, one FA over all directions together):
@@ -199,7 +199,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   positive / negative maps, surround CSI per Δori and co-tuned vs orthogonal, and a preferred-orientation shuffle null
   (cortical axes have no fixed relation to visual axes, so this is not an association-field test).
 - `06_within_area_dRF/` — V1–V1 and PM–PM pairs as a function of retinotopic distance ΔRF: noise/trace correlation with
-  vs without the first FA mode vs ΔRF (`06a`, GR, GN and SP, from the `04c` binned sums), correlation vs ΔRF
+  vs without the first FA mode vs ΔRF (`06a`, GR, GN and SP, from the datasets and the `01b` correlations), correlation vs ΔRF
   per Δori for GR and SP (`06b`), validation of the rotated
   ΔRF maps (`06c`), and the tuning-dependent geometry (rotated 2D ΔRF maps, surround CSI, per Δori) for SP (`06d`),
   GR (`06e`) and GN (`06f`), from the datasets and the `01b` correlations; alternative map constructions
@@ -256,6 +256,12 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   presentation-1 filter, target from presentation 2): filters fitted on the same trials pick up the noise correlation
   and inflate the filter-similarity effect 1.6-3.4x. Report with example fits: `report_IM_noisecorr.md` in 10i's `out/`
   (06q has `report_shared_mode_anisotropy.md`).
+- `11_eyemovements/` — eye movements (left eye, pupil x, y in camera px) during the GR gratings: `11a_run_eye_trials`
+  (per-trial pupil x, y, area and running speed around stimulus onset, saccades, per-frame positions; GR sessions with
+  pupil tracking) and `11b_ana_eye_stimulus` (traces per direction, displacement vs motion direction, running vs still,
+  slow phase vs saccades, 2D occupancy of the pupil position, saccade rate and direction); the same for spontaneous
+  activity in `11c_run_eye_SP` / `11d_ana_eye_SP` (occupancy, still vs running, saccades, eye position, pupil area and
+  saccade rate aligned to running onset, same-day comparison with GR).
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning
