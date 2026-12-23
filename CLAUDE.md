@@ -222,6 +222,14 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   displacement, saccades, 06m's mean position, shuffle control, saccade-free trials vs a matched random subset; V1 and
   PM, 9 sessions with saccade detection; `06s_ana_eye_regressors`: driven-population shared variance horizontal vs
   vertical motion, matched − distant RF per direction, iso-tuned harmonic anisotropy naive and stratified);
+  the SP geometry with the von Mises preferred orientation (`06t_SP_geometry_vonmises`: continuous rotation by
+  `vm_pref_ori`, neurons with `vm_r2_cv` > 0.5 and `vm_pref_ori_sd` < 10°, iso 0–22.5 vs ortho 67.5–90, sector and
+  harmonic CSI (naive and stratified by preference) vs argmax with the same neurons and the 06d reference);
+  the construction of Marques et al. 2018 (LM feedback boutons) ported to correlations (`06u_run_screenref_maps`,
+  `06v_ana_screenref_maps`; `geom_lib.screenref_sessions`): tuned sources (gOSI above the area median) minus the mean of
+  untuned reference sources in the same unrotated screen ΔRF bin, CSI per 22.5° preference group, groups averaged with
+  fixed weights; variants pooled / pooled_ref / groupavg / screenref, sector and harmonic CSI (20–50° and 15–30°),
+  preference-permutation null, synthetic validation; SP and GR, V1–V1 and PM–PM, k0/k1;
   the scope of the shared-mode removal (`06o_fa_scope`: k1 per direction vs pooled, population-mean regression, k3);
   and the origin of the GR iso-tuned perpendicular enhancement at k = 0 (`06p_run_shared_mode_anisotropy`,
   `06q_ana_shared_mode_anisotropy`): a composition (Simpson) confound, see the rotated-map convention below.
@@ -315,7 +323,7 @@ hard-coded drive paths.
   ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF
   sampling; validated on model maps in `06c`; used in 06d/06e/07b/07c/07e; also the per-pair map constructions of
   06g/06h/07f/07g: tuned vs untuned split, iso/ortho CSI tests and plot, `pref_shuffle_maps` with 'target' (Δori destroyed, rotated ΔRF kept) and 'all'
-  (preference permuted across neurons) shuffles), `rf_lib.py` (RF smoothing/outliers/filters near labeled
+  (preference permuted across neurons) shuffles; and the screen-referenced, preference-group-averaged CSI of 06u (`screenref_sessions`)), `rf_lib.py` (RF smoothing/outliers/filters near labeled
   cells), `tuning.py` (tuning metrics, `ori_remapping`), `RRRlib.py`/`regress_lib.py` (reduced-rank regression
   of behavior), `filter_lib.py`, `layer_lib.py` (`assign_layer2`), `psth.py`, `gain_lib.py`, `shuffle_lib.py`, `plot_lib.py` (shared colors and
   styling — import `*`; `panel_figsize`, `my_savefig`), `params.py`.

@@ -686,6 +686,184 @@ def pref_shuffle_maps(sessions, areapairs, groups, nshuf=100, modes=('target', '
     return res
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# Screen-referenced, preference-group-averaged maps (Marques et al. 2018, Nat Neurosci, Fig. 5g-j / 6f-h, ported from
+# bouton counts to pairwise correlations; 06u). The standard rotated map pools the pairs of all source preferences in
+# each rotated bin, so a bin's mean mixes preference-specific correlation levels in proportions that depend on the
+# angle (RF sampling elongated on the screen): composition confound, 06p/06q. Here, in this order:
+#   1. reference: per session and area pair, the mean correlation per (unrotated) screen delta RF bin of the pairs of
+#      reference sources (untuned neurons) with the same targets; each tuned-source pair gets its residual
+#      corr - reference(screen bin). Removes structure fixed to the screen (sampling, azimuth vs elevation decay).
+#   2. per preference group (orientation, groups of `step` deg): rotate the residuals by the group's preference and
+#      compute the sector CSI / rotated map of that group alone.
+#   3. average over groups with one fixed weight per group (its number of tuned source neurons), the same in every bin,
+#      so level differences between groups add an isotropic offset only.
+# Variants for the decomposition: 'pooled' (standard: all tuned-source pairs pooled, no reference), 'pooled_ref'
+# (reference subtracted, pooled), 'groupavg' (per group, fixed weights, no reference), 'screenref' (both).
+# Null: preference labels permuted among the tuned sources (the reference and the tuned / untuned split are kept).
+# ----------------------------------------------------------------------------------------------------------------------
+SCREENREF_VARIANTS = ('pooled', 'pooled_ref', 'groupavg', 'screenref')
+
+
+def screen_reference_residuals(d_az, d_el, corr, w, is_ref, binedges, min_counts=None):
+    """Residual of every pair from the mean correlation of the reference pairs (is_ref) in its unrotated screen delta
+    RF bin (binedges, deg); NaN where the reference bin has fewer than min_counts (weighted) pairs (default
+    params['min_counts']) or the pair lies outside the grid."""
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    nb          = len(binedges) - 1
+    s, n        = bin_pairs_2d(d_az[is_ref], d_el[is_ref], corr[is_ref], w[is_ref], binedges)   # rows = d_el
+    with np.errstate(invalid='ignore', divide='ignore'):
+        ref     = s / n
+    ref[n < min_counts] = np.nan
+    ix          = np.searchsorted(binedges, d_az, side='right') - 1
+    iy          = np.searchsorted(binedges, d_el, side='right') - 1
+    ok          = (ix >= 0) & (ix < nb) & (iy >= 0) & (iy < nb)
+    refval      = np.full(len(corr), np.nan)
+    refval[ok]  = ref[iy[ok], ix[ok]]
+    return corr - refval
+
+
+def _csi_measures(x, y, val, w, ranges, redges, min_counts):
+    """(2, len(ranges)): sector CSI and harmonic CSI (4/pi A2 at matched |delta RF|, fit_harmonic on redges) per
+    |delta RF| range, of rotated pairs (x collinear, y motion axis)."""
+    out     = np.full((2, len(ranges)), np.nan)
+    fit     = fit_harmonic(np.hypot(x, y), np.arctan2(y, x), val, redges, weights=w)
+    for ir, rng in enumerate(ranges):
+        out[0, ir] = sector_csi_pairs(x, y, val, w, surround=rng, min_counts=min_counts)
+        out[1, ir] = harmonic_csi(fit, redges, surround=rng)
+    return out
+
+
+def group_weighted_csi(d_az, d_el, val, w, pref_src, src, step=22.5, binedges=None, ranges=None, min_counts=None,
+                       maps=True, redges=None):
+    """Per preference group (round(pref mod 180 / step)), rotate the pairs by the group's orientation and compute the
+    sector CSI and the harmonic CSI (4/pi A2 at matched |delta RF|, redges default 0:5:55; robust to the uneven angular
+    sampling within one group, where the sector CSI is biased towards 0) per |delta RF| range (ranges: list of (lo, hi),
+    default [params['deltarf_surround']]) and the rotated map (mean val per bin, binedges default map_bins()); average
+    over groups with one weight per group = its number of distinct source neurons (src). Pairs with NaN val are left
+    out. Returns csi (2 measures (sector, harmonic), len(ranges)), map (ny, nx) or None, and the per-group csi
+    (ngroups, 2, len(ranges)) and weights (ngroups,)."""
+    binedges    = map_bins()[0] if binedges is None else binedges
+    ranges      = [params['deltarf_surround']] if ranges is None else ranges
+    min_counts  = params['min_counts'] if min_counts is None else min_counts
+    redges      = np.arange(0, 55, 5) if redges is None else redges
+    ngr         = int(round(180 / step))
+    k           = np.round(np.mod(pref_src, 180) / step).astype(int) % ngr
+    ok          = np.isfinite(val)
+    nb          = len(binedges) - 1
+    csi_g       = np.full((ngr, 2, len(ranges)), np.nan)
+    wts         = np.zeros(ngr)
+    map_g       = np.full((ngr, nb, nb), np.nan) if maps else None
+    for g in range(ngr):
+        m       = ok & (k == g)
+        if not m.any():
+            continue
+        x, y    = rotate_pairs(d_az[m], d_el[m], g * step)
+        wts[g]  = len(np.unique(src[m]))
+        csi_g[g] = _csi_measures(x, y, val[m], w[m], ranges, redges, min_counts)
+        if maps:
+            s, n = bin_pairs_2d(x, y, val[m], w[m], binedges)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                map_g[g] = np.where(n >= min_counts, s / n, np.nan)
+    def wmean(a):                                   # weighted mean over groups, weights renormalized where finite
+        W   = np.where(np.isfinite(a), wts.reshape((-1,) + (1,) * (a.ndim - 1)), 0)
+        with np.errstate(invalid='ignore', divide='ignore'):
+            return np.nansum(np.nan_to_num(a) * W, axis=0) / W.sum(axis=0)
+    return wmean(csi_g), (wmean(map_g) if maps else None), csi_g, wts
+
+
+def screenref_pairs(d_az, d_el, corr, w, pref, src, is_tuned_src, is_ref_src, step=22.5, binedges=None, ranges=None,
+                    min_counts=None, maps=True):
+    """All SCREENREF_VARIANTS for one set of pairs (unrotated delta RF d_az, d_el = target - source; pref = the
+    source's preferred orientation per pair; is_tuned_src / is_ref_src: pair has a tuned / reference source). Returns
+    {variant: (csi (2 measures (sector, harmonic), len(ranges)), map or None)}."""
+    binedges    = map_bins()[0] if binedges is None else binedges
+    ranges      = [params['deltarf_surround']] if ranges is None else ranges
+    resid       = screen_reference_residuals(d_az, d_el, corr, w, is_ref_src, binedges, min_counts)
+    t           = is_tuned_src & np.isfinite(pref)
+    out         = {}
+    for variant, val in [('pooled', corr), ('pooled_ref', resid)]:
+        m       = t & np.isfinite(val)
+        x, y    = rotate_pairs(d_az[m], d_el[m], np.round(np.mod(pref[m], 180) / step) * step)
+        csi     = _csi_measures(x, y, val[m], w[m], ranges, np.arange(0, 55, 5), min_counts)
+        mp      = None
+        if maps:
+            s, n = bin_pairs_2d(x, y, val[m], w[m], binedges)
+            with np.errstate(invalid='ignore', divide='ignore'):
+                mp = np.where(n >= (params['min_counts'] if min_counts is None else min_counts), s / n, np.nan)
+        out[variant] = (csi, mp)
+    for variant, val in [('groupavg', corr), ('screenref', resid)]:
+        csi, mp, _, _ = group_weighted_csi(d_az[t], d_el[t], val[t], w[t], pref[t], src[t], step=step,
+                                           binedges=binedges, ranges=ranges, min_counts=min_counts, maps=maps)
+        out[variant] = (csi, mp)
+    return out
+
+
+def screenref_sessions(sessions, areapairs, corr_type, tuned_field='gOSI', tuned_perc=50, ref_perc=50, step=22.5,
+                       ranges=None, nshuf=0, seed=0, binedges=None, min_counts=None, **pairkwargs):
+    """screenref_pairs per session and area pair. Sources: per session and area, neurons with an RF fit and a preferred
+    orientation are 'tuned' above the tuned_perc percentile of celldata[tuned_field] and 'reference' at or below the
+    ref_perc percentile (the reference needs no preference). Targets: all neurons of the target area with an RF fit
+    (no tuning filter, as the V1 map position in Marques et al.). pairkwargs go to extract_pairs (rf_type, r2_thr,
+    min_dist, ...). nshuf > 0: 'screenref' CSI under preference permutations among the tuned sources of each area.
+    Returns a dict: csi[variant] (sessions, areapairs, 2 measures (sector, harmonic), len(ranges)), map[variant]
+    (sessions, ny, nx, areapairs), null (nshuf, sessions, areapairs, 2, len(ranges)), n_tuned / n_ref (sessions, areapairs) source neurons, bincenters."""
+    binedges    = map_bins()[0] if binedges is None else binedges
+    ranges      = [params['deltarf_surround']] if ranges is None else ranges
+    rf_type     = pairkwargs.get('rf_type') or params['rf_type']
+    r2_thr      = params['r2_thr'] if pairkwargs.get('r2_thr') is None else pairkwargs['r2_thr']
+    rng_        = np.random.default_rng(seed)
+    nS, nA, nR, nb = len(sessions), len(areapairs), len(ranges), len(binedges) - 1
+    res         = {'csi': {v: np.full((nS, nA, 2, nR), np.nan) for v in SCREENREF_VARIANTS},
+                   'map': {v: np.full((nS, nb, nb, nA), np.nan) for v in SCREENREF_VARIANTS},
+                   'null': np.full((nshuf, nS, nA, 2, nR), np.nan), 'n_tuned': np.zeros((nS, nA)),
+                   'n_ref': np.zeros((nS, nA)), 'bincenters': binedges[:-1] + np.diff(binedges) / 2, 'ranges': ranges}
+    for ises, ses in enumerate(tqdm(sessions, desc='Screen-referenced maps')):
+        cd      = ses.celldata
+        pref    = cd['pref_ori'].to_numpy(dtype=float)
+        field   = cd[tuned_field].to_numpy(dtype=float)
+        area    = cd['roi_name'].to_numpy()
+        elig    = np.asarray(cd['rf_r2_' + rf_type] > r2_thr) & np.isfinite(field)
+        tuned   = np.zeros(len(cd), bool)
+        ref     = np.zeros(len(cd), bool)
+        for a in np.unique(area):
+            ina = elig & (area == a)
+            if ina.sum() < 10:
+                continue
+            tuned |= ina & np.isfinite(pref) & (field > np.percentile(field[ina], tuned_perc))
+            ref   |= ina & (field <= np.percentile(field[ina], ref_perc))
+        perms   = []
+        for _ in range(nshuf):                       # permute preferences among tuned neurons within each area
+            p   = pref.copy()
+            for a in np.unique(area):
+                idx = np.nonzero(tuned & (area == a))[0]
+                p[idx] = pref[rng_.permutation(idx)]
+            perms.append(p)
+        for iap, ap in enumerate(areapairs):
+            if not np.isin(ap.split('-'), cd['roi_name'].unique()).all():
+                continue
+            P   = extract_pairs(ses, ap, corr_type=corr_type, rotate_prefori=False, tuned_thr=0, **pairkwargs)
+            src = P['src']
+            ist, isr = tuned[src], ref[src]
+            res['n_tuned'][ises, iap] = len(np.unique(src[ist]))
+            res['n_ref'][ises, iap]   = len(np.unique(src[isr]))
+            if res['n_tuned'][ises, iap] < 10 or res['n_ref'][ises, iap] < 10:
+                continue
+            out = screenref_pairs(P['x'], P['y'], P['corr'], P['w'], pref[src], src, ist, isr, step=step,
+                                  binedges=binedges, ranges=ranges, min_counts=min_counts)
+            for v in SCREENREF_VARIANTS:
+                res['csi'][v][ises, iap] = out[v][0]
+                res['map'][v][ises, :, :, iap] = out[v][1]
+            if nshuf:
+                resid = screen_reference_residuals(P['x'], P['y'], P['corr'], P['w'], isr, binedges, min_counts)
+                for ishuf, p in enumerate(perms):
+                    t   = ist & np.isfinite(p[src])
+                    res['null'][ishuf, ises, iap] = group_weighted_csi(P['x'][t], P['y'][t], resid[t], P['w'][t],
+                                                                       p[src][t], src[t], step=step, ranges=ranges,
+                                                                       min_counts=min_counts, maps=False)[0]
+    return res
+
+
 def session_diff(map_a, cnt_a, map_b, cnt_b, min_counts=None):
     """Per-session difference map a - b, NaN where either has fewer than min_counts pairs (default
     params['min_counts']); returns the difference and the smaller count, same shape as the inputs."""
