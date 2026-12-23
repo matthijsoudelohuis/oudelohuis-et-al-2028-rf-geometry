@@ -35,6 +35,18 @@ celldata = pd.concat([ses.celldata.assign(protocol=ses.sessiondata['protocol'][0
                                           RF_blockdeg=ses.sessiondata['RF_blockdeg'][0]) for ses in sessions])
 celldata = celldata.drop_duplicates(subset='cell_id', keep='first').reset_index(drop=True)
 
+#%% RF fit version: celldata.csv holds v1 in rf_*_F and v2 (locate_rf_v2: robust fit with bounded sigma, 0.5 block
+# to ncols/4 (az) and nrows/2 (el)) in rf_*_F_v2. Use v2 under the standard names, as 01a's apply_rf_v2 does.
+RF_VERSION = 'v2'   # 'v1' or 'v2'
+tag = '_v2' if RF_VERSION == 'v2' else ''   # v2 outputs get a suffix, v1 keep the old names
+if RF_VERSION == 'v2':
+    v2cols = [c for c in celldata.columns if c.startswith('rf_') and c.endswith('_v2')]
+    assert 'rf_sx_F_v2' in v2cols, 'celldata has no v2 RF fit: run 00b with locate_rf_v2'
+    nmiss  = celldata.groupby('session_id')['rf_r2_F_v2'].apply(lambda x: x.notna().sum() == 0)
+    assert not nmiss.any(), 'sessions without a v2 RF fit: %s' % list(nmiss.index[nmiss])
+    celldata = celldata.drop(columns=[c[:-3] for c in v2cols if c[:-3] in celldata]).rename(
+        columns={c: c[:-3] for c in v2cols})
+
 #%% RF size measures:
 r2_thr      = 0.2   # local override of params['r2_thr'] (0.1): only well-fitted RFs for size estimates
 clrs_areas  = get_clr_areas(params['areas'])
@@ -61,7 +73,7 @@ for ax, (col, label) in zip(axes, measures):
     ax.set_ylim(bottom=0)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'V1_PM_rf_size_neurons')
+my_savefig(fig, savedir, 'V1_PM_rf_size_neurons' + tag)
 
 print('\nMedian over neurons (R2 > %.1f), deg:' % r2_thr)
 for area in params['areas']:
@@ -77,7 +89,7 @@ ses_med = (good.groupby(['session_id', 'RF_blockdeg', 'roi_name'])
                     n=('rf_sigma_F', 'size'))
                .reset_index())
 ses_med = ses_med[ses_med['n'] >= min_neurons]
-ses_med.to_csv(os.path.join(savedir, 'rf_size_session_medians.csv'), index=False)
+ses_med.to_csv(os.path.join(savedir, 'rf_size_session_medians%s.csv' % tag), index=False)
 
 blockdeg_markers = {5: 'o', 9: '^'}   # marker per sparse-noise block size (deg)
 fig, axes = plt.subplots(1, 3, figsize=panel_figsize(3, 1))
@@ -111,7 +123,7 @@ for ax, (col, label) in zip(axes, [('sx', 'RF $\\sigma$ azimuth (deg)'), ('sy', 
 axes[0].legend(frameon=False, loc='lower left')
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'V1_PM_rf_size_sessions')
+my_savefig(fig, savedir, 'V1_PM_rf_size_sessions' + tag)
 
 #%% Robustness: does the V1-PM difference depend on the fit-quality threshold?
 print('\nGeometric mean sigma per R2 threshold (median over neurons; mean of session medians):')
@@ -138,6 +150,6 @@ ax.set_ylim(bottom=0)
 ax.legend(frameon=False)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'rf_size_vs_r2')
+my_savefig(fig, savedir, 'rf_size_vs_r2' + tag)
 
 # %%

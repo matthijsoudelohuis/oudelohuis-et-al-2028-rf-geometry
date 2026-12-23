@@ -33,6 +33,19 @@ for protocol in ['GR', 'GN']:
     sessions   += [s for s in ses_p if s.session_id not in [t.session_id for t in sessions]]  # GR first if both
 nSessions = len(sessions)
 
+#%% RF fit version: celldata.csv holds v1 in rf_*_<signal> and v2 (locate_rf_v2) in rf_*_<signal>_v2. Use v2 under
+# the standard names, as 01a's apply_rf_v2 does (as in 02c).
+RF_VERSION = 'v2'   # 'v1' or 'v2'
+rftag = params['rf_type'] + ('_v2' if RF_VERSION == 'v2' else '')   # in output names: v1 outputs keep the old names
+if RF_VERSION == 'v2':
+    for ses in sessions:
+        cd     = ses.celldata
+        v2cols = [c for c in cd.columns if c.startswith('rf_') and c.endswith('_v2')]
+        assert 'rf_r2_%s_v2' % params['rf_type'] in v2cols and cd['rf_r2_%s_v2' % params['rf_type']].notna().any(), \
+            '%s has no v2 RF fit: run 00b with locate_rf_v2' % ses.session_id
+        ses.celldata = cd.drop(columns=[c[:-3] for c in v2cols if c[:-3] in cd]).rename(
+            columns={c: c[:-3] for c in v2cols})
+
 clrs_areas  = get_clr_areas(params['areas'])
 
 #%% Per session: number of good RFs, median RF center and median RF size (geometric mean sigma) per area:
@@ -56,21 +69,22 @@ print(ses_rf.round(2).sort_values(('n', 'PM'), ascending=False).to_string())
 # centers ~15 deg apart), PM RFs clearly larger (PM/V1 sigma 1.27), 5 deg sparse-noise blocks:
 example_session = 'LPE10885_2023_10_19'
 ises = [ses.session_id for ses in sessions].index(example_session)
-
 fig, ax = plt.subplots(1, 1, figsize=panel_figsize(2, 1))
 plot_rf_screen(sessions[ises].celldata, r2_thr=params['r2_thr'], rf_type=params['rf_type'], ax=ax, areas=params['areas'][::-1])  # PM below V1
-ax.set_title('%s (%s, r$^2$ > %.1f)' % (example_session, params['rf_type'], params['r2_thr']))
+ax.set_title('%s (%s, r$^2$ > %.1f)' % (example_session, rftag, params['r2_thr']))
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'RF_screen_example_%s_%s' % (example_session, params['rf_type']))
+my_savefig(fig, savedir, 'RF_screen_example_%s_%s' % (example_session, rftag))
 
 #%% RFs on the screen for every session:
+params['r2_thr'] = 0.2
+
 for ses in sessions:
     fig, ax = plt.subplots(1, 1, figsize=panel_figsize(2, 1))
     plot_rf_screen(ses.celldata, r2_thr=params['r2_thr'], rf_type=params['rf_type'], ax=ax, areas=params['areas'][::-1])  # PM below V1
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
-    my_savefig(fig, os.path.join(savedir, 'RF_screen_sessions'), 'RF_screen_%s_%s' % (ses.session_id, params['rf_type']))
+    my_savefig(fig, os.path.join(savedir, 'RF_screen_sessions'), 'RF_screen_%s_%s' % (ses.session_id, rftag))
     plt.close(fig)
 
 #%% Density of RF centers on the screen across all sessions (neurons pooled, each neuron counted once):
@@ -126,7 +140,7 @@ for ax in axes:
     ax.set_ylabel('Elevation (deg)')
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'RF_center_density_V1_PM_%s' % params['rf_type'])
+my_savefig(fig, savedir, 'RF_center_density_V1_PM_%s' % rftag)
 
 # Fraction of each area's RF centers that fall within the other area's 75% contour (sampling overlap):
 for iarea, area in enumerate(params['areas']):
@@ -183,12 +197,13 @@ for idelta, d in enumerate(deltas):
 axes[0].legend(frameon=False, loc='upper left')
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'DeltaRF_az_el_hist_areapairs_%s' % params['rf_type'])
+my_savefig(fig, savedir, 'DeltaRF_az_el_hist_areapairs_%s' % rftag)
 
 #%% 2D density of delta RF (delta azimuth x delta elevation) per directed area pair, averaged over sessions:
 # delta = target RF - source RF, not rotated. PM-V1 is the point mirror of V1-PM (V1 minus PM), shown for comparison
 # with the directed maps. Each session's map is normalized to a probability density before averaging, so every
-# session counts equally. Circles: params['centerthr'] (center for RAI/CSI) and the matched/distant RF ranges.
+# session counts equally. Circles: the surround (params['deltarf_surround'], 20-50 deg). Reported per area pair: the
+# fraction of pairs in the center (params['deltarf_center'], matched RFs) and in the surround.
 areapairs_2d = ['V1-V1', 'PM-PM', 'V1-PM', 'PM-V1']
 binres_d     = 5     # deg, bin size of the delta RF maps
 daz_edges    = np.arange(-150, 150 + binres_d, binres_d)
@@ -196,7 +211,9 @@ del_edges    = np.arange(-60, 60 + binres_d, binres_d)
 extent_d     = [daz_edges[0], daz_edges[-1], del_edges[0], del_edges[-1]]
 
 dens_d      = np.full((nSessions, len(areapairs_2d), len(daz_edges) - 1, len(del_edges) - 1), np.nan)
-frac_center = np.full((nSessions, len(areapairs_2d)), np.nan)   # fraction of pairs with delta RF < centerthr
+in_range    = lambda x, rng: (x >= rng[0]) & (x <= rng[1])
+frac_center = np.full((nSessions, len(areapairs_2d)), np.nan)   # fraction of pairs with delta RF in params['deltarf_center']
+frac_surr   = np.full((nSessions, len(areapairs_2d)), np.nan)   # fraction of pairs with delta RF in params['deltarf_surround']
 npairs      = np.zeros((nSessions, len(areapairs_2d)))
 for ises, ses in enumerate(sessions):
     cd   = ses.celldata.drop_duplicates(subset='cell_id', keep='first')   # GR/GN same-day duplicates
@@ -215,7 +232,9 @@ for ises, ses in enumerate(sessions):
         daz, delv = daz.ravel(), delv.ravel()
         H, _, _ = np.histogram2d(daz, delv, bins=[daz_edges, del_edges])
         dens_d[ises, ipair]      = H / (len(daz) * binres_d**2)   # density per deg^2 (pairs outside range included)
-        frac_center[ises, ipair] = np.mean(np.sqrt(daz**2 + delv**2) < params['centerthr'])
+        drf = np.sqrt(daz**2 + delv**2)
+        frac_center[ises, ipair] = np.mean(in_range(drf, params['deltarf_center']))
+        frac_surr[ises, ipair]   = np.mean(in_range(drf, params['deltarf_surround']))
         npairs[ises, ipair]      = len(daz) if source != target else len(daz) / 2
 
 dens_mean = np.nanmean(dens_d, axis=0)
@@ -228,22 +247,24 @@ for ipair, areapair in enumerate(areapairs_2d):
     im   = ax.imshow(D.T, origin='lower', extent=extent_d, aspect='equal',
                      cmap=sns.light_palette(clrs_pairs_2d[ipair], as_cmap=True), vmin=0)
     fig.colorbar(im, ax=ax, label='Density (deg$^{-2}$)', shrink=0.7)
-    for r, ls in [(params['centerthr'], '-'), (params['deltarf_near'][1], ':'), (params['deltarf_far'][0], '--'),
-                  (params['deltarf_far'][1], '--')]:
+    for r, ls in zip(params['deltarf_surround'], ['-', '--']):
         ax.add_patch(plt.Circle((0, 0), r, fill=False, color='k', linestyle=ls, linewidth=0.5))
     ax.axhline(0, color='grey', linewidth=0.3)
     ax.axvline(0, color='grey', linewidth=0.3)
     nses = np.sum(npairs[:, ipair] > 0)
-    ax.set_title('%s: %.0f%% < %d deg\n(%d ses, median %d pairs/ses)'
-                 % (areapair, 100 * np.nanmean(frac_center[:, ipair]), params['centerthr'], nses,
+    ax.set_title('%s: center %.0f%%, surround %.0f%%\n(%d ses, median %d pairs/ses)'
+                 % (areapair, 100 * np.nanmean(frac_center[:, ipair]), 100 * np.nanmean(frac_surr[:, ipair]), nses,
                     np.median(npairs[npairs[:, ipair] > 0, ipair])))
     ax.set_xlabel('$\\Delta$ azimuth (deg)')
     ax.set_ylabel('$\\Delta$ elevation (deg)')
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'DeltaRF_2D_density_areapairs_%s' % params['rf_type'])
+my_savefig(fig, savedir, 'DeltaRF_2D_density_areapairs_%s' % rftag)
 
-print('Fraction of pairs with delta RF < %d deg (mean +- SEM over sessions):' % params['centerthr'])
+print('Fraction of pairs in the center (delta RF %g-%g deg) and surround (%g-%g deg), mean +- SEM over sessions:'
+      % (params['deltarf_center'] + params['deltarf_surround']))
+sem = lambda f: np.nanstd(f) / np.sqrt(np.sum(~np.isnan(f)))
 for ipair, areapair in enumerate(areapairs_2d):
-    f = frac_center[:, ipair]
-    print('  %s: %.1f +- %.1f %%' % (areapair, 100 * np.nanmean(f), 100 * np.nanstd(f) / np.sqrt(np.sum(~np.isnan(f)))))
+    fc, fs = frac_center[:, ipair], frac_surr[:, ipair]
+    print('  %s: center %.1f +- %.1f %%, surround %.1f +- %.1f %%'
+          % (areapair, 100 * np.nanmean(fc), 100 * sem(fc), 100 * np.nanmean(fs), 100 * sem(fs)))
