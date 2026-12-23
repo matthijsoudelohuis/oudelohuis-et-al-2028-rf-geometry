@@ -4,9 +4,11 @@ Within-area correlations vs delta RF, with and without the first FA mode. Same l
 Grating stimuli (GR and GN sessions pooled): noise correlations per stimulus condition, averaged over conditions
 (GR: direction, GN: orientation x speed), before and after removing per area and per condition the first factor of a
 one-factor FA on the residuals (noise_corr_cond vs noise_corr_condFA). Spontaneous (SP): trace correlations with and
-without the first FA mode per area (trace_corr vs trace_corr_FA). Reads the binned sums of 04c_run_pipeline_grid: neurons with RF fit
-r2 > params['r2_thr'] on params['rf_type'], all planes, depths and tuning classes; within-area pairs closer than
-params['min_dist'] are excluded (as in 04c). Curves are means over sessions +- SEM, per area (V1-V1, PM-PM).
+without the first FA mode per area (trace_corr vs trace_corr_FA). Loads the datasets (01a) and the correlations
+stored by 01b (noise_corr / noise_corr_FA, trace_corr / trace_corr_FA, load_pairwise) and bins them per session by
+delta RF (params['rf_type']): neurons with RF fit r2 > params['r2_thr'], all planes, depths and tuning classes;
+within-area pairs closer than params['min_dist'] (xyz) are excluded. Curves are means over sessions +- SEM, per area
+(V1-V1, PM-PM). (Until December 2026 this script read the binned sums of 04c_run_pipeline_grid.)
 Per session, an exponential decay a * exp(-x / tau) + c is fitted to each curve (0-50 deg); tau is the decay
 constant (deg).
 """
@@ -17,28 +19,31 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
-from glob import glob
 from scipy.stats import wilcoxon, median_abs_deviation
 from scipy.optimize import curve_fit
 
+from rfgeometry.loaddata.datasets import load_dataset
+from rfgeometry.loaddata.pairwise import load_pairwise
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
 
-RUNDIR      = pipeline_dir('04c_run_pipeline_grid', 'store', create=False)
 savedir     = pipeline_dir('06a_NC_FA_deltaRF', 'out')
 
-rf_filter   = 'r2_%s' % params['r2_thr']         # neuron filter as named in 04c
+# RF version: the datasets hold the v2 RFs under the standard names (rf_az_F, rf_r2_F, ...; v1 as rf_*_F_v1, see 01a
+# apply_rf_v2), and 01b's distmat_rf_F is computed from them, so rf_type 'F' is the v2 soma RF. There is no 'F_v2'.
+rf_filter   = 'r2_%s' % params['r2_thr']         # neuron filter (label in the printout)
 # stimulus sets: GR and GN are both gratings and pooled (each session counts once)
 STIMSETS    = {'Grating Stimuli': ['GR', 'GN'], 'Spontaneous': ['SP']}
-VARIANTS    = {'GR': ('noise_corr_cond', 'noise_corr_condFA'), 'GN': ('noise_corr_cond', 'noise_corr_condFA'),
+VARIANTS    = {'GR': ('noise_corr', 'noise_corr_FA'), 'GN': ('noise_corr', 'noise_corr_FA'),   # 01b fields: raw, FA
                'SP': ('trace_corr', 'trace_corr_FA')}
 LABELS      = {'Grating Stimuli': {'raw': 'noise corr', 'FA': 'noise corr - FA mode 1'},
                'Spontaneous':     {'raw': 'trace corr', 'FA': 'trace corr - FA mode 1'}}
 areapairs   = ['V1-V1', 'PM-PM']
 AREALABELS  = {'V1-V1': 'V1', 'PM-PM': 'PM'}       # within-area pairs, labelled by area
 clrs_areapairs = get_clr_area_pairs(areapairs)
-rebin       = 1                                 # 2.5 deg bins of 04c -> 5 deg bins
+edges       = np.arange(0, 75 + 1e-9, 2.5)      # deg, native delta RF bins (fits, near / far)
+rebin       = 1                                 # native bins per plotted bin (1: 2.5 deg, 2: 5 deg)
 xmax        = 50                                # deg, plotted and fitted range (= upper bound of params['deltarf_surround'])
 
 xlabel      = '$\\Delta$RF (deg)'
@@ -47,31 +52,42 @@ tau_bounds  = (0.5, 200)                        # deg; fits ending on a bound ar
 tau_relse_thr = 1.0                             # discard fits with SE(tau) / tau above this: tau undetermined
 tau_ymax    = 60                                # deg, y axis of the tau plot is clipped here (outliers as ^)
 min_fitbins = 4                                 # min number of bins with data to fit a session's curve
-# The decay is fitted on the native 04c bins (not rebinned), each bin weighted by its number of pairs
+# The decay is fitted on the native bins (not rebinned), each bin weighted by its number of pairs
 # (sigma ~ 1/sqrt(n)); rebin is only used for the plotted curves.
 
-#%% Load binned sums per session: mean correlation per delta RF bin, per area pair and variant
+#%% Load and bin per session: mean correlation per delta RF bin, per area pair and variant
+def binned_sums(x, v, ok):
+    """Sum, sum of squares and count of v per bin of x (edges), over the pairs in ok with finite x and v:
+    (3, nbins)."""
+    ok  = ok & np.isfinite(x) & np.isfinite(v) & (x >= edges[0]) & (x < edges[-1])
+    b   = np.floor((x[ok] - edges[0]) / np.diff(edges[:2])).astype(np.int64)
+    return np.stack([np.bincount(b, weights=w, minlength=len(edges) - 1) for w in [v[ok], v[ok] ** 2, None]])
+
 def load_curves(protocol):
     """Returns delta RF bin centers and a dict (areapair, 'raw'/'FA') -> sessions x bins mean correlation,
     plus matched-RF (params['deltarf_center']) and distant-RF (params['deltarf_surround']) means per session."""
-    files   = sorted(glob(os.path.join(RUNDIR, '%s_%s' % (protocol, params['calciumversion']), '*.npz')))
-    assert len(files), 'no 04c results for %s %s: run 04c_run_pipeline_grid.py' % (protocol, params['calciumversion'])
+    sessions, _ = load_dataset('dataset_%s_%s_2_all' % (protocol, params['calciumversion']))
+    nb      = ((len(edges) - 1) // rebin) * rebin
+    c       = edges[:nb + 1:rebin][:-1] + np.diff(edges[:2]) * rebin / 2
+    ec      = (edges[:-1] + edges[1:]) / 2
+    sel     = lambda lohi: (ec >= lohi[0]) & (ec <= lohi[1])     # bounds inclusive (params)
     curves, native, nearfar = {}, {}, []
-    for f in files:
-        r       = np.load(f)
-        V, G    = list(r['variants']), list(r['groups'])
-        ifl     = list(r['filters']).index(rf_filter)
-        ir      = list(r['rf_types']).index(params['rf_type'])
-        edges   = r['drf_edges']
-        nb      = ((len(edges) - 1) // rebin) * rebin
-        c       = edges[:nb + 1:rebin][:-1] + np.diff(edges[:2]) * rebin / 2
-        ec      = (edges[:-1] + edges[1:]) / 2
-        sel     = lambda lohi: (ec >= lohi[0]) & (ec <= lohi[1])     # bounds inclusive (params)
+    for ses in sessions:
+        for attr in ['calciumdata', 'respmat']:     # traces / responses not needed
+            if hasattr(ses, attr):
+                delattr(ses, attr)
+        load_pairwise([ses], protocol=protocol, corr_fields=list(VARIANTS[protocol]),
+                      pair_fields=['distmat_xyz', 'distmat_rf_' + params['rf_type']], delta_pref=False, sign=False)
+        cd      = ses.celldata
+        iu      = np.triu_indices(len(cd), k=1)
+        area    = cd['roi_name'].to_numpy()
+        good    = (cd['rf_r2_' + params['rf_type']] > params['r2_thr']).to_numpy()
+        drf     = ses.distmat_rf[iu]
+        pair_ok = good[iu[0]] & good[iu[1]] & (ses.distmat_xyz[iu] >= params['min_dist'])
         for ap in areapairs:
-            gsel = [k for k, g in enumerate(G) if g.startswith(ap + '|')]
+            a = ap.split('-')[0]
             for vk, v in zip(['raw', 'FA'], VARIANTS[protocol]):
-                # 3 (sum, ssq, n) x groups x tuning classes x bins -> summed over groups and tuning classes
-                A   = r['drf'][:, V.index(v), ifl, ir][:, gsel].sum(axis=(1, 2))
+                A   = binned_sums(drf, getattr(ses, v)[iu], pair_ok & (area[iu[0]] == a) & (area[iu[1]] == a))
                 Ab  = A[:, :nb].reshape(3, -1, rebin).sum(-1)
                 with np.errstate(invalid='ignore', divide='ignore'):
                     m = np.where(Ab[2] >= params['min_counts'], Ab[0] / Ab[2], np.nan)
@@ -79,10 +95,14 @@ def load_curves(protocol):
                 with np.errstate(invalid='ignore', divide='ignore'):
                     native.setdefault((ap, vk), []).append((A[0] / A[2], A[2]))   # native bins: mean, n pairs
                 with np.errstate(invalid='ignore', divide='ignore'):
-                    nearfar.append(dict(session_id='%s_%s' % (protocol, os.path.basename(f)[:-4]), areapair=ap,
+                    nearfar.append(dict(session_id='%s_%s' % (protocol, ses.session_id), areapair=ap,
                                         variant=vk,
                                         near=A[0, sel(params['deltarf_center'])].sum() / A[2, sel(params['deltarf_center'])].sum(),
                                         far=A[0, sel(params['deltarf_surround'])].sum() / A[2, sel(params['deltarf_surround'])].sum()))
+        for f in list(VARIANTS[protocol]) + ['distmat_xyz', 'distmat_rf', 'distmat_rf_' + params['rf_type']]:
+            if hasattr(ses, f):
+                delattr(ses, f)
+    del sessions
     native = {k: (np.array([m for m, _ in v]), np.array([n for _, n in v])) for k, v in native.items()}
     return c, {k: np.array(v) for k, v in curves.items()}, pd.DataFrame(nearfar), (ec, native)
 

@@ -108,6 +108,58 @@ sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
 my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
 
+#%% Mean correlation per delta ori (all delta RF < drf_edges[-1]), iso- (delta ori 0) vs orthotuned (90) pairs
+# Per session: pooled mean over all pairs of a delta ori (sum / count over the delta RF bins). Control: the mean of the
+# delta RF bin means over the bins defined for both iso and ortho in that session (same delta RF weighting, so a
+# difference in delta RF sampling between delta oris cannot cause the effect). Paired Wilcoxon over sessions.
+fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1))
+dorirows = []
+for i_s, (s, r) in enumerate(results.items()):
+    with np.errstate(invalid='ignore', divide='ignore'):
+        P = np.where(r['C'].sum(-1) >= params['min_counts'], r['S'].sum(-1) / r['C'].sum(-1), np.nan)  # ses x areas x dori
+    ax  = axes[i_s]
+    for ia, a in enumerate(areas):
+        clr = get_clr_area_pairs(['V1-V1', 'PM-PM'])[ia]
+        shaded_error(deltaoris, P[:, ia], error='sem', ax=ax, color=clr)
+        ax.plot([], [], color=clr, label=a)
+        iso, ortho = P[:, ia, 0], P[:, ia, -1]
+        ok  = np.isfinite(iso) & np.isfinite(ortho)
+        p   = wilcoxon(iso[ok], ortho[ok])[1] if ok.sum() > 1 else np.nan
+        Mi, Mo  = r['M'][:, ia, 0], r['M'][:, ia, -1]                       # sessions x delta RF bins
+        both    = np.isfinite(Mi) & np.isfinite(Mo)
+        with np.errstate(invalid='ignore'):
+            iso_m   = np.nanmean(np.where(both, Mi, np.nan), axis=1)
+            ortho_m = np.nanmean(np.where(both, Mo, np.nan), axis=1)
+        okm = np.isfinite(iso_m) & np.isfinite(ortho_m)
+        pm  = wilcoxon(iso_m[okm], ortho_m[okm])[1] if okm.sum() > 1 else np.nan
+        dorirows.append(dict(stimset=s, area=a, n_paired=ok.sum(), iso=np.mean(iso[ok]), ortho=np.mean(ortho[ok]),
+                             iso_minus_ortho=np.mean(iso[ok] - ortho[ok]),
+                             iso_minus_ortho_sem=np.std(iso[ok] - ortho[ok]) / np.sqrt(ok.sum()), p_iso_vs_ortho=p,
+                             n_paired_drfmatched=okm.sum(), iso_minus_ortho_drfmatched=np.mean(iso_m[okm] - ortho_m[okm]),
+                             p_iso_vs_ortho_drfmatched=pm))
+        ax.text(0.98, 0.98 - 0.08 * ia, '%s iso vs ortho: %s (n=%d)' % (a, format_pval(p), ok.sum()), color=clr,
+                transform=ax.transAxes, ha='right', va='top', fontsize=5)
+    ax.set_xticks(deltaoris)
+    ax.set_xlabel('$\\Delta$ori (deg)')
+    ax.set_ylabel('%s\n($\\Delta$RF < %g deg)' % (CORRLABELS[r['corr_field']], drf_edges[-1]))
+    ax.set_title(s)
+    ax.legend(frameon=False, fontsize=5, loc='lower left')
+    ylo, yhi = ax.get_ylim()
+    ax.set_ylim(ylo, yhi + 0.3 * (yhi - ylo))         # headroom for the iso vs ortho statistics
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_deltaori_iso_vs_ortho_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))
+
+doristats = pd.DataFrame(dorirows)
+doristats.to_csv(os.path.join(savedir, 'Corr_deltaori_iso_vs_ortho_V1_PM_%s_%s.csv'
+                              % (params['rf_type'], params['calciumversion'])), index=False)
+print('Mean correlation of iso- (delta ori 0) vs orthotuned (90) pairs, delta RF < %g deg, mean over sessions '
+      '(paired Wilcoxon; drf-matched: mean of delta RF bin means over bins defined for both):' % drf_edges[-1])
+for _, rw in doristats.iterrows():
+    print('  %-16s %s: iso %.4f, ortho %.4f, iso-ortho %.4f +- %.4f (n=%d, %s) | drf-matched iso-ortho %.4f (n=%d, %s)'
+          % (rw.stimset, rw.area, rw.iso, rw.ortho, rw.iso_minus_ortho, rw.iso_minus_ortho_sem, rw.n_paired, format_pval(rw.p_iso_vs_ortho),
+             rw.iso_minus_ortho_drfmatched, rw.n_paired_drfmatched, format_pval(rw.p_iso_vs_ortho_drfmatched)))
+
 #%% Matched RF - distant RF (delta RF effect) per delta ori, mean +- SEM over sessions
 def nearfar(r):
     """Sessions x areas x delta ori: mean correlation of matched-RF and distant-RF pairs, from the binned sums."""
