@@ -103,7 +103,7 @@ def plot_lab_unl_maps(cv, st):
             ax.set_xlim(-50, 50)
             ax.set_ylim(-50, 50)
             ax.set_aspect('equal')
-            for rr in params['geom_surround']:
+            for rr in params['deltarf_surround']:
                 ax.add_patch(plt.Circle((0, 0), rr, color='white', fill=False, linestyle='--', linewidth=0.4))
             ax.set_title('%s, Δori %g' % (title, dori), fontsize=6)
             if io == len(deltaoris) - 1:

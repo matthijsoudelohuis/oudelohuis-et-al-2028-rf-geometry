@@ -5,7 +5,7 @@ Natural images (IM, 5 sessions with repeats): do the within- and across-area noi
 ridge regression, noise correlations from the image residuals, k = 0 / k = 1, signal correlations, RF similarity).
 0. RF quality per area; RF position vs sparse noise (LPE13959); orientation distribution of the IM filters.
 1. Noise correlation vs |ΔRF| (IM RFs) within V1, within PM and V1-PM: profiles (k0, k1), near - far per session
-   (params['deltarf_near'], params['deltarf_far']), fractions of significantly positive / negative pairs.
+   (params['deltarf_center'], params['deltarf_surround']), fractions of significantly positive / negative pairs.
 2. What predicts the noise correlation of a pair at matched |ΔRF|? Per session a regression of the noise
    correlation on |ΔRF| bin dummies + signal correlation + RF filter similarity (cosine, z-scored) + envelope overlap
    + Δori (iso vs ortho, for pairs with oriented filters), standardized coefficients, t-test across sessions.
@@ -149,8 +149,8 @@ for sid, P in pairs.items():
                 prof_rows.append(dict(session_id=sid, ap=ap, k=k, r=rcent[b], mean=np.average(G[k][m], weights=G['w'][m]),
                                       posf=np.average(G[lp][m] > alpha_lp, weights=G['w'][m]),
                                       negf=np.average(G[lp][m] < -alpha_lp, weights=G['w'][m]), n=m.sum()))
-            near    = (G['r'] >= params['deltarf_near'][0]) & (G['r'] <= params['deltarf_near'][1])
-            far     = (G['r'] >= params['deltarf_far'][0]) & (G['r'] <= params['deltarf_far'][1])
+            near    = (G['r'] >= params['deltarf_center'][0]) & (G['r'] <= params['deltarf_center'][1])
+            far     = (G['r'] >= params['deltarf_surround'][0]) & (G['r'] <= params['deltarf_surround'][1])
             if near.sum() >= params['min_counts'] and far.sum() >= params['min_counts']:
                 nf_rows.append(dict(session_id=sid, ap=ap, k=k, near=G.loc[near, k].mean(), far=G.loc[far, k].mean(),
                                     near_minus_far=G.loc[near, k].mean() - G.loc[far, k].mean()))

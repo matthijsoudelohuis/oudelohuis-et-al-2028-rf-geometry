@@ -8,7 +8,7 @@ session and area) are compared with pairs of two untuned neurons (at or below th
 preferred direction: untuned neurons have a noisy preferred direction, so their map carries the delta RF sampling
 and isotropic structure but little tuning-related geometry.
 Delta ori categories: iso-tuned (delta ori 0-22.5) and ortho-tuned (67.5-90). Surround CSI (collinear -
-perpendicular, params['geom_surround']) as the sector CSI and the harmonic CSI (4/pi A2 at matched |delta RF|,
+perpendicular, params['deltarf_surround']) as the sector CSI and the harmonic CSI (4/pi A2 at matched |delta RF|,
 geom_lib), per session; tested against 0, iso vs ortho and tuned vs untuned (t-tests across sessions, corrected per
 family with params['multcomp_method']). The pair-level maps and sector CSI are identical to bin_corr_deltarf_ses /
 collinear_selectivity_index (validated on planted structure). GR: 06g.

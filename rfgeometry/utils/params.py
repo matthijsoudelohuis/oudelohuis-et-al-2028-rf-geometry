@@ -45,16 +45,14 @@ params = dict(
     binresolution   = 10,       # deg, bin size of the (rotated) delta RF maps and radial profiles
 
     # ---- Delta RF geometry ----
-    centerthr       = 20,       # deg, radius of the circle drawn in 2D map plots (RAI and CSI use geom_center/geom_surround)
-    geom_center     = (0, 15),  # deg, delta RF range of the 'center' of the spatial geometry (angular center bins, RAI)
-    geom_surround   = (20, 50), # deg, delta RF range of the 'surround' of the spatial geometry (angular surround bins, CSI, RAI)
-    deltarf_near    = (0, 15),  # deg, matched-RF pairs: 0 <= delta RF <= 15 (near end of delta RF decay)
-    deltarf_far     = (30, 50), # deg, distant-RF pairs: 30 <= delta RF <= 50 (far plateau of delta RF decay)
+    centerthr       = 20,       # deg, radius of the circle drawn in 2D map plots (RAI and CSI use deltarf_center/deltarf_surround)
+    deltarf_center  = (0, 15),  # deg, center = matched-RF pairs: 0 <= delta RF <= 15 (near vs far measures, angular center bins, RAI)
+    deltarf_surround = (20, 50),# deg, surround = distant-RF pairs: 20 <= delta RF <= 50 (near vs far measures, angular surround bins, CSI, RAI)
     deltarf_max     = 75,       # deg, max delta RF included in binned analyses (extend for PM, see analysis plan)
     min_counts      = 50,       # min number of pairs in a delta RF bin to show/use it
     gaussian_sigma  = 1,        # bins, smoothing of 2D delta RF heatmaps (display only)
     rotate_prefori  = True,     # rotate delta RF by the source neuron's preferred orientation (collinear maps)
-    tuned_thr       = 75,       # tuning filter for pairs: >1 = keep neurons above the (100-x)th percentile of gOSI,
+    tuned_thr       = 50,       # tuning filter for pairs: >1 = keep neurons above the (100-x)th percentile of gOSI,
                                 # <1 = tuning_var threshold, 0 = no filter
 
     # ---- Correlations ----

@@ -34,7 +34,7 @@ PROTOCOLS   = ['GR', 'GN', 'SP']
 AREAPAIRS   = ['V1-V1', 'PM-PM', 'V1-PM', 'PM-V1']
 KS          = {'k0': 'corr', 'k1': 'corr1'}
 redges      = np.arange(0, 55, 5)
-SURR        = params['geom_surround']
+SURR        = params['deltarf_surround']
 if not os.path.exists(os.path.join(resultdir, 'stimulus_frame_GR.pkl')):
     raise FileNotFoundError('run 06p_run_shared_mode_anisotropy first')
 

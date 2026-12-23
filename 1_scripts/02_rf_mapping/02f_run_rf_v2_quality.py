@@ -5,10 +5,10 @@ halves) improve the results compared with v1, and which RF quality metric and th
 For many neuron selections (RF version x quality metric x threshold) it computes, per GR session:
   1. local RF jitter: distance of each selected neuron's RF (F) to (a) its own neuropil RF (Fneu, same version) and
      (b) the median RF of the other selected neurons of the same area within 50 um (xy, all planes);
-  2. decay of noise correlations with delta RF: near (params['deltarf_near']) - far (params['deltarf_far']) mean
+  2. decay of noise correlations with delta RF: near (params['deltarf_center']) - far (params['deltarf_surround']) mean
      correlation for V1-V1, PM-PM and V1-PM (no rotation, no tuning filter);
   3. spatial geometry of co-tuned pairs within area (06e): surround CSI (collinear - perpendicular,
-     params['geom_surround']) of pairs with delta ori <= 22.5, rotated by the source's preferred orientation,
+     params['deltarf_surround']) of pairs with delta ori <= 22.5, rotated by the source's preferred orientation,
      tuning filter params['tuned_thr'], for V1-V1 and PM-PM.
 Selections: absolute thresholds (v1 r2; v2 r2, shuffle significance, split-half distance, outlier flag) and, to
 compare metrics at an equal number of neurons, the top fraction of neurons per session and area ranked by each metric.
@@ -128,8 +128,8 @@ for name, ver, fn in tqdm(SELECTIONS, desc='Selections'):
     common = dict(rf_type='sel', r2_thr=0.5, corr_type=params['corr_type'], layerpairs=' ', projpairs=' ', method='mean')
     # 2. decay with delta RF (no rotation, no tuning filter)
     r = bin_corr_deltarf_ses(sessions, areapairs=areapairs_decay, binresolution=5, rotate_prefori=False, **common)
-    near = range_mean(r[3], r[4], r[5], params['deltarf_near'])[:, :, 0, 0]       # (sessions, areapairs)
-    far  = range_mean(r[3], r[4], r[5], params['deltarf_far'])[:, :, 0, 0]
+    near = range_mean(r[3], r[4], r[5], params['deltarf_center'])[:, :, 0, 0]       # (sessions, areapairs)
+    far  = range_mean(r[3], r[4], r[5], params['deltarf_surround'])[:, :, 0, 0]
     for ises, ses in enumerate(sessions):
         for iap, ap in enumerate(areapairs_decay):
             rows += [dict(selection=name, version=ver, session_id=ses.session_id, pairs=ap, measure=m, value=val)

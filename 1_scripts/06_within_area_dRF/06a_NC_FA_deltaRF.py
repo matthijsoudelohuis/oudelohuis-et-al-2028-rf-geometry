@@ -39,7 +39,7 @@ areapairs   = ['V1-V1', 'PM-PM']
 AREALABELS  = {'V1-V1': 'V1', 'PM-PM': 'PM'}       # within-area pairs, labelled by area
 clrs_areapairs = get_clr_area_pairs(areapairs)
 rebin       = 1                                 # 2.5 deg bins of 04c -> 5 deg bins
-xmax        = 50                                # deg, plotted and fitted range (= upper bound of params['deltarf_far'])
+xmax        = 50                                # deg, plotted and fitted range (= upper bound of params['deltarf_surround'])
 
 xlabel      = '$\\Delta$RF (deg)'
 xunit       = 'deg'
@@ -53,7 +53,7 @@ min_fitbins = 4                                 # min number of bins with data t
 #%% Load binned sums per session: mean correlation per delta RF bin, per area pair and variant
 def load_curves(protocol):
     """Returns delta RF bin centers and a dict (areapair, 'raw'/'FA') -> sessions x bins mean correlation,
-    plus matched-RF (params['deltarf_near']) and distant-RF (params['deltarf_far']) means per session."""
+    plus matched-RF (params['deltarf_center']) and distant-RF (params['deltarf_surround']) means per session."""
     files   = sorted(glob(os.path.join(RUNDIR, '%s_%s' % (protocol, params['calciumversion']), '*.npz')))
     assert len(files), 'no 04c results for %s %s: run 04c_run_pipeline_grid.py' % (protocol, params['calciumversion'])
     curves, native, nearfar = {}, {}, []
@@ -81,8 +81,8 @@ def load_curves(protocol):
                 with np.errstate(invalid='ignore', divide='ignore'):
                     nearfar.append(dict(session_id='%s_%s' % (protocol, os.path.basename(f)[:-4]), areapair=ap,
                                         variant=vk,
-                                        near=A[0, sel(params['deltarf_near'])].sum() / A[2, sel(params['deltarf_near'])].sum(),
-                                        far=A[0, sel(params['deltarf_far'])].sum() / A[2, sel(params['deltarf_far'])].sum()))
+                                        near=A[0, sel(params['deltarf_center'])].sum() / A[2, sel(params['deltarf_center'])].sum(),
+                                        far=A[0, sel(params['deltarf_surround'])].sum() / A[2, sel(params['deltarf_surround'])].sum()))
     native = {k: (np.array([m for m, _ in v]), np.array([n for _, n in v])) for k, v in native.items()}
     return c, {k: np.array(v) for k, v in curves.items()}, pd.DataFrame(nearfar), (ec, native)
 
@@ -165,12 +165,12 @@ sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
 my_savefig(fig, savedir, 'NC_vs_NC_FA_deltaRF_%s_%s' % (params['rf_type'], params['calciumversion']))
 
-#%% Correlation relative to the distant-RF plateau (params['deltarf_far']), per area (raw correlations only, no FA removal)
+#%% Correlation relative to the distant-RF plateau (params['deltarf_surround']), per area (raw correlations only, no FA removal)
 fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1))
 for i_s, s in enumerate(STIMSETS):
     c, curves = data[s][:2]
     ax = axes[i_s]
-    farsel = (c >= params['deltarf_far'][0]) & (c <= params['deltarf_far'][1])
+    farsel = (c >= params['deltarf_surround'][0]) & (c <= params['deltarf_surround'][1])
     for iap, ap in enumerate(areapairs):
         Y = curves[(ap, 'raw')]
         Y = Y - np.nanmean(Y[:, farsel], axis=1, keepdims=True)
@@ -180,7 +180,7 @@ for i_s, s in enumerate(STIMSETS):
     ax.set_title(s)
     ax.set_xlabel(xlabel)
     ax.set_xlim([0, xmax])
-    ax.set_ylabel('Correlation - distant RF (%g-%g %s)' % (params['deltarf_far'] + (xunit,)))
+    ax.set_ylabel('Correlation - distant RF (%g-%g %s)' % (params['deltarf_surround'] + (xunit,)))
     ax.legend(frameon=False, fontsize=5)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
@@ -234,7 +234,7 @@ for _, rw in tau_df.iterrows():
 #%% Statistics: matched RF, distant RF and decay amplitude (matched - distant) of both variants, paired over sessions
 rows = []
 print('Mean correlation matched RF (%g-%g deg) and distant RF (%g-%g deg), mean +- SEM over sessions (%s, RF %s, %s):'
-      % (params['deltarf_near'] + params['deltarf_far'] + (params['calciumversion'], params['rf_type'], rf_filter)))
+      % (params['deltarf_center'] + params['deltarf_surround'] + (params['calciumversion'], params['rf_type'], rf_filter)))
 for s in STIMSETS:
     nf = data[s][2]
     for ap in areapairs:

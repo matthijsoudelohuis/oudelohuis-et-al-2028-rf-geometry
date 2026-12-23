@@ -417,7 +417,7 @@ xg          = np.arange(-lim, lim + 1, 1.0)
 X, Y        = np.meshgrid(xg, xg)
 R           = np.hypot(X, Y)
 TH          = np.arctan2(Y, X)
-surr        = (R >= params['geom_surround'][0]) & (R <= params['geom_surround'][1])
+surr        = (R >= params['deltarf_surround'][0]) & (R <= params['deltarf_surround'][1])
 colsector   = np.abs(np.cos(TH)) >= np.cos(np.pi / 4)
 circ        = np.linspace(0, 2 * np.pi, 200)
 
@@ -437,7 +437,7 @@ for icfg, (name, cfg) in enumerate(hm_configs.items()):
     Z[R > lim] = np.nan
     vmax    = np.nanmax(np.abs(Z))
     im      = axm.pcolormesh(xg, xg, Z, cmap='RdBu_r', vmin=-vmax, vmax=vmax, shading='nearest', rasterized=True)
-    for rad in params['geom_surround']:
+    for rad in params['deltarf_surround']:
         axm.plot(rad * np.cos(circ), rad * np.sin(circ), color='k', linestyle=':', linewidth=0.5)
     axm.plot([-lim, lim], [0, 0], color='grey', linewidth=0.3)
     axm.plot([0, 0], [-lim, lim], color='grey', linewidth=0.3)
@@ -452,7 +452,7 @@ for icfg, (name, cfg) in enumerate(hm_configs.items()):
     for term, (clr, _) in hm_legend.items():
         axp.plot(rr, cfg[term](rr) if term in cfg else 0 * rr, color=clr, label=term)
     axp.axhline(0, color='grey', linewidth=0.3)
-    axp.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+    axp.axvspan(*params['deltarf_surround'], color='grey', alpha=0.1, linewidth=0)
     axp.set_title('coefficients')
     axp.set_xlabel('|Δ RF| (deg)')
     axp.set_ylabel('Coefficient (corr)')
@@ -484,17 +484,17 @@ for ax, name in zip(axes, ['Isotropic decay', 'Collinear surround', 'Perpendicul
     dx, dy  = rng.normal(0, 12, npairs), rng.normal(0, 30, npairs)      # anisotropic sampling
     r, th   = np.hypot(dx, dy), np.arctan2(dy, dx)
     y       = harmonic_map(dx, dy, **cfg) + rng.normal(0, noise_sd, npairs)
-    insurr  = (r >= params['geom_surround'][0]) & (r <= params['geom_surround'][1])
+    insurr  = (r >= params['deltarf_surround'][0]) & (r <= params['deltarf_surround'][1])
     iscol   = np.abs(np.cos(th)) >= np.cos(np.pi / 4)
     csi_sector = y[insurr & iscol].mean() - y[insurr & ~iscol].mean()
     fit     = fit_harmonic(r, th, y, redges)
-    insurrb = (rcent >= params['geom_surround'][0]) & (rcent <= params['geom_surround'][1])
+    insurrb = (rcent >= params['deltarf_surround'][0]) & (rcent <= params['deltarf_surround'][1])
     csi_fit = 4 / np.pi * fit['A2'][insurrb].mean()
     ax.plot(rr, cfg.get('A2', rp_zero)(rr), color='tab:red', label='A2 true')
     ax.plot(rcent, fit['A2'], 'o', color='tab:red', markersize=2, label='A2 fit')
     ax.plot(rcent, fit['B2'], 'o', color='tab:grey', markersize=2, label='B2 fit')
     ax.axhline(0, color='grey', linewidth=0.3)
-    ax.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+    ax.axvspan(*params['deltarf_surround'], color='grey', alpha=0.1, linewidth=0)
     ax.set_title('%s\nsector CSI %.4f, fit 4/π·A2 %.4f' % (name, csi_sector, csi_fit))
     ax.set_xlabel('|Δ RF| (deg)')
     ax.set_ylim([-0.02, 0.02])

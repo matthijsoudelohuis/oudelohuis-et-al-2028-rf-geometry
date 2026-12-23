@@ -2,7 +2,7 @@
 """
 Tuning-dependent RF geometry of within-area correlations during spontaneous activity (SP; V1-V1 and PM-PM), using the
 orientation tuning of the same-day GR session. Delta RF rotated by the source neuron's preferred orientation
-(collinear vs perpendicular axis): 2D maps and surround CSI (collinear - perpendicular, params['geom_surround'])
+(collinear vs perpendicular axis): 2D maps and surround CSI (collinear - perpendicular, params['deltarf_surround'])
 for all pairs (no delta ori split), per delta ori (mean, fraction positive / negative), co-tuned (delta ori <= 22.5)
 vs orthogonal (>= 67.5) pairs with two-sided tests, and the same for PM L2/3 vs PM L5 pairs.
 Data: the SP dataset (01a: tuning copied from the same-day GR session, layers, RFs) with the trace correlations and

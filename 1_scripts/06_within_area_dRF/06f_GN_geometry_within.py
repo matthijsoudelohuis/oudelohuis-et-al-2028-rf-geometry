@@ -2,7 +2,7 @@
 """
 Tuning-dependent RF geometry of within-area noise correlations in GN sessions (V1-V1 and PM-PM); the same analysis
 as 06d (SP) and 06e (GR). Delta RF rotated by the source neuron's preferred orientation (collinear vs perpendicular
-axis): 2D maps and surround CSI (collinear - perpendicular, params['geom_surround']) for all pairs (no delta ori
+axis): 2D maps and surround CSI (collinear - perpendicular, params['deltarf_surround']) for all pairs (no delta ori
 split), per delta ori (mean, fraction positive / negative), co-tuned (smallest delta ori) vs orthogonal (largest)
 pairs with two-sided tests, and the same for PM L2/3 vs PM L5 pairs.
 Data: the GN dataset (01a: tuning, layers, RFs) with the noise correlations (per orientation x speed condition, then

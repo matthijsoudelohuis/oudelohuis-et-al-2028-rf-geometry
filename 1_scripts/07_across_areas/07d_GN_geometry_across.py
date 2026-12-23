@@ -3,7 +3,7 @@
 Tuning-dependent RF geometry of across-area noise correlations in GN sessions (V1-PM and PM-V1); the same analysis
 as 07b (SP) and 07c (GR) on the GN gratings, and the across-area counterpart of 06f. Area pairs are directed: in
 V1-PM the V1 neuron is the source, whose preferred orientation rotates the delta RF to the target PM neuron
-(collinear vs perpendicular axis); PM-V1 the reverse. Surround: params['geom_surround'].
+(collinear vs perpendicular axis); PM-V1 the reverse. Surround: params['deltarf_surround'].
 Sections: rotated 2D maps and surround CSI (collinear - perpendicular) for all pairs (rotation by the source neuron
 only, no delta ori split), per delta ori (mean, fraction positive / negative), harmonic decomposition at matched
 |delta RF|, co-tuned (smallest delta ori) vs orthogonal (largest) pairs with two-sided tests, and the same per layer

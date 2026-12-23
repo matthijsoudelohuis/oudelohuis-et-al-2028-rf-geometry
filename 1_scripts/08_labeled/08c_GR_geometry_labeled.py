@@ -124,7 +124,7 @@ def plot_lab_unl_maps(maps, cnts, dvals, title, deglim=50):
     """Rows: lab source, unl source (session means), lab - unl (session mean of the per-session differences) and the
     t statistic of lab - unl over sessions (unsmoothed); columns: delta ori values. maps, cnts: (dvals, sessions, ny,
     nx, projpairs). Bins with < MIN_COUNTS pairs in a session are left out; split-half r (odd vs even sessions) in the
-    titles. Dashed: surround ring (params['geom_surround']) and the 45 deg sector borders of the CSI."""
+    titles. Dashed: surround ring (params['deltarf_surround']) and the 45 deg sector borders of the CSI."""
     nD          = len(dvals)
     fig, axes   = plt.subplots(4, nD, figsize=panel_figsize(nD, 4), squeeze=False)
     X, Y        = np.meshgrid(bincenters_2d, bincenters_2d)
@@ -153,7 +153,7 @@ def plot_lab_unl_maps(maps, cnts, dvals, title, deglim=50):
             ax.set_aspect('equal')
             ax.set_xlim([-deglim, deglim]); ax.set_ylim([-deglim, deglim])
             ax.set_xticks([-deglim, 0, deglim]); ax.set_yticks([-deglim, 0, deglim])
-            for rad in params['geom_surround']:
+            for rad in params['deltarf_surround']:
                 ax.add_patch(plt.Circle((0, 0), rad, color='white', fill=False, linestyle='--', linewidth=0.4))
             for sx, sy in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
                 ax.plot([0, sx * deglim], [0, sy * deglim], color='white', linestyle=':', linewidth=0.4)

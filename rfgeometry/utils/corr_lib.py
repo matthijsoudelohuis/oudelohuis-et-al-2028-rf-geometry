@@ -1353,7 +1353,7 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
     Counts are numbers of unordered pairs: a pair that enters a category in both orders ((i,j) and (j,i), e.g. V1-V1)
     contributes weight 1/2 per order; directed categories (V1-PM vs PM-V1) count each pair once.
     min_dist (um), center and surround (deg ranges of delta RF for the angular center and surround bins) default to
-    params['min_dist'], params['geom_center'] and params['geom_surround'].
+    params['min_dist'], params['deltarf_center'] and params['deltarf_surround'].
     With rotate_prefori, neurons without a preferred orientation (NaN) are left out (their rotated delta RF is NaN).
     tuned_thr: tuning_var > tuned_thr (< 1) or gOSI above the (100 - tuned_thr) percentile (> 1); tuned_filter 'both'
     (default) applies it to both neurons, 'source' only to the source (row) neuron. noise_thr (default None) filters
@@ -1387,8 +1387,8 @@ def bin_corr_deltarf_ses(sessions,method='mean',areapairs=' ',layerpairs=' ',pro
         assert center is not None and surround is not None, "space='xy': give center and surround in um"
     elif space != 'rf':
         raise ValueError("space must be 'rf' or 'xy'")
-    center    = params['geom_center'] if center is None else center
-    surround  = params['geom_surround'] if surround is None else surround
+    center    = params['deltarf_center'] if center is None else center
+    surround  = params['deltarf_surround'] if surround is None else surround
 
     if deltaoris is not None:
         assert deltaori is None, 'give either deltaori or deltaoris, not both'
@@ -3123,12 +3123,12 @@ def collinear_selectivity_index(data,bincenters_angle,counts,min_counts=None,axi
 # Compute retinotopic alignment index:
 def retinotopic_alignment_index(data,bincenters_dist,counts,min_counts=50,center=None,surround=None):
     """RAI = (center - surround) / (center + surround) of the binned correlation vs delta RF, along the delta RF
-    axis of data. center and surround are delta RF ranges (deg), by default params['geom_center'] and
-    params['geom_surround'] (the same ranges as the angular bins used for the CSI). Only bins that lie entirely
+    axis of data. center and surround are delta RF ranges (deg), by default params['deltarf_center'] and
+    params['deltarf_surround'] (the same ranges as the angular bins used for the CSI). Only bins that lie entirely
     within a range are used (e.g. 10 deg bins: center 0-15 -> the 0-10 bin; surround 20-50 -> 20-30, 30-40, 40-50).
     Bins with fewer than min_counts pairs are left out."""
-    center          = params['geom_center'] if center is None else center
-    surround        = params['geom_surround'] if surround is None else surround
+    center          = params['deltarf_center'] if center is None else center
+    surround        = params['deltarf_surround'] if surround is None else surround
     dim             = np.where(np.array(data.shape) == len(bincenters_dist))[0][0]
 
     data = copy.deepcopy(data)

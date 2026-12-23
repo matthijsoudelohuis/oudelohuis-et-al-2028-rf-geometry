@@ -170,14 +170,14 @@ def matched_distant(S, C):
     """Matched-RF and distant-RF mean correlation over the last axis (delta RF bins), NaN if too few pairs."""
     sel = lambda lohi: (drf_centers >= lohi[0]) & (drf_centers <= lohi[1])   # bounds inclusive (params)
     out = []
-    for rng in [params['deltarf_near'], params['deltarf_far']]:
+    for rng in [params['deltarf_center'], params['deltarf_surround']]:
         n = C[..., sel(rng)].sum(-1)
         with np.errstate(invalid='ignore', divide='ignore'):
             m = S[..., sel(rng)].sum(-1) / n
         m[n < MIN_COUNTS] = np.nan
         out.append(m)
     return out
-rangelabel  = 'Matched - distant RF\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far'])
+rangelabel  = 'Matched - distant RF\n(%g-%g vs %g-%g deg)' % (params['deltarf_center'] + params['deltarf_surround'])
 
 def paired_test(a, b):
     """Paired t-test and Wilcoxon signed-rank of a vs b over the sessions with both values."""

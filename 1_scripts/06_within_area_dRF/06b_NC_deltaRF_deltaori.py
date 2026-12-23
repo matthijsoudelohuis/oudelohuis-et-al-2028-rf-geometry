@@ -113,10 +113,10 @@ def nearfar(r):
     """Sessions x areas x delta ori: mean correlation of matched-RF and distant-RF pairs, from the binned sums."""
     sel     = lambda lohi: (drf_centers >= lohi[0]) & (drf_centers <= lohi[1])   # bounds inclusive (params)
     with np.errstate(invalid='ignore', divide='ignore'):
-        nr  = r['S'][..., sel(params['deltarf_near'])].sum(-1) / r['C'][..., sel(params['deltarf_near'])].sum(-1)
-        fr  = r['S'][..., sel(params['deltarf_far'])].sum(-1) / r['C'][..., sel(params['deltarf_far'])].sum(-1)
-    nr[r['C'][..., sel(params['deltarf_near'])].sum(-1) < params['min_counts']] = np.nan
-    fr[r['C'][..., sel(params['deltarf_far'])].sum(-1) < params['min_counts']] = np.nan
+        nr  = r['S'][..., sel(params['deltarf_center'])].sum(-1) / r['C'][..., sel(params['deltarf_center'])].sum(-1)
+        fr  = r['S'][..., sel(params['deltarf_surround'])].sum(-1) / r['C'][..., sel(params['deltarf_surround'])].sum(-1)
+    nr[r['C'][..., sel(params['deltarf_center'])].sum(-1) < params['min_counts']] = np.nan
+    fr[r['C'][..., sel(params['deltarf_surround'])].sum(-1) < params['min_counts']] = np.nan
     return nr, fr
 
 fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1))
@@ -148,7 +148,7 @@ for i_s, (s, r) in enumerate(results.items()):
     ax.axhline(0, color='k', lw=0.5, ls=':')
     ax.set_xticks(deltaoris)
     ax.set_xlabel('$\\Delta$ori (deg)')
-    ax.set_ylabel('Matched - distant RF\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far']))
+    ax.set_ylabel('Matched - distant RF\n(%g-%g vs %g-%g deg)' % (params['deltarf_center'] + params['deltarf_surround']))
     ax.set_title(s)
     ax.legend(frameon=False, fontsize=5, loc='lower left')
     ylo, yhi = ax.get_ylim()
@@ -159,7 +159,7 @@ my_savefig(fig, savedir, 'Corr_nearfar_deltaori_V1_PM_%s_%s' % (params['rf_type'
 
 stats = pd.DataFrame(rows)
 stats.to_csv(os.path.join(savedir, 'Corr_nearfar_deltaori_V1_PM_%s_%s.csv' % (params['rf_type'], params['calciumversion'])), index=False)
-print('Matched RF (%g-%g deg) - distant RF (%g-%g deg) per delta ori, mean +- SEM over sessions (Wilcoxon vs 0):' % (params['deltarf_near'] + params['deltarf_far']))
+print('Matched RF (%g-%g deg) - distant RF (%g-%g deg) per delta ori, mean +- SEM over sessions (Wilcoxon vs 0):' % (params['deltarf_center'] + params['deltarf_surround']))
 for _, rw in stats.iterrows():
     print('  %-16s %s dori %4.1f: matched %.4f distant %.4f, matched-distant %.4f +- %.4f (n=%d, %s)'
           % (rw.stimset, rw.area, rw.deltaori, rw.near, rw.far, rw.near_minus_far, rw.nearfar_sem, rw.n_ses,
@@ -207,8 +207,8 @@ for ses in tqdm(sessions, desc='Noise correlations per direction'):
             corr = np.corrcoef(ses.respmat[idx][:, tr])[i, j]      # noise correlation within one direction
         for a in areas:
             pa  = (area[i] == a) & (area[j] == a) & (dist >= params['min_dist']) & np.isfinite(corr)
-            nm  = pa & in_range(drf, params['deltarf_near'])
-            fm  = pa & in_range(drf, params['deltarf_far'])
+            nm  = pa & in_range(drf, params['deltarf_center'])
+            fm  = pa & in_range(drf, params['deltarf_surround'])
             ok  = (nm.sum() >= params['min_counts']) & (fm.sum() >= params['min_counts'])
             dir_rows.append(dict(session_id=ses.session_id, area=a, direction=d,
                                  matched=corr[nm].mean() if ok else np.nan, distant=corr[fm].mean() if ok else np.nan,
@@ -230,7 +230,7 @@ for a in areas:
                            df_den=res['Den DF'].iloc[0], p=res['Pr > F'].iloc[0]))
 anova_df = pd.DataFrame(anova_rows)
 print('Matched (%g-%g deg) - distant (%g-%g deg) RF noise correlation per grating direction, repeated-measures ANOVA:'
-      % (params['deltarf_near'] + params['deltarf_far']))
+      % (params['deltarf_center'] + params['deltarf_surround']))
 for _, rw in anova_df.iterrows():
     print('  %s: F(%d, %d) = %.2f, %s (n=%d sessions)' % (rw.area, rw.df_num, rw.df_den, rw.F, format_pval(rw.p), rw.n_ses))
 
@@ -248,7 +248,7 @@ for ia, a in enumerate(areas):
                  color=clr)
     ax.set_xticks(directions[::4])
     ax.set_xlabel('Grating direction (deg)')
-axes[0].set_ylabel('Matched - distant RF noise corr.\n(%g-%g vs %g-%g deg)' % (params['deltarf_near'] + params['deltarf_far']))
+axes[0].set_ylabel('Matched - distant RF noise corr.\n(%g-%g vs %g-%g deg)' % (params['deltarf_center'] + params['deltarf_surround']))
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
 my_savefig(fig, savedir, 'NC_matched_distant_per_direction_V1_PM_%s_%s' % (params['rf_type'], params['calciumversion']))

@@ -121,7 +121,7 @@ def df_to_md(t):
 lines = ['# Tuning grid: co-tuned surround CSI in GR (04e/04f)', '',
          'CSI = collinear - perpendicular mean noise correlation in the surround (%s deg), co-tuned pairs '
          '(delta ori %s), per session; t = mean / SEM across sessions. Positive = stronger along the preferred '
-         'orientation.' % (params['geom_surround'], '0-22.5'), '']
+         'orientation.' % (params['deltarf_surround'], '0-22.5'), '']
 for cv in calciumversions:
     s   = summ['co-tuned'][summ['co-tuned']['calciumversion'] == cv]
     tw  = s.pivot_table(index=['source', 'filter_name'], columns='areapair', values=['mean', 't', 'n_pairs_ses'])

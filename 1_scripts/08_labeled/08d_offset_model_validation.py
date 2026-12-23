@@ -11,7 +11,7 @@ baseline = the harmonic model per |ΔRF| bin, shared by all pairs and so estimat
 lab = 1 for pairs with a labeled source; G(r) = exp(-r^2 / 2 σ_c^2), σ_c = 10 deg (center), also added to the baseline
 for all pairs (the per-bin baseline is flat within a 5 deg bin and cannot follow the steep center peak; without the
 shared term the labeled center offset absorbs part of that misfit: +0.0006 bias here); S(r) = 1 in the surround
-(params['geom_surround'], 20-50 deg). Five offsets, in correlation units: level (all |ΔRF|), center (extra at matched
+(params['deltarf_surround'], 20-50 deg). Five offsets, in correlation units: level (all |ΔRF|), center (extra at matched
 RFs), a2 (> 0: more collinear, < 0: more perpendicular; 4/π a2 = the change of collinear - perpendicular), a1 (> 0:
 more ahead, < 0: more behind along the source's preferred direction), b2 (oblique: a control, expected 0).
 Inference: per session offsets, then mean +- SEM and a t-test across sessions (as all other analyses).
@@ -147,7 +147,7 @@ def _show(ax, Z, title, cmap='RdBu_r', sym=True):
     lim     = np.nanmax(np.abs(Z)) if sym else None
     pc      = ax.pcolormesh(GX, GY, Z, cmap=cmap, vmin=-lim if sym else None, vmax=lim if sym else None,
                             shading='auto')
-    for rr in params['geom_surround']:
+    for rr in params['deltarf_surround']:
         ax.add_patch(plt.Circle((0, 0), rr, color='k', fill=False, linestyle=':', linewidth=0.4))
     ax.set_aspect('equal')
     ax.set_xticks([-50, 0, 50])

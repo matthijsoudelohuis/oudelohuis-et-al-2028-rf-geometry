@@ -15,7 +15,7 @@ of two maps built on comparable delta RF sampling, per session, then averaged ov
               neuron's tuning to its RF position destroyed. Preferences are permuted within each area, so a systematic
               offset between the V1 and PM RF populations stays in the null (analysis_plan key check 2).
 Delta ori categories: iso-tuned (delta ori 0-22.5) and ortho-tuned (67.5-90). Surround CSI (collinear -
-perpendicular, params['geom_surround']): sector CSI, and for tuned vs untuned also the harmonic CSI (4/pi A2 at
+perpendicular, params['deltarf_surround']): sector CSI, and for tuned vs untuned also the harmonic CSI (4/pi A2 at
 matched |delta RF|, geom_lib); tested against 0, iso vs ortho and between the two classes (tuned vs untuned, observed
 vs null; t-tests across sessions, corrected per family with params['multcomp_method']). Validated on planted structure;
 the pair-level maps and sector CSI are identical to bin_corr_deltarf_ses / collinear_selectivity_index.

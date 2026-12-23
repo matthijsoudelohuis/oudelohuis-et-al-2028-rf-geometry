@@ -128,7 +128,7 @@ for scale in ['row', 'map']:
                 ax.set_xlim(-50, 50)
                 ax.set_ylim(-50, 50)
                 ax.set_aspect('equal')
-                for rr in params['geom_surround']:
+                for rr in params['deltarf_surround']:
                     ax.add_patch(plt.Circle((0, 0), rr, color='white', fill=False, linestyle='--', linewidth=0.4))
                 ax.set_title('%s, Δori %g' % (VLABEL[v], dori), fontsize=6)
                 if io == 0:
@@ -148,7 +148,7 @@ for scale in ['row', 'map']:
 
 #%% Figure and table: harmonic surround terms vs Δori per variant (mean +- SEM over sessions)
 rc          = (redges[:-1] + redges[1:]) / 2
-surr        = (rc >= params['geom_surround'][0]) & (rc <= params['geom_surround'][1])
+surr        = (rc >= params['deltarf_surround'][0]) & (rc <= params['deltarf_surround'][1])
 HT          = {'perp - coll (-4/π A2, surround)': lambda h: -h['csi'],
                'ahead - behind (A1, surround)':    lambda h: h['a1'],
                'ring 0-5 deg':                     lambda h: h['fit']['ring'][:, :, 0, :],

@@ -308,7 +308,7 @@ for ses in sessions:
         Q       = P[(P['dori'] >= dmin) & (P['dori'] <= dmax)]
         if len(Q) < 10 * params['min_counts']:
             continue
-        U       = Q[(Q['r'] >= params['geom_surround'][0]) & (Q['r'] <= params['geom_surround'][1])]
+        U       = Q[(Q['r'] >= params['deltarf_surround'][0]) & (Q['r'] <= params['deltarf_surround'][1])]
         row     = dict(session_id=ses.session_id, group=group, npairs=len(Q), daz=U['daz'].mean(), delev=U['del'].mean(),
                        frac_azimuth=np.mean(U['daz'].abs() > U['del'].abs()))
         for name, y in [('observed', Q['corr']),

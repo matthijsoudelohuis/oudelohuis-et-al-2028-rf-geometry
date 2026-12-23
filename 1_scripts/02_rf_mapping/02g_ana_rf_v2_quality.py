@@ -121,8 +121,8 @@ xsel        = cur_x <= xmax
 def plot_curves(ax, sels, clrs, iap, subtract_far=False):
     for sel, clr in zip(sels, clrs):
         y = cur_mean[cur_sel.index(sel), :, :, iap]
-        if subtract_far:   # per session, relative to the far range (params['deltarf_far'])
-            far = np.nanmean(y[:, (cur_x >= params['deltarf_far'][0]) & (cur_x <= params['deltarf_far'][1])], axis=1)
+        if subtract_far:   # per session, relative to the far range (params['deltarf_surround'])
+            far = np.nanmean(y[:, (cur_x >= params['deltarf_surround'][0]) & (cur_x <= params['deltarf_surround'][1])], axis=1)
             y   = y - far[:, None]
         n   = np.sum(np.isfinite(y), axis=0)
         m   = np.nanmean(y, axis=0)
@@ -159,7 +159,7 @@ for iap, ap in enumerate(cur_ap):
         ys  = []
         for s in (s1, s2):
             y   = cur_mean[cur_sel.index(s), :, :, iap]
-            far = np.nanmean(y[:, (cur_x >= params['deltarf_far'][0]) & (cur_x <= params['deltarf_far'][1])], axis=1)
+            far = np.nanmean(y[:, (cur_x >= params['deltarf_surround'][0]) & (cur_x <= params['deltarf_surround'][1])], axis=1)
             ys.append(y - far[:, None])
         d   = ys[1] - ys[0]
         n   = np.sum(np.isfinite(d), axis=0)

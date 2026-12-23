@@ -177,7 +177,7 @@ Suggested order: 4 and 2 first (they decide which map claims stand), then 5, 1 a
 - ΔRF = vector from the source neuron's RF center to the target neuron's RF center (deg; + az right, + el up).
 - Rotated ΔRF: rotated by the source neuron's preferred orientation → x = collinear axis, y = orthogonal axis.
 - Δori = difference in preferred orientation (0–90°) or direction (0–180°) between the two neurons.
-- Center vs surround (matched vs distant RFs): near (`params['deltarf_near']`) vs far (`params['deltarf_far']`)
+- Center vs surround (matched vs distant RFs): near (`params['deltarf_center']`) vs far (`params['deltarf_surround']`)
   per session, in `06a`/`06b`, `07a`, `08b`/`08c`. The RAI (center − surround)/(center + surround) is no longer
   computed in the geometry scripts, which study the surround only (it depends only on |ΔRF|, as the near/far
   measures).

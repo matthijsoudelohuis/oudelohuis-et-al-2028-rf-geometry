@@ -116,7 +116,7 @@ for iv, v in enumerate(VARIANTS):
         ax.set_xlim(-50, 50)
         ax.set_ylim(-50, 50)
         ax.set_aspect('equal')
-        for rr in params['geom_surround']:
+        for rr in params['deltarf_surround']:
             ax.add_patch(plt.Circle((0, 0), rr, color='white', fill=False, linestyle='--', linewidth=0.5))
         ax.set_title('%s, %s' % (VLABEL[v], g), fontsize=6)
         ax.set_xlabel(u'Δ deg collinear')

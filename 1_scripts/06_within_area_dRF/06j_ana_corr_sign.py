@@ -62,9 +62,9 @@ edges2d     = np.arange(-75, 75, res2d) + res2d / 2      # as bin_corr_deltarf_s
 cent2d      = edges2d[:-1] + res2d / 2
 TUNED_THR   = {'SP': 0.05, 'GR': 0.025}[PROTOCOL]        # local override of params['tuned_thr'] (tuning_var, as 06d / 06e)
 DORI_GROUPS = {'all tuned': None, 'co-tuned': [0, 22.5], 'orthogonal': [67.5, 90]}
-# delta RF bands for the per-session tests (section 4): near = params['deltarf_near']; intermediate and far chosen
+# delta RF bands for the per-session tests (section 4): near = params['deltarf_center']; intermediate and far chosen
 # from the shape of the FA-removed profiles (negative fraction peaks around 20-35 deg and declines beyond 40 deg)
-BANDS       = {'near': params['deltarf_near'], 'intermediate': (20, 35), 'far': (40, 60)}
+BANDS       = {'near': params['deltarf_center'], 'intermediate': (20, 35), 'far': (40, 60)}
 
 clr_pos, clr_neg = '#c0392b', '#2c5aa0'
 clrs_alpha  = {0.05: 0.35, 0.01: 0.65, 0.001: 1.0}       # line darkness per alpha

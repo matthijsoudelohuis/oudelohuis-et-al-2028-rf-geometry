@@ -2,7 +2,7 @@
 """
 Tuning-dependent RF geometry of within-area noise correlations in GR sessions (V1-V1 and PM-PM); the same analysis
 as 06d (SP) on gratings. Delta RF rotated by the source neuron's preferred orientation (collinear vs perpendicular
-axis): 2D maps and surround CSI (collinear - perpendicular, params['geom_surround']) for all pairs (no delta ori
+axis): 2D maps and surround CSI (collinear - perpendicular, params['deltarf_surround']) for all pairs (no delta ori
 split), per delta ori (mean, fraction positive / negative), co-tuned (delta ori <= 22.5) vs orthogonal (>= 67.5)
 pairs with two-sided tests, and the same for PM L2/3 vs PM L5 pairs.
 Data: the GR dataset (01a: tuning, layers, RFs) with the noise correlations (per direction, then averaged) and the
@@ -245,7 +245,7 @@ for iap, areapair in enumerate(areapairs):
             ax.set_xlim(-50, 50)
             ax.set_ylim(-50, 50)
             ax.set_aspect('equal')
-            for rr in params['geom_surround']:
+            for rr in params['deltarf_surround']:
                 ax.add_patch(plt.Circle((0, 0), rr, color='white', fill=False, linestyle='--', linewidth=0.4))
             ax.set_title('%s, Δori %g' % (k, dori), fontsize=6)
             if io == 0:
@@ -262,7 +262,7 @@ for iap, areapair in enumerate(areapairs):
 # ahead/behind (A1), and the ring at the center (0-5 deg) and in the surround, the latter to compare with the size of
 # the angular terms
 rc          = np.arange(2.5, 50, 5)
-surr        = (rc >= params['geom_surround'][0]) & (rc <= params['geom_surround'][1])
+surr        = (rc >= params['deltarf_surround'][0]) & (rc <= params['deltarf_surround'][1])
 HT          = {'perp. - coll.\n(-4/π A2, surround)': lambda h: -h['csi'],
                'ahead - behind\n(A1, surround)':     lambda h: h['a1'],
                'ring, 0-5 deg':                     lambda h: h['fit']['ring'][:, :, 0, :],

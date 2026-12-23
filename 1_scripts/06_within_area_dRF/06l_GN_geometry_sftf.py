@@ -12,7 +12,7 @@ Pairs: iso-tuned (Δori 0: same preferred orientation) and cross-tuned (Δori 60
 120 deg, both 60 deg as orientation difference). ΔRF rotated by the source neuron's preferred direction (as 06f).
 Harmonic model per session, area, Δori and condition (geom_lib.fit_harmonic_sessions: corr = ring(r) + A2(r) cos2θ +
 B2(r) sin2θ + A1(r) sinθ per 5 deg |ΔRF| bin, weighted least squares on the pairs):
-- perpendicular enhancement = -4/π * A2 in the surround (params['geom_surround']) = perpendicular - collinear, in
+- perpendicular enhancement = -4/π * A2 in the surround (params['deltarf_surround']) = perpendicular - collinear, in
   correlation units (the negative of the harmonic CSI);
 - ΔRF spread of the maps: (1) decay length λ of the ring, ring(r) = c + a exp(-r / λ) (weights = pairs per bin);
   (2) the radius of the perpendicular enhancement, the centroid of max(-A2(r), 0) over 0-50 deg.
@@ -108,7 +108,7 @@ for iap, areapair in enumerate(areapairs):
             ax.set_xlim(-50, 50)
             ax.set_ylim(-50, 50)
             ax.set_aspect('equal')
-            for rr in params['geom_surround']:
+            for rr in params['deltarf_surround']:
                 ax.add_patch(plt.Circle((0, 0), rr, color='white', fill=False, linestyle='--', linewidth=0.5))
             ax.set_title('%s\n%s' % (CONDLABEL[c], DORILABEL[dori]), fontsize=6)
             if ic == 0:
@@ -252,7 +252,7 @@ for term in ['A2', 'ring']:
                 ax.errorbar(rcent, np.nanmean(v, 0), yerr=stats.sem(v, axis=0, nan_policy='omit'), color=clrs_cond[c],
                             marker='o', markersize=2, capsize=1, linewidth=0.6, label=CONDLABEL[c])
             ax.axhline(0, color='grey', linestyle=':', linewidth=0.5)
-            ax.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+            ax.axvspan(*params['deltarf_surround'], color='grey', alpha=0.1, linewidth=0)
             ax.set_title('%s, %s' % (areapair, DORILABEL[dori]), fontsize=6)
             ax.set_xlabel(u'|ΔRF| (deg)')
             ax.set_ylabel({'A2': 'A2 (<0: perpendicular)', 'ring': 'ring (corr.)'}[term])

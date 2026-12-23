@@ -128,7 +128,7 @@ the condition means; trace correlations/covariances use the whole session (stimu
 
 Shared choices live in `params` (import `from rfgeometry.utils.params import params`): drift-excluded sessions,
 calcium version, layer split depth, RF type and thresholds (`r2_thr`), ΔRF map
-settings (`binresolution`, `centerthr`, `geom_center`/`geom_surround`, `deltarf_near`/`deltarf_far` (matched vs distant RF pairs), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
+settings (`binresolution`, `centerthr`, `deltarf_center`/`deltarf_surround` (0–15° matched vs 20–50° distant RF pairs: near/far measures and the center/surround of the geometry maps), `min_counts`, `min_dist`, `gaussian_sigma`, `rotate_prefori`,
 `tuned_thr`), correlation type (`corr_type` = `noise_corr` for GR/GN, `corr_type_SP` = `trace_corr` for SP) and
 threshold. Scripts use `params` directly where a
 value is needed (`load_dataset('dataset_GR_%s_2_all' % params['calciumversion'])`), never by repeating the literal
@@ -342,10 +342,10 @@ hard-coded drive paths.
   conventions (imshow origin, axis flips) have been a source of confusion: verify any change against
   `06c_validation_collinear.py` and document the convention in the figure.
 - **Metrics.** The center vs surround effect (matched vs distant RFs) is measured in `06a`/`06b` (within area),
-  `07a` (across areas) and `08a` (labeled vs unlabeled) as near (`params['deltarf_near']`) vs far
-  (`params['deltarf_far']`) per session. The geometry scripts (`06d`–`06f`, `07b`–`07d`, `08b`–`08c`) study the
+  `07a` (across areas) and `08a` (labeled vs unlabeled) as near (`params['deltarf_center']`) vs far
+  (`params['deltarf_surround']`) per session. The geometry scripts (`06d`–`06f`, `07b`–`07d`, `08b`–`08c`) study the
   surround only: CSI (collinear selectivity, `collinear_selectivity_index`) = collinear − perpendicular in the
-  surround (`params['geom_surround']`, 20–50°), in correlation units (`method='diff'`, default; the normalized index
+  surround (`params['deltarf_surround']`, 20–50°), in correlation units (`method='diff'`, default; the normalized index
   (c − p)/(c + p), `method='index'`, depends on the overall correlation level, which differs between sessions and
   Δori, and flips sign for negative correlations); >0 means co-axial enhancement, computed per session separately
   for mean, positive and negative correlations. The RAI (radial alignment index, `retinotopic_alignment_index`) is no longer

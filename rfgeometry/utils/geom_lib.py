@@ -165,10 +165,10 @@ def _fit_harmonic_strata(ib, ok, w, y, terms, strata, good, nb, out):
 
 
 def harmonic_csi(fit, redges, surround=None):
-    """CSI (collinear - perpendicular sector means) implied by the fitted A2 in the surround (params['geom_surround']):
+    """CSI (collinear - perpendicular sector means) implied by the fitted A2 in the surround (params['deltarf_surround']):
     4/pi * the count-weighted mean of A2 over the bins whose centers lie in the surround. Same units as the sector
     CSI of collinear_selectivity_index, but at matched |delta RF|."""
-    surround    = params['geom_surround'] if surround is None else surround
+    surround    = params['deltarf_surround'] if surround is None else surround
     rc          = (np.asarray(redges[:-1]) + np.asarray(redges[1:])) / 2
     sel         = (rc >= surround[0]) & (rc <= surround[1]) & np.isfinite(fit['A2'])
     if not sel.any():
@@ -179,7 +179,7 @@ def harmonic_csi(fit, redges, surround=None):
 def harmonic_surround(fit, redges, term, surround=None):
     """Count-weighted mean of one fitted term over the surround bins (e.g. 'B2' as the oblique control, 'A1' for ahead
     vs behind)."""
-    surround    = params['geom_surround'] if surround is None else surround
+    surround    = params['deltarf_surround'] if surround is None else surround
     rc          = (np.asarray(redges[:-1]) + np.asarray(redges[1:])) / 2
     sel         = (rc >= surround[0]) & (rc <= surround[1]) & np.isfinite(fit[term])
     return np.average(fit[term][sel], weights=fit['n'][sel]) if sel.any() else np.nan
@@ -340,7 +340,7 @@ def plot_harmonic_maps(hres, obs2d, cnt2d, bincenters_2d, redges, dvals, iap, ar
         for irow, ttl in [(2, 'ring'), (3, 'angular terms')]:
             ax      = axes[irow, i]
             ax.axhline(0, color='grey', linewidth=0.3)
-            ax.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+            ax.axvspan(*params['deltarf_surround'], color='grey', alpha=0.1, linewidth=0)
             ax.set_xlabel('|Δ RF| (deg)')
             ax.set_title('%s %g, %s' % (dlabel, d, ttl))
     for irow in (2, 3):
@@ -353,7 +353,7 @@ def plot_harmonic_maps(hres, obs2d, cnt2d, bincenters_2d, redges, dvals, iap, ar
             for k, (term, clr, _) in enumerate(HTERM_STYLE[1:]):
                 st = _stars(pcorr[iap][i, k]) if np.isfinite(pcorr[iap][i, k]) else ''
                 if st:
-                    axes[3, i].text(np.mean(params['geom_surround']), yhi - (k + 0.5) * 0.08 * (yhi - ylo), st,
+                    axes[3, i].text(np.mean(params['deltarf_surround']), yhi - (k + 0.5) * 0.08 * (yhi - ylo), st,
                                     color=clr, ha='center', va='center', fontsize=7)
     axes[1, 0].set_xlabel('Collinear Δ RF (deg)')
     axes[1, 0].set_ylabel(ylabel_map)
@@ -425,7 +425,7 @@ def plot_harmonic_profile(hres, redges, dvals, areapairs, term='A2', dlabel='Δo
             ax.plot(rcent, m, color=clrs[i], label='%s %g' % (dlabel, d))
             ax.fill_between(rcent, m - se, m + se, color=clrs[i], alpha=0.2, linewidth=0)
         ax.axhline(0, color='grey', linewidth=0.3)
-        ax.axvspan(*params['geom_surround'], color='grey', alpha=0.1, linewidth=0)
+        ax.axvspan(*params['deltarf_surround'], color='grey', alpha=0.1, linewidth=0)
         ax.set_title(areapair)
         ax.set_xlabel('|Δ RF| (deg)')
     axes[0, 0].set_ylabel(ylabel)
@@ -503,9 +503,9 @@ def bin_pairs_2d(x, y, val, w, binedges):
 def sector_csi_pairs(x, y, val, w, surround=None, min_counts=None):
     """Surround sector CSI from pairs, as collinear_selectivity_index on the bin_corr_deltarf_ses angular surround bins:
     four 90 deg sectors centered on +collinear, ahead, -collinear, behind, in |delta RF| within surround (default
-    params['geom_surround']); mean of the collinear sectors - mean of the perpendicular sectors; sectors with fewer than
+    params['deltarf_surround']); mean of the collinear sectors - mean of the perpendicular sectors; sectors with fewer than
     min_counts (weighted) pairs left out."""
-    surround    = params['geom_surround'] if surround is None else surround
+    surround    = params['deltarf_surround'] if surround is None else surround
     min_counts  = params['min_counts'] if min_counts is None else min_counts
     r           = np.hypot(x, y)
     sel         = (r >= surround[0]) & (r <= surround[1])
@@ -701,7 +701,7 @@ def plot_map_difference(maps, cnts, bincenters_2d, groups, labels, title='', deg
     params['min_counts'] pairs in a session are left out; maps smoothed for display with gaussian_sigma (default
     params['gaussian_sigma']). Every map has its own color scale and colorbar, from its perclim to 100 - perclim
     percentile; row 3 (a - b) is diverging with white = 0 when the range spans 0, else sequential (Reds / Blues).
-    Dashed: the surround ring (params['geom_surround']); dotted: the 45 deg sector borders of the CSI."""
+    Dashed: the surround ring (params['deltarf_surround']); dotted: the 45 deg sector borders of the CSI."""
     from rfgeometry.utils.corr_lib import session_mean_map
     gaussian_sigma = params['gaussian_sigma'] if gaussian_sigma is None else gaussian_sigma
     nG          = len(groups)
@@ -729,7 +729,7 @@ def plot_map_difference(maps, cnts, bincenters_2d, groups, labels, title='', deg
             ax.set_aspect('equal')
             ax.set_xlim([-deglim, deglim]); ax.set_ylim([-deglim, deglim])
             ax.set_xticks([-deglim, 0, deglim]); ax.set_yticks([-deglim, 0, deglim])
-            for rad in params['geom_surround']:
+            for rad in params['deltarf_surround']:
                 ax.add_patch(plt.Circle((0, 0), rad, color='white', fill=False, linestyle='--', linewidth=0.4))
             for sx, sy in ((1, 1), (-1, -1), (-1, 1), (1, -1)):
                 ax.plot([0, sx * deglim], [0, sy * deglim], color='white', linestyle=':', linewidth=0.4)
@@ -895,13 +895,13 @@ OFFSET_LABELS = {'level': 'level (all |ΔRF|)', 'center': 'center (Gaussian, |Δ
 
 def offset_basis(r, theta, terms=OFFSET_TERMS, center_sigma=None, surround=None):
     """Offset basis functions at (r, theta) (arrays of equal shape), dict term -> values:
-    level = 1; center = exp(-r^2 / (2 center_sigma^2)) (default center_sigma = params['geom_center'][1] / 1.5, 10 deg);
-    A2s, A1s, B2s = cos 2theta, sin theta, sin 2theta inside the surround annulus (params['geom_surround'], 0 outside).
+    level = 1; center = exp(-r^2 / (2 center_sigma^2)) (default center_sigma = params['deltarf_center'][1] / 1.5, 10 deg);
+    A2s, A1s, B2s = cos 2theta, sin theta, sin 2theta inside the surround annulus (params['deltarf_surround'], 0 outside).
     Coefficients are in correlation units: the labeled - unlabeled difference at the center (center), everywhere
     (level), and the harmonic amplitudes in the surround (A2s: 4/pi * A2s = collinear - perpendicular sector difference,
     as harmonic_csi)."""
-    center_sigma = params['geom_center'][1] / 1.5 if center_sigma is None else center_sigma
-    surround     = params['geom_surround'] if surround is None else surround
+    center_sigma = params['deltarf_center'][1] / 1.5 if center_sigma is None else center_sigma
+    surround     = params['deltarf_surround'] if surround is None else surround
     r, theta     = np.asarray(r, float), np.asarray(theta, float)
     ins          = ((r >= surround[0]) & (r <= surround[1])).astype(float)
     allb         = {'level': np.ones_like(r), 'center': np.exp(-r ** 2 / (2 * center_sigma ** 2)),
