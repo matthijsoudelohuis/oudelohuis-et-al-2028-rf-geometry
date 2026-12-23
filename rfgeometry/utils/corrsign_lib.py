@@ -3,7 +3,9 @@
 Significance of individual pairwise correlations (sign of the correlation of a pair) and the fraction of
 significantly positive / negative pairs as a function of pair geometry. signed_logp_matrix runs the whole test on one
 data matrix: used by 01b_run_pairwise (stored for every session as <corr>_logp, loaded by load_pairwise and used by
-corr_lib.bin_corr_deltarf_ses for filtersign / method='frac') and by 06i_run_corr_sign (calibration, k = 3, V1/PM).
+corr_lib.bin_corr_deltarf_ses for filtersign / method='frac'). It was developed and calibrated (false positive rates on
+held-out surrogates, comparison with the old filter_corr_p criterion) in 06i_run_corr_sign / 06j_ana_corr_sign, removed
+in December 2026 (in the git history; report: 2_pipeline/06j_ana_corr_sign/out/report_corr_sign.md).
 
 Summary of the test (details below): z = r / Bartlett sd per pair, then one-sided p-values per tail from a
 circular-shift null stratified by the pair's tail shape (StratifiedNull); the Gaussian p-value alone is not valid for
@@ -351,20 +353,22 @@ def bin_pairs_2d(delta_az, delta_el, mask, values, edges):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Radial profiles per area pair from the 06i store, and the peak of the negative fraction (06k, 07h)
+# Profiles per area pair from the stored 01b significance, and the peak of the negative fraction (05b, 06w, 07h)
 # ---------------------------------------------------------------------------------------------------------------
-def rf_ok(celldata, rf_filter, rf_type=None):
-    """Neurons with a usable RF: 'r2' = fit r2 > params['r2_thr']; 'sig' = v2 RF above the shuffle threshold
-    (rf_sig_<rf_type>) and not an outlier (rf_outlier_<rf_type>)."""
+def rf_ok(celldata, rf_filter, rf_type=None, r2_thr=None):
+    """Neurons with a usable RF: 'r2' = fit r2 > r2_thr (default params['r2_thr']); 'sig' = v2 RF above the shuffle
+    threshold (rf_sig_<rf_type>) and not an outlier (rf_outlier_<rf_type>)."""
     rf_type     = params['rf_type'] if rf_type is None else rf_type
     if rf_filter == 'r2':
-        return (celldata['rf_r2_' + rf_type] > params['r2_thr']).to_numpy()
+        r2_thr  = params['r2_thr'] if r2_thr is None else r2_thr
+        return (celldata['rf_r2_' + rf_type] > r2_thr).to_numpy()
     if rf_filter == 'sig':
         return ((celldata['rf_sig_' + rf_type] == True) & (celldata['rf_outlier_' + rf_type] != True)).to_numpy()
     raise ValueError("rf_filter must be 'r2' or 'sig'")
 
 
-def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alpha=None, min_dist=None, xvar='drf'):
+def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alpha=None, min_dist=None, xvar='drf',
+                  dxy_range=None, tuned_thr=None, dori_range=None, r2_thr=None):
     """Per session, area pair and correlation field (e.g. ['trace_corr', 'trace_corr_FA'] = 0 and 1 FA factors removed):
     pair-weighted profiles (bins redges of xvar: 'drf' = |delta RF| in deg, 'dxy' = anatomical distance in um,
     within-area pairs only) of the mean correlation and the fractions of significantly positive and negative pairs
@@ -372,7 +376,15 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
     unordered pairs counted once. Needs load_pairwise(sessions, protocol, corr_fields=corr_fields,
     pair_fields=['distmat_xy']) (the significance is loaded with the correlations). Within-area pairs need an
     anatomical distance >= min_dist (default params['min_dist']); across-area pairs have none.
-    rf_filter None: no RF requirement (for xvar='dxy'; with xvar='drf' pairs still need finite RFs).
+    rf_filter None: no RF requirement (for xvar='dxy'; with xvar='drf' pairs still need finite RFs); r2_thr: the
+    threshold of rf_filter 'r2' (default params['r2_thr']).
+    dxy_range (lo, hi): only within-area pairs with lo <= anatomical distance < hi (um; e.g. |delta RF| profiles
+    within anatomical distance bands, 06w).
+    tuned_thr: both neurons tuned, gOSI above its (100 - tuned_thr)th percentile within the session (as 06b / 07a;
+    e.g. params['tuned_thr'] = 50, the session median); None or 0 = no tuning filter.
+    dori_range (lo, hi): only pairs with lo <= delta preferred orientation (ses.delta_pref, 0-90 deg) <= hi, e.g.
+    (0, 22.5) iso-tuned, (67.5, 90) ortho-tuned, (45, 45) one delta ori (06x, 07i). Needs load_pairwise with
+    delta_pref=True (the default).
     Returns dict stat -> array (areapairs, corr_fields, sessions, bins) for 'mean', 'pos', 'neg', and 'count'
     (areapairs, sessions, bins)."""
     from rfgeometry.utils.corr_lib import corr_sign_masks
@@ -389,8 +401,14 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
         daz, dele = delta_rf_vectors(cd)
         drf     = np.sqrt(daz ** 2 + dele ** 2)
         dxy     = ses.distmat_xy
-        ok      = np.ones(N, dtype=bool) if rf_filter is None else rf_ok(cd, rf_filter)
+        ok      = np.ones(N, dtype=bool) if rf_filter is None else rf_ok(cd, rf_filter, r2_thr=r2_thr)
+        if tuned_thr:
+            gosi    = cd['gOSI'].to_numpy(dtype=float)
+            ok      = ok & (gosi > np.nanpercentile(gosi, 100 - tuned_thr))
         base    = np.outer(ok, ok)
+        if dori_range is not None:
+            dori    = np.asarray(ses.delta_pref, dtype=float)
+            base    = base & (dori >= dori_range[0] - 1e-6) & (dori <= dori_range[1] + 1e-6)
         if xvar == 'drf' or rf_filter is not None:
             base = base & np.isfinite(drf)
         np.fill_diagonal(base, False)
@@ -402,6 +420,8 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
             m       = m | m.T
             if a1 == a2:
                 m   = m & (dxy >= min_dist)
+                if dxy_range is not None:
+                    m   = m & (dxy >= dxy_range[0]) & (dxy < dxy_range[1])
             masks.append(base & m)
         for ik, field in enumerate(corr_fields):
             r       = np.asarray(getattr(ses, field), dtype=float)
@@ -414,6 +434,83 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
                     out[s][ia, ik, ises] = res[s]
                 out['count'][ia, ises] = cnt
             del r, pos, neg, vals
+    return out
+
+
+
+def sign_profiles_groups(sessions, corr_field, groups, redges, neuron_ok, alpha=None, min_dist=None, min_ncells=0,
+                         tuned_thr=None, dori_session_ok=None):
+    """Fractions of significantly positive / negative pairs (and the mean correlation) vs |delta RF| per pair group
+    defined by the source and target neuron (08g: labeled vs unlabeled sources, layers, delta ori).
+    groups: dict name -> dict(src=(area, label, layer), tgt=(area, label, layer), dori=None or (lo, hi)); label 'lab' /
+    'unl' or None (any), layer 'L2/3' / 'L5' (depth split at params['layer_splitdepth']) or None (any).
+    neuron_ok(celldata) -> boolean array: the RF (inclusion) filter for all neurons.
+    Groups with dori: both neurons also tuned (gOSI above its (100 - tuned_thr)th percentile within the session) and
+    0-90 deg delta_pref in [lo, hi]; computed only in sessions with dori_session_ok(ses) True (e.g. GR tuning).
+    A group is used in a session only if it has >= min_ncells source and target neurons. Every unordered pair counts
+    once; within-area pairs need an anatomical distance >= min_dist (default params['min_dist']).
+    Also the contributions of significantly positive, negative and non-significant pairs to the mean correlation:
+    'cpos' = mean(r * [pos]), 'cneg' = mean(r * [neg]), 'cns' = mean(r * [not significant]); per bin
+    cpos + cneg + cns = mean exactly, so a difference in the mean (e.g. lab - unl) splits into the three parts.
+    Returns dict 'mean', 'pos', 'neg', 'cpos', 'cneg', 'cns', 'count': (groups, sessions, bins), and 'nsrc':
+    (groups, sessions)."""
+    from rfgeometry.utils.corr_lib import corr_sign_masks
+    min_dist    = params['min_dist'] if min_dist is None else min_dist
+    nG, nS, nB  = len(groups), len(sessions), len(redges) - 1
+    STATS       = ['mean', 'pos', 'neg', 'cpos', 'cneg', 'cns']
+    out         = {st: np.full((nG, nS, nB), np.nan) for st in STATS}
+    out['count'] = np.zeros((nG, nS, nB))
+    out['nsrc'] = np.zeros((nG, nS), dtype=int)
+    for ises, ses in enumerate(sessions):
+        cd      = ses.celldata
+        N       = len(cd)
+        area    = cd['roi_name'].to_numpy()
+        lab     = cd['labeled'].to_numpy()
+        layer   = np.where(cd['depth'].to_numpy(dtype=float) < params['layer_splitdepth'], 'L2/3', 'L5')
+        daz, dele = delta_rf_vectors(cd)
+        drf     = np.sqrt(daz ** 2 + dele ** 2)
+        ok      = np.asarray(neuron_ok(cd), dtype=bool)
+        r       = np.asarray(getattr(ses, corr_field), dtype=float)
+        pos, neg = corr_sign_masks(ses, corr_field, alpha)
+        fin     = np.isfinite(r) & np.isfinite(drf)
+        vals    = {'mean': r, 'pos': np.where(fin, pos, np.nan), 'neg': np.where(fin, neg, np.nan),
+                   'cpos': np.where(fin & pos, r, 0.0), 'cneg': np.where(fin & neg, r, 0.0),
+                   'cns': np.where(fin & ~pos & ~neg, r, 0.0)}
+        dxy     = getattr(ses, 'distmat_xy', None)
+        dori_ok = dori_session_ok is None or dori_session_ok(ses)
+        if tuned_thr and dori_ok and any(g.get('dori') is not None for g in groups.values()):
+            gosi    = cd['gOSI'].to_numpy(dtype=float)      # GN sessions have no gOSI: never reached for them
+            tuned   = gosi > np.nanpercentile(gosi, 100 - tuned_thr)
+        for ig, g in enumerate(groups.values()):
+            dori_rng = g.get('dori')
+            if dori_rng is not None and not dori_ok:
+                continue
+            sel     = []
+            for a, l, ly in (g['src'], g['tgt']):
+                m   = ok & (area == a)
+                if l is not None:
+                    m = m & (lab == l)
+                if ly is not None:
+                    m = m & (layer == ly)
+                if dori_rng is not None and tuned_thr:
+                    m = m & tuned
+                sel.append(m)
+            out['nsrc'][ig, ises] = sel[0].sum()
+            if sel[0].sum() < min_ncells or sel[1].sum() < min_ncells:
+                continue
+            m       = np.outer(sel[0], sel[1])
+            m       = (m | m.T) & fin
+            np.fill_diagonal(m, False)
+            if g['src'][0] == g['tgt'][0] and dxy is not None:
+                m   = m & (dxy >= min_dist)
+            if dori_rng is not None:
+                dori = np.asarray(ses.delta_pref, dtype=float)
+                m   = m & (dori >= dori_rng[0] - 1e-6) & (dori <= dori_rng[1] + 1e-6)
+            res, cnt = bin_pairs_1d(drf, m, vals, redges)
+            for st in STATS:
+                out[st][ig, ises] = res[st]
+            out['count'][ig, ises] = cnt
+        del r, pos, neg, vals
     return out
 
 
@@ -460,17 +557,17 @@ def ses_profiles(prof, count, min_counts=None):
 
 
 def peak_stats(cent, prof, count, nboot=1000, seed=0, near=(0, 10), far_offset=20, halfwidth=5, min_sessions=3,
-               sig_bounds=(4, 30)):
+               sig_bounds=(4, 30), min_counts=None):
     """Peak of a radial profile across sessions (prof, count: sessions x bins).
     group: bump fit to the session-mean profile (bins with >= min_sessions sessions; weights = total pairs per bin, so
     sparsely sampled far bins weigh less); boot: the same on sessions resampled with replacement (nboot) -> mu
     percentile CI, fraction of resamples with an interior peak (NOT a test of a peak: a bump fit to noise is usually
-    interior too, see 06k); per_session: the bump fit per session (weights = pairs);
+    interior too); per_session: the bump fit per session (weights = pairs);
     loo: leave-one-session-out test, free of peak-selection bias: mu from the other sessions' mean profile, then this
     session's pair-weighted value in [mu - halfwidth, mu + halfwidth] minus its value at near |delta RF| (near) and at
     far |delta RF| (>= mu + far_offset), paired t-tests across sessions. Returns a dict."""
     from scipy import stats as _st
-    prof        = ses_profiles(prof, count)
+    prof        = ses_profiles(prof, count, min_counts)
     nses_bin    = np.sum(np.isfinite(prof), axis=0)
 
     def group_fit(P, C):
@@ -553,3 +650,100 @@ def plot_peak_panel(ax, cent, ps, color, title=None, ylabel='Fraction sig. negat
     ax.text(0.02, 0.98, 'peak %.0f%s [%.0f, %.0f]\nLOO peak-near %+.4f, p=%.2g\nLOO peak-far %+.4f, p=%.2g'
             % (g['mu'], unit, ps['mu_ci'][0], ps['mu_ci'][2], dn[0], dn[2], dfar[0], dfar[2]),
             transform=ax.transAxes, va='top', fontsize=5)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Exponential decay of the positive fraction and the combined positive / negative panel (05b, 06w)
+# ---------------------------------------------------------------------------------------------------------------
+def _expdecay(x, b, a, lam):
+    return b + a * np.exp(-x / lam)
+
+
+def fit_exp(cent, prof, weights, lam0=150, lam_bounds=(5, 5000)):
+    """Weighted least-squares fit of b + a exp(-x / lam), a >= 0, to a profile (NaN bins ignored; weights e.g. pair
+    counts). lam0, lam_bounds in the unit of cent. Returns dict b, a, lam (NaNs if the fit fails)."""
+    from scipy.optimize import curve_fit
+    ok      = np.isfinite(prof) & (weights > 0)
+    nan     = dict(b=np.nan, a=np.nan, lam=np.nan)
+    if ok.sum() < 4:
+        return nan
+    x, y, w = cent[ok], prof[ok], weights[ok]
+    try:
+        p, _ = curve_fit(_expdecay, x, y, p0=[y.min(), max(y.max() - y.min(), 1e-6), lam0], sigma=1 / np.sqrt(w),
+                         bounds=([-np.inf, 0, lam_bounds[0]], [np.inf, np.inf, lam_bounds[1]]), maxfev=10000)
+    except (RuntimeError, ValueError):
+        return nan
+    return dict(b=p[0], a=p[1], lam=p[2])
+
+
+def exp_stats(cent, prof, count, nboot=1000, seed=0, min_sessions=3, lam0=150, lam_bounds=(5, 5000), min_counts=None):
+    """Exponential fit to the session-mean profile (prof, count: sessions x bins; bins with < params['min_counts'] pairs
+    out per session, bins with < min_sessions sessions out; weights = total pairs per bin), 95% CI of lam from
+    bootstrapping sessions. Returns dict group (fit_exp), mean_profile, lam_ci, nses."""
+    P       = ses_profiles(prof, count, min_counts)
+    sesok   = np.any(np.isfinite(P), axis=1)
+    P, C    = P[sesok], count[sesok]
+
+    def group_fit(Pb, Cb):
+        n   = np.sum(np.isfinite(Pb), axis=0)
+        with np.errstate(invalid='ignore'):
+            m = np.nanmean(Pb, axis=0)
+        m[n < min_sessions] = np.nan
+        w   = np.sum(np.where(np.isfinite(Pb), Cb, 0), axis=0).astype(float)
+        return fit_exp(cent, m, w, lam0=lam0, lam_bounds=lam_bounds), m
+
+    grp, m  = group_fit(P, C)
+    rng     = np.random.default_rng(seed)
+    lams    = np.array([group_fit(P[b], C[b])[0]['lam']
+                        for b in (rng.integers(0, len(P), len(P)) for _ in range(nboot))])
+    return dict(group=grp, mean_profile=m, lam_ci=np.nanpercentile(lams, [2.5, 97.5]), nses=len(P))
+
+
+CLR_POS, CLR_NEG = '#c0392b', '#2c5aa0'
+
+
+def plot_sign_panel(ax, cent, xmax, es, ps, xlabel, unit, title=None, clr_pos=CLR_POS, clr_neg=CLR_NEG):
+    """Fraction significantly positive (left axis: session means, exponential fit es from exp_stats, lambda with its
+    bootstrap CI) and negative (right axis: session means, bump fit ps from peak_stats, peak with its bootstrap CI and
+    the leave-one-session-out p-values vs near and far) in one panel. Returns the twin axis."""
+    xf      = np.linspace(0, xmax, 200)
+    ax2     = ax.twinx()
+    ax.plot(cent, es['mean_profile'], 'o', color=clr_pos, markersize=2.5, markeredgewidth=0)
+    g       = es['group']
+    txt_pos = ''
+    if np.isfinite(g['lam']):
+        ax.plot(xf, _expdecay(xf, g['b'], g['a'], g['lam']), color=clr_pos, linestyle=':', linewidth=0.8)
+        txt_pos = u'λ = %.0f %s [%.0f, %.0f]' % (g['lam'], unit, *es['lam_ci'])
+    ax2.plot(cent, ps['mean_profile'], 'o', color=clr_neg, markersize=2.5, markeredgewidth=0)
+    g       = ps['group']
+    txt_neg = ''
+    if np.isfinite(g['mu']):
+        ax2.plot(xf, _bump(xf, g['b'], g['a'], g['mu'], g['sig']), color=clr_neg, linestyle=':', linewidth=0.8)
+        lo, _, hi = ps['mu_ci']
+        ax2.errorbar(g['mu'], g['b'] + g['a'], xerr=[[g['mu'] - lo], [hi - g['mu']]], fmt='v', color=clr_neg,
+                     markersize=3, capsize=1.5, linewidth=0.6)
+        txt_neg = u'peak %.0f %s [%.0f, %.0f]\np near %.2g, far %.2g' \
+                  % (g['mu'], unit, lo, hi, ps['loo_peak_minus_near'][2], ps['loo_peak_minus_far'][2])
+    # headroom for the statistics: positive data in the lower part, negative data in the middle
+    for a, frac_top in [(ax, 0.6), (ax2, 0.45)]:
+        lo_, hi_ = a.get_ylim()
+        a.set_ylim(lo_, lo_ + (hi_ - lo_) / frac_top)
+    ax.text(0.98, 0.98, txt_pos, transform=ax.transAxes, ha='right', va='top', fontsize=5, color=clr_pos)
+    ax.text(0.98, 0.88, txt_neg, transform=ax.transAxes, ha='right', va='top', fontsize=5, color=clr_neg)
+    ax.set_ylabel('Fraction sig. positive', color=clr_pos)
+    ax2.set_ylabel('Fraction sig. negative', color=clr_neg)
+    ax.tick_params(axis='y', colors=clr_pos)
+    ax2.tick_params(axis='y', colors=clr_neg)
+    ax.spines['left'].set_color(clr_pos)
+    ax2.spines['right'].set_color(clr_neg)
+    for a, side in [(ax, 'right'), (ax2, 'left')]:
+        a.spines[side].set_visible(False)
+        a.spines['top'].set_visible(False)
+    ax.spines['left'].set_position(('outward', 3))
+    ax2.spines['right'].set_position(('outward', 3))
+    ax.spines['bottom'].set_position(('outward', 3))
+    ax2.spines['bottom'].set_visible(False)
+    ax.set_xlabel(xlabel)
+    if title is not None:
+        ax.set_title(title)
+    return ax2

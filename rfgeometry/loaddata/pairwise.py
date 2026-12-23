@@ -21,7 +21,7 @@ Layout in 2_pipeline/01b_run_pairwise/store/:
         <corr>_logp     significance of each pairwise correlation, for trace_corr, noise_corr, trace_corr_FA,
                         noise_corr_FA and noise_corr_FApool (float16): signed -log10 one-sided p of the calibrated test of
                         corrsign_lib.signed_logp_matrix (Bartlett z, circular-shift null stratified by tail shape;
-                        validated in 06i/06j). > 0: upper tail. Significantly positive at two-sided alpha:
+                        validated in the former 06i/06j). > 0: upper tail. Significantly positive at two-sided alpha:
                         logp > -log10(alpha / 2); negative: logp < log10(alpha / 2) (corr_lib.corr_sign_masks).
     <protocol>_pairs/<session_id>.npz              geometry (same for both calcium versions):
         delta_pref                      difference in preferred orientation, 0-90 deg (direction ignored)

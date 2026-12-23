@@ -102,7 +102,7 @@ too but only loaded on request, as are the correlations without the first FA mod
 residuals of all conditions together (05c, 06o; added December 2026, older stores lack it); `corr_fields=['noise_corr_FA']`).
 Every trace and noise correlation (also `_FA`) has its per-pair significance stored next to it (`<corr>_logp`,
 float16: signed −log10 one-sided p of the calibrated test `corrsign_lib.signed_logp_matrix`, Bartlett z with a
-circular-shift null stratified by tail shape; validated in 06i/06j), loaded automatically with the correlation
+circular-shift null stratified by tail shape; validated in the former 06i/06j), loaded automatically with the correlation
 (`sign=False` skips it). `bin_corr_deltarf_ses(filtersign='pos'|'neg', method='frac'|'mean')` and the other sign
 filters use it via `corr_lib.corr_sign_masks` at two-sided α = `params['corr_thr']` (0.01). This replaced the old
 `filter_corr_p` criterion (t-distribution pdf with n = frames/trials, ~10× too liberal for SP) in December 2026, so
@@ -205,13 +205,19 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   GR (`06e`) and GN (`06f`), from the datasets and the `01b` correlations; alternative map constructions
   (exploratory, GR `06g`, SP `06h`): tuned vs untuned neurons (median `tuning_var`), maps and sector/harmonic
   CSI for iso-tuned (Δori 0–22.5) and ortho-tuned (67.5–90) pairs; the fraction of significantly positive / negative
-  V1–V1 pairs vs ΔRF (SP and GR, with 0/1/3 FA factors removed): `06i_run_corr_sign` (development and calibration of
-  the per-pair test that 01b now stores for every correlation: circular-shift null stratified by tail shape, false
-  positive rates on held-out surrogates, comparison with the old `filter_corr_p` criterion, ~10× too liberal for SP;
-  k = 3; stores V1 and PM neurons) and `06j_ana_corr_sign` (V1: radial profiles, distance control, 2D
-  maps; report in its `out/`); peak |ΔRF| of the negative fraction (bump fit, bootstrap CI, leave-one-session-out
-  test; k = 0/1 from the 01b significance) for V1–V1 and PM–PM in `06k_ana_corr_sign_peak`, for V1–PM in
-  `07h_ana_corr_sign_peak_across`; GN per spatiotemporal frequency (`06l_GN_geometry_sftf`: 3 speeds = grating periods
+  pairs vs |ΔRF| (`06w_corr_sign_drf`: V1–V1 and PM–PM, SP and GR, k = 1, v2 shuffle-significant RFs (`rf_ok` 'sig';
+  with the r² filter mislocalized RFs make both fractions rise again beyond ~40° in V1, also at r² > 0.2; |ΔRF| clipped
+  at 55°, beyond that the fractions are noisy; the same in 06x, 07h, 07i, 08g), from the 01b
+  significance; layout of 05b: exponential decay of the positive fraction, bump fit, bootstrap CI and
+  leave-one-session-out test of the peak of the negative fraction; and the |ΔRF| profiles within anatomical distance
+  bands: |ΔRF| predicts on top of ΔXY), the same for V1–PM in `07h_ana_corr_sign_peak_across` (no distance bands);
+  per Δori (`06x_corr_sign_drf_dori`, V1–PM `07i`: tuned neurons (gOSI > session median), each Δori and iso 0–22.5 vs
+  ortho 67.5–90, fits per group, iso − ortho at matched / distant RFs per session; SP only with GR tuning).
+  06w replaced 06i/06j/06k (December 2026; in the git history): the development and calibration of the per-pair test that 01b now stores for
+  every correlation (circular-shift null stratified by tail shape, false positive rates on held-out surrogates,
+  comparison with the old `filter_corr_p` criterion, ~10× too liberal for SP), k = 0/1/3 variants, 2D maps; their
+  report is `report_corr_sign_calibration.md` in 06w's `out/` (06i's store is still on disk, gitignored);
+  GN per spatiotemporal frequency (`06l_GN_geometry_sftf`: 3 speeds = grating periods
   6/10/30°, k = 1 noise correlations per speed (`compute_noise_corr_fa(trial_filter=...)`, cached in its `store/`),
   iso (Δori 0) vs cross-tuned (Δori 60) rotated maps, harmonic fits; perpendicular enhancement, ring decay length and
   A2 centroid vs grating period: does the extent scale with the period (stimulus) or stay fixed (wiring)?); the
@@ -240,7 +246,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   tuning-dependent geometry for SP (`07b`), GR (`07c`, with old sections for center orientation, delta direction and
   tuning threshold) and GN (`07d`), and the direction geometry for GR (`07e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
-  map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned).
+  map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned), and the fractions of significantly positive / negative V1–PM pairs vs |ΔRF| (`07h`, k = 1, as 06w; per Δori and
+  iso vs ortho in `07i`, as 06x).
 - `08_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1, and V1 L2/3 → PM L2/3 vs PM L5), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -256,7 +263,13 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   then across sessions; explained and validated on simulated sessions in `08d_offset_model_validation` (recovery per
   scenario, false positive rate, spread vs separate fits); fitted to GR noise correlations (k0 and k1) for feedback
   (`08e_GR_offset_model_labeled`, PMlab vs PMunl -> V1) and feedforward (`08f_GR_offset_model_labeled_FF`, V1lab vs
-  V1unl -> PM): lab/unl/lab - unl maps per Δori and the offsets per session and Δori group.
+  V1unl -> PM): lab/unl/lab - unl maps per Δori and the offsets per session and Δori group. Fractions of significantly
+  positive / negative V1–PM pairs vs |ΔRF| (`08g_corr_sign_drf_labeled`, k = 1, GR+GN pooled and SP, 08a's relaxed
+  inclusion with v2 shuffle-significant RFs by default; `corrsign_lib.sign_profiles_groups`): all pairs, per PM layer,
+  per Δori and iso vs ortho (fits as 06w), FF V1lab vs V1unl -> PM per PM layer and FB PMlab vs PMunl per PM layer -> V1
+  (per-session lab − unl at matched / distant RFs); and whether 08a's FB result (PMlab L2/3 -> V1 higher, PMlab L5
+  lower matched-RF correlations) comes from positive or negative pairs (the mean split exactly into the contributions of
+  significantly positive, negative and non-significant pairs, label x layer interaction).
 - `09_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
   populations (`09a`), the covariance dimensions carrying the collinear structure (`09b`, sketch), CCA weight
   maps vs ΔRF (`09c`).
@@ -318,8 +331,8 @@ hard-coded drive paths.
   with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
   `pair_lib.py` (pairwise anatomical distance, ΔRF), `corrsign_lib.py` (significance of single pairwise correlations:
-  Bartlett variance, stratified circular-shift null, `signed_logp_matrix` (the test, run by 01b and 06i), pair binning,
-  `sign_profiles` and the peak fit of 06k/05b/07h), `geom_lib.py` (per-pair harmonic decomposition of the rotated
+  Bartlett variance, stratified circular-shift null, `signed_logp_matrix` (the test, run by 01b), pair binning,
+  `sign_profiles`, `exp_stats`, the peak fit and `plot_sign_panel` of 05b/06w/07h), `geom_lib.py` (per-pair harmonic decomposition of the rotated
   ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF
   sampling; validated on model maps in `06c`; used in 06d/06e/07b/07c/07e; also the per-pair map constructions of
   06g/06h/07f/07g: tuned vs untuned split, iso/ortho CSI tests and plot, `pref_shuffle_maps` with 'target' (Δori destroyed, rotated ΔRF kept) and 'all'

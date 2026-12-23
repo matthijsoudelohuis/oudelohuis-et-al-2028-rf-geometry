@@ -5,7 +5,7 @@ noise covariances (dF and deconv), the trace and noise correlations without the 
 (trace_corr_FA: FA on the binned traces; noise_corr_FA: FA per stimulus condition on the trial residuals;
 noise_corr_FApool: one FA per area on the residuals of all conditions together, used by 05c and 06o),
 the significance of each trace and noise correlation, with and without the FA mode (<corr>_logp: signed -log10 p of
-the calibrated per-pair test, rfgeometry.utils.corrsign_lib.signed_logp_matrix, validated in 06i/06j; used for the
+the calibrated per-pair test, rfgeometry.utils.corrsign_lib.signed_logp_matrix, validated in the former 06i/06j (git history; report in 06w's out/); used for the
 fractions of significantly positive / negative pairs), plus the pair geometry (delta preferred orientation,
 anatomical distance and delta RF for F, Fneu and Fsmooth). Noise correlations are computed per stimulus condition (min.
 params['noise_min_trials'] trials) and averaged. Results go to 2_pipeline/01b_run_pairwise/store and are

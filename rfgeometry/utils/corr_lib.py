@@ -527,7 +527,7 @@ def corr_sign_masks(ses, corr_type, alpha=None):
 
 def filter_corr_p(r,n,p_thr=0.01):
     """DEPRECATED (December 2026): not a valid test (uses the t-distribution pdf, not a p-value, with n = frames or
-    trials; ~10x too many significant pairs for SP, see 06i/06j). Use corr_sign_masks (the stored calibrated test).
+    trials; ~10x too many significant pairs for SP, see the former 06i/06j). Use corr_sign_masks (the stored calibrated test).
     Filter out non-significant correlations in a correlation matrix.
     Parameters
     r : array

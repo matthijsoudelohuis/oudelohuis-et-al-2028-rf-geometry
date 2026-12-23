@@ -120,7 +120,7 @@ explain, and the two neurons lie in different areas, so neuropil or optical cros
          must be rerun; this needs the `_logp` fields, so rerun `01b` where they are missing.
    - [ ] Show the chance level (α/2 per sign), pairs per bin and N sessions. The fractions follow the overall
          correlation level, so the composition confound applies here too: also show them per preferred orientation.
-   - [ ] Validates (or not) the ΔRF version of surround inhibition; so far 06j/06k find no robust negative surround.
+   - [ ] Validates (or not) the ΔRF version of surround inhibition; so far the former 06j/06k and 06w find no robust negative surround.
 5. **V1 CSI, done carefully** (extends 06d, 06e, 06g, 06h, 04e/04f)
    - [ ] Fix one tuning filter in advance, from tuning reliability and not from the size of the CSI. Candidates:
          cross-validated von Mises fit (`vm_r2_cv`) and the bootstrap SD of the preferred orientation (`vm_pref_ori_sd`).
@@ -356,15 +356,17 @@ component before interpreting maps (slides "Impact of shared population activity
    ΔRF × projection class) (MS Fig 3g).
 7. Correlation vs anatomical distance (MS Fig 3h).
 8. Positive and negative correlations separately: center–surround structure of E and I interactions?
-   `[06i/06j]` done for V1–V1 (SP, GR; December 2026): with a calibrated per-pair test and reliable (v2 significant)
+   `[06i/06j, now 06w]` done for V1–V1 (SP, GR; December 2026): with a calibrated per-pair test and reliable (v2 significant)
    RFs, no robust surround of negative correlations, with or without FA mode removal; the earlier ring pattern came
    from the miscalibrated `filter_corr_p` criterion, mislocalized RFs at large ΔRF and color scaling. Matched-RF pairs
    have a wider distribution (more positive and, relative to a shift, more negative pairs). See
-   `2_pipeline/06j_ana_corr_sign/out/report_corr_sign.md`. Peak of the negative fraction (`06k` V1–V1/PM–PM, `07h` V1–PM):
+   `2_pipeline/06w_corr_sign_drf/out/report_corr_sign_calibration.md`. Peak of the negative fraction (`06k` V1–V1/PM–PM, `07h` V1–PM):
    V1–V1 at ΔRF ≈ 22–30° in SP and GR but shallow (+0.2–0.4 pp), not significant vs both near and far (LOO test);
    PM–PM underpowered; V1–PM only a non-significant bump in SP without FA removal. Done (December 2026): 01b stores the
    calibrated test for every correlation (`<corr>_logp`) and `filtersign` / `method='frac'` in 06d–08c use it
-   (α = `params['corr_thr']`); the posf/negf maps of 06d–08c need a rerun.
+   (α = `params['corr_thr']`); the posf/negf maps of 06d–08c need a rerun. 06i/06j/06k were replaced by `06w`
+   (December 2026): k = 1, v2 shuffle-significant RFs, V1–V1 and PM–PM (V1–PM in 07h, same layout), fraction positive (exponential fit) and negative (bump,
+   LOO test) vs |ΔRF| in the 05b layout, and the |ΔRF| profiles within anatomical distance bands.
 
 **Checks.**
 - [ ] Put N pairs (and N sessions) in every plot.
