@@ -5,16 +5,17 @@ Run script: effect of analysis choices on three established results, without plo
     2) correlations decay with delta RF within area
     3) across V1-PM, correlations are highest for matched RFs and decay with delta RF (esp. co-tuned pairs)
 
-Stage A computes, per session and calcium version (dF / deconv), several pairwise matrices:
-    GR, GN  noise_{corr,cov}_cond     residuals per stimulus condition, corr/cov per condition, then averaged
-                                      (conditions with >= params['noise_min_trials'] trials, as in 01b)
-            noise_{corr,cov}_pool     residuals of all trials pooled, one corr/cov
-            raw_{corr,cov}            trial responses without subtracting the condition mean (includes signal)
-            noise_{corr,cov}_condFA   as _cond, after removing per area and per condition the first factor of a
-                                      one-factor FA fitted on that area's residuals
-            trace_{corr,cov}          binned full traces, from 01b_run_pairwise (datasets do not keep traces)
-    SP      trace_{corr,cov}          binned traces (params['trace_corr_binwidth'] s)
-            trace_{corr,cov}_FA       same, after removing per area the first FA factor of the binned traces
+Stage A loads, per session and calcium version (dF / deconv), the pairwise matrices stored by 01b_run_pairwise
+(nothing is recomputed here; 01b must have been run for both calcium versions):
+    GR, GN  noise_{corr,cov}_cond     01b noise_corr / noise_cov: residuals per stimulus condition, corr/cov per
+                                      condition, then averaged (conditions with >= params['noise_min_trials'] trials)
+            noise_corr_condFA         01b noise_corr_FA: as _cond, after removing per area and per condition the
+                                      first FA mode of that area's residuals
+            trace_{corr,cov}          01b trace_corr / trace_cov: binned full traces (stimuli and gray periods)
+    SP      trace_{corr,cov}          01b trace_corr / trace_cov: binned traces (params['trace_corr_binwidth'] s)
+            trace_corr_FA             01b trace_corr_FA: same, after removing per area the first FA mode
+The variant names are kept from the earlier version of this script (which also had pooled-residual, raw-trial and
+FA-removed covariance variants, computed here; removed December 2026), so 04d, 05a and 06a read them unchanged.
 Stage B bins every matrix over the upper-triangle pairs, for every neuron filter and RF type, and stores
 sum, sum of squares and count per bin and per pair group (area pair x same/different plane x depth pair, and
 for delta RF also x tuning-similarity class). All effect metrics are computed from these sums in 04d.
@@ -27,7 +28,6 @@ import os
 import time
 import numpy as np
 from tqdm import tqdm
-from sklearn.decomposition import FactorAnalysis
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import load_pairwise
@@ -53,9 +53,10 @@ FILTERS         = ['none', 'noise', 'r2_0.1', 'r2_0.2', 'tuning_var', 'OSI']
 tuning_var_thr  = 0.025
 OSI_thr         = 0.4
 
-VARIANTS = {'trial': ['noise_corr_cond', 'noise_cov_cond', 'noise_corr_pool', 'noise_cov_pool',
-                      'raw_corr', 'raw_cov', 'noise_corr_condFA', 'noise_cov_condFA', 'trace_corr', 'trace_cov'],
-            'SP':    ['trace_corr', 'trace_cov', 'trace_corr_FA', 'trace_cov_FA']}
+# variant name in this grid -> 01b field (load_pairwise: correlations, _FA versions and covariances)
+VARIANTS = {'trial': {'noise_corr_cond': 'noise_corr', 'noise_cov_cond': 'noise_cov',
+                      'noise_corr_condFA': 'noise_corr_FA', 'trace_corr': 'trace_corr', 'trace_cov': 'trace_cov'},
+            'SP':    {'trace_corr': 'trace_corr', 'trace_cov': 'trace_cov', 'trace_corr_FA': 'trace_corr_FA'}}
 
 AREAPAIRS   = ['V1-V1', 'PM-PM', 'V1-PM']
 PLANEPAIRS  = ['same', 'diff']
@@ -63,92 +64,19 @@ DEPTHPAIRS  = ['sup-sup', 'deep-deep', 'sup-deep']
 TUNECLASSES = ['cotuned', 'orthotuned', 'other']
 GROUPS      = ['%s|%s|%s' % (a, p, d) for a in AREAPAIRS for p in PLANEPAIRS for d in DEPTHPAIRS]
 
-#%% Stage A: pairwise matrices
-def condition_labels(ses, protocol):
-    """Stimulus condition of every trial: direction (GR) or center orientation x speed (GN)."""
-    td = ses.trialdata
-    if protocol == 'GR':
-        return td['Orientation'].to_numpy()
-    return (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
-
-def remove_fa_mode(R, areas):
-    """Remove from residuals R (neurons x samples, centered) the first factor of a one-factor FA, fitted
-    separately per area. Returns the cleaned copy."""
-    Rc = R.copy()
-    for area in np.unique(areas):
-        idx     = areas == area
-        X       = R[idx].T                                  # samples x neurons
-        keep    = X.std(axis=0) > 0                         # FA needs nonzero variance
-        fa      = FactorAnalysis(n_components=1, random_state=0).fit(X[:, keep])
-        z       = fa.transform(X[:, keep])                  # samples x 1, posterior mean of the factor
-        sub     = np.zeros_like(X)
-        sub[:, keep] = z @ fa.components_
-        Rc[idx] = (X - sub).T
-    return Rc
-
-class NanMeanAccumulator:
-    """Running nan-ignoring mean of N x N matrices (per-condition corr/cov averaged over conditions)."""
-    def __init__(self, N):
-        self.s = np.zeros((N, N)); self.n = np.zeros((N, N), dtype=np.int32)
-    def add(self, M):
-        ok = np.isfinite(M); self.s[ok] += M[ok]; self.n += ok
-    def mean(self):
-        with np.errstate(invalid='ignore', divide='ignore'):
-            return self.s / self.n
-
-def trial_matrices(ses, protocol, iu):
-    """Noise (per condition, pooled, FA-removed) and raw trial corr/cov, as upper-triangle vectors."""
-    X       = np.asarray(ses.respmat, dtype=float)          # neurons x trials
-    areas   = ses.celldata['roi_name'].to_numpy()
-    cond    = condition_labels(ses, protocol)
-    N       = X.shape[0]
-    out     = {}
-    acc     = {k: NanMeanAccumulator(N) for k in ['noise_corr_cond', 'noise_cov_cond',
-                                                  'noise_corr_condFA', 'noise_cov_condFA']}
-    R_pool  = []
-    with np.errstate(invalid='ignore', divide='ignore'):
-        for c in np.unique(cond):
-            idx = np.where(cond == c)[0]
-            if len(idx) < params['noise_min_trials']:
-                continue
-            R = X[:, idx] - X[:, idx].mean(axis=1, keepdims=True)
-            R_pool.append(R)
-            acc['noise_corr_cond'].add(np.corrcoef(R))
-            acc['noise_cov_cond'].add(np.cov(R))
-            Rc = remove_fa_mode(R, areas)
-            acc['noise_corr_condFA'].add(np.corrcoef(Rc))
-            acc['noise_cov_condFA'].add(np.cov(Rc))
-        for k, a in acc.items():
-            out[k] = a.mean()[iu].astype(np.float32)
-        R_pool = np.concatenate(R_pool, axis=1)
-        out['noise_corr_pool']  = np.corrcoef(R_pool)[iu].astype(np.float32)
-        out['noise_cov_pool']   = np.cov(R_pool)[iu].astype(np.float32)
-        out['raw_corr']         = np.corrcoef(X)[iu].astype(np.float32)
-        out['raw_cov']          = np.cov(X)[iu].astype(np.float32)
+#%% Stage A: pairwise matrices (stored by 01b)
+def stored_matrices(ses, protocol, calciumversion, iu):
+    """The grid's variants for one session as upper-triangle float32 vectors, loaded from 01b_run_pairwise
+    (load_pairwise; correlations, _FA correlations and covariances). Raises if 01b has not stored a field."""
+    fields  = VARIANTS['SP' if protocol == 'SP' else 'trial']
+    corr    = [f for f in fields.values() if '_cov' not in f]
+    cov     = [f for f in fields.values() if '_cov' in f]
+    load_pairwise([ses], protocol=protocol, calciumversion=calciumversion, corr_fields=corr, cov_fields=cov,
+                  pair_fields=[], delta_pref=False, sign=False)
+    out     = {v: np.asarray(getattr(ses, f))[iu].astype(np.float32) for v, f in fields.items()}
+    for f in fields.values():
+        delattr(ses, f)
     return out
-
-def stored_trace_matrices(ses, protocol, calciumversion, iu):
-    """trace_corr/trace_cov of trial-based sessions from 01b_run_pairwise."""
-    load_pairwise([ses], protocol=protocol, calciumversion=calciumversion, corr_fields=['trace_corr', 'noise_corr'],
-                  pair_fields=[], cov_fields=['trace_cov'])
-    out = {'trace_corr': ses.trace_corr[iu].astype(np.float32), 'trace_cov': ses.trace_cov[iu].astype(np.float32)}
-    check = ses.noise_corr[iu]          # kept to check the per-condition noise corr against 01b
-    del ses.trace_corr, ses.trace_cov, ses.noise_corr
-    return out, check
-
-def sp_matrices(ses, iu):
-    """Trace corr/cov of binned SP traces, with and without the first FA mode per area."""
-    nfr     = int(np.round(ses.sessiondata['fs'][0] * params['trace_corr_binwidth']))
-    data    = np.asarray(ses.calciumdata, dtype=float).T            # neurons x time
-    nbins   = data.shape[1] // nfr
-    B       = data[:, :nbins * nfr].reshape(data.shape[0], nbins, nfr).mean(axis=2)
-    B       = B - B.mean(axis=1, keepdims=True)
-    Bc      = remove_fa_mode(B, ses.celldata['roi_name'].to_numpy())
-    with np.errstate(invalid='ignore', divide='ignore'):
-        return {'trace_corr':    np.corrcoef(B)[iu].astype(np.float32),
-                'trace_cov':     np.cov(B)[iu].astype(np.float32),
-                'trace_corr_FA': np.corrcoef(Bc)[iu].astype(np.float32),
-                'trace_cov_FA':  np.cov(Bc)[iu].astype(np.float32)}
 
 #%% Stage B: pair geometry, groups and binned sums
 def pair_geometry(ses, iu):
@@ -237,19 +165,9 @@ def run_session(ses, protocol, calciumversion):
     N       = len(ses.celldata)
     iu      = np.triu_indices(N, k=1)
     timing  = {}
-    if protocol == 'SP':
-        variants = VARIANTS['SP']
-        vecs     = sp_matrices(ses, iu)
-        check    = None
-    else:
-        variants = VARIANTS['trial']
-        vecs     = trial_matrices(ses, protocol, iu)
-        trace, check = stored_trace_matrices(ses, protocol, calciumversion, iu)
-        vecs.update(trace)
+    variants = list(VARIANTS['SP' if protocol == 'SP' else 'trial'])
+    vecs     = stored_matrices(ses, protocol, calciumversion, iu)
     timing['stageA'] = time.time() - t0
-    if check is not None:   # per-condition noise corr must equal the one stored by 01b
-        ok = np.isfinite(check) & np.isfinite(vecs['noise_corr_cond'])
-        timing['max_diff_noise_corr_vs_01b'] = float(np.max(np.abs(check[ok] - vecs['noise_corr_cond'][ok])))
 
     t1 = time.time()
     dist, drf, nneu = bin_session(ses, vecs, variants, iu)
@@ -277,9 +195,9 @@ for protocol in protocols:
             res = run_session(ses, protocol, calciumversion)
             np.savez_compressed(path, **res)
             print('%s %s %s: N=%d, stage A %.0f s, stage B %.0f s' % (protocol, calciumversion, ses.session_id,
-                  res['N'], res['time_stageA'], res['time_stageB'])
-                  + ('' if 'time_max_diff_noise_corr_vs_01b' not in res else
-                     ', max |noise_corr - 01b| %.1e' % res['time_max_diff_noise_corr_vs_01b']))
+                  res['N'], res['time_stageA'], res['time_stageB']))
+            if hasattr(ses, 'calciumdata'):     # SP datasets keep the traces; not needed here
+                del ses.calciumdata
         del sessions
 
 # %%

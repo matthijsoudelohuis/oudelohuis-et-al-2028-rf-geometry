@@ -59,10 +59,10 @@ BASELINE = {'GR': dict(calcium='dF', variant='noise_corr_cond', filter='none', r
                        plane='all', depth='all', area='within', tclass='all')}
 BASELINE['GN'] = BASELINE['GR']
 FACTORS = ['calcium', 'variant', 'filter', 'rf_type', 'plane', 'depth', 'area']
-SHORT   = {'noise_corr_cond': 'NC cond', 'noise_corr_pool': 'NC pool', 'noise_corr_condFA': 'NC cond-FA',
-           'noise_cov_cond': 'Ncov cond', 'noise_cov_pool': 'Ncov pool', 'noise_cov_condFA': 'Ncov cond-FA',
-           'raw_corr': 'raw corr', 'raw_cov': 'raw cov', 'trace_corr': 'trace corr', 'trace_cov': 'trace cov',
-           'trace_corr_FA': 'trace corr-FA', 'trace_cov_FA': 'trace cov-FA'}   # tick labels
+SHORT   = {'noise_corr_cond': 'NC cond', 'noise_corr_condFA': 'NC cond-FA', 'noise_cov_cond': 'Ncov cond',
+           'trace_corr': 'trace corr', 'trace_cov': 'trace cov', 'trace_corr_FA': 'trace corr-FA'}   # tick labels
+# (pooled-residual, raw-trial and FA-removed covariance variants were dropped from 04c in December 2026: 04c now
+# reads 01b's matrices; the report in out/ was made with them)
 
 #%% Helper functions: effect sizes from binned sums
 def binsel(centers, lohi):
