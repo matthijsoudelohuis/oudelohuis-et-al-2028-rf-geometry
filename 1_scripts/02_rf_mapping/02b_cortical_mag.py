@@ -21,11 +21,12 @@ from rfgeometry.paths import pipeline_dir
 savedir = pipeline_dir('02b_cortical_mag','out')
 
 rf_type     = 'Fsmooth'  # local override of params['rf_type']: cortical magnification of the smoothed RFs
+# rf_type     = 'Fsmooth_v2'  # local override of params['rf_type']: cortical magnification of the smoothed RFs
+# params['rf_type'] = 'F_v2'
+# params['r2_thr'] = 0.1
 
 #%% ################### Loading the data ##############################
-
-session_list        = np.array([['LPE11086','2024_01_10']])
-# session_list        = np.array([['LPE09665','2023_03_21']])
+session_list        = np.array([['LPE09665','2023_03_21']])
 sessions,nSessions = load_sessions(protocol = 'GR',session_list=session_list,filter_areas=params['areas'])
 
 #Load delta RF and delta XY (sets distmat_xy, distmat_xyz, distmat_rf_<F/Fneu/Fsmooth>, delta_pref):
@@ -50,10 +51,10 @@ for iap,areapair in enumerate(areapairs):
 
     # Define function to filter neuronpairs based on area combination
     areafilter = filter_2d_areapair(ses,areapair)
-    nanfilter  = ~np.isnan(ses.distmat_rf)
-    cellfilter = np.all((areafilter,~np.isnan(ses.distmat_rf),~np.isnan(ses.distmat_xy)),axis=0)
+    nanfilter  = ~np.isnan(ses.distmat_rf_Fsmooth) & ~np.isnan(ses.distmat_xy)
+    cellfilter = np.all((areafilter,~np.isnan(ses.distmat_rf_Fsmooth),~np.isnan(ses.distmat_xy)),axis=0)
     xdata = ses.distmat_xy[cellfilter].flatten()
-    ydata = ses.distmat_rf[cellfilter].flatten()
+    ydata = ses.distmat_rf_Fsmooth[cellfilter].flatten()
 
     # ax.scatter(xdata,ydata,s=3,alpha=0.01,c='k')
     sns.histplot(x=xdata, y=ydata, bins=50, pthresh=.1, cmap="mako",ax=ax)
