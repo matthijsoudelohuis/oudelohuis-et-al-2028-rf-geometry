@@ -12,11 +12,15 @@ plus V1lab-PMlab (both labeled) across areas in part 1. Unordered pairs, each co
 upper triangle).
 Part 1 (delta RF, all pairs, no tuning filter): grating stimuli = GR and GN sessions pooled (noise correlations), and
 all SP sessions (trace correlations). Part 2 (delta ori): GR sessions and SP sessions with GR tuning (GN has 3
-orientations only); both neurons tuned.
+orientations only); both neurons tuned (gOSI above the session median, params['tuned_thr'], as 07a).
 Relaxed inclusion (local overrides below): the labeled populations are small (PM: median ~35 labeled neurons per
-session with RF fit r2 > 0.05, ~21 at r2 > 0.1, ~11 with the 06 tuning filter; V1 labeled neurons are all L2/3).
+session with RF fit r2 > 0.05, ~21 at r2 > 0.1, about half of those with the gOSI tuning filter; V1 labeled neurons are all L2/3).
 Difference measure: per session lab - unl (same session and bins), then mean +- SEM over sessions; this removes the
 session-level variation that labeled and unlabeled neurons share. Compared with the lab values alone at the end.
+As in 07a: exponential decay with delta RF per session and of the mean curve over sessions (session bootstrap;
+rfgeometry.utils.decay_lib), tau of labeled vs unlabeled sources, per delta ori, and the label x tuning interaction
+((iso - ortho)_lab - (iso - ortho)_unl of the matched - distant RF effect, per session). K_FA (top): 1 (default) = first
+FA mode per area removed (01b's _FA correlations, outputs with suffix _k1), 0 = correlations as they are.
 Delta RF is computed here from the loaded celldata (v2 RFs, as bin_corr_deltarf_ses does), not taken from the stored
 01b distmat_rf (computed before the datasets were rebuilt with v2 RFs).
 """
@@ -33,20 +37,22 @@ from statsmodels.stats.multitest import multipletests
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import load_pairwise
+from rfgeometry.utils.decay_lib import (expdecay, fit_decay, mean_curve, fit_mean_curve, bootstrap_mean_tau,
+                                       boot_ci, boot_diff, compare_session_tau)
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
 
-# 'noise_corr' (01b) or 'noise_corr_FA': noise correlations without the first FA mode (per area and condition, 01b);
-# with 'noise_corr_FA' only the grating stimuli are analysed and the outputs go to out/noise_corr_FA/
-CORR_VARIANT = 'noise_corr'
+# K_FA = 1 (default, as 07a): correlations without the first FA mode per area (and stimulus condition), 01b's
+# noise_corr_FA / trace_corr_FA, outputs with suffix _k1; 0 = the correlations as they are (no suffix)
+K_FA        = 1
+FATAG, FALABEL = ('_k1', ' (FA k=1)') if K_FA else ('', '')
 # RF estimate (v2 fits in the datasets) and RF filter: 'r2' = RF fit r2 > R2_THR; 'sig' = v2 RF significant vs the
 # session's shuffle null (rf_sig_<RF_TYPE>, p < 0.01) and r2 > R2_THR. Fsmooth: r2 is 1 for interpolated RFs and NaN
 # without an RF estimate. Non-default choices write to out/<variant>/ subfolders.
 RF_TYPE     = params['rf_type']     # 'F', 'Fneu' or 'Fsmooth'; a different value is a local override of params['rf_type']
 RF_FILTER   = 'r2'
-variant     = ([] if CORR_VARIANT == 'noise_corr' else [CORR_VARIANT]) + \
-              ([] if (RF_TYPE, RF_FILTER) == (params['rf_type'], 'r2') else ['%s_%s' % (RF_TYPE, RF_FILTER)])
+variant     = [] if (RF_TYPE, RF_FILTER) == (params['rf_type'], 'r2') else ['%s_%s' % (RF_TYPE, RF_FILTER)]
 savedir     = pipeline_dir('08a_NC_deltaRF_labeled', 'out', *variant)
 
 def apply_rf_filter(ses):
@@ -58,16 +64,19 @@ def apply_rf_filter(ses):
     return ses
 
 R2_THR      = 0.05      # local override of params['r2_thr'] (relaxed: more labeled neurons)
-TUNED_THR   = 0.01      # tuning_var threshold, local override of params['tuned_thr'] (relaxed)
+# tuning filter (part 2): gOSI above its (100 - params['tuned_thr'])th percentile over all neurons of the session, as
+# 07a. Not relaxed: tuning_var > 0.01 keeps weakly tuned neurons with noisy pref_ori and removes the V1-PM iso - ortho
+# effect of 07a (checked December 2026); the r2 relaxation costs little.
 MIN_COUNTS  = 20        # pairs per delta RF bin and session, local override of params['min_counts'] (relaxed)
 MIN_NCELLS  = 5         # min source neurons of a group in a session to use the group
 
 # stimulus set -> (protocols, correlation)
-STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], params['corr_type']), 'Spontaneous': (['SP'], params['corr_type_SP'])}
+STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], params['corr_type'] + ('_FA' if K_FA else '')),
+               'Spontaneous': (['SP'], params['corr_type_SP'] + ('_FA' if K_FA else ''))}
 CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlation'}
-if CORR_VARIANT == 'noise_corr_FA':
-    STIMSETS    = {'Grating Stimuli': STIMSETS['Grating Stimuli']}
-    CORRLABELS['noise_corr'] = 'Noise corr. (FA mode 1 removed)'
+corrlabel   = lambda f: CORRLABELS[f.replace('_FA', '')] + FALABEL
+MIN_PAIRED_FRAC = 0.8   # lab vs unl tau: paired test only if >= this fraction of sessions has both fits (decay_lib)
+N_BOOT      = 1000      # bootstrap over sessions of the tau fit on the mean curve
 # pair groups: (source area, source label, target area, target label)
 GROUPS      = {'V1lab-V1unl': ('V1', 'lab', 'V1', 'unl'), 'V1unl-V1unl': ('V1', 'unl', 'V1', 'unl'),
                'PMlab-PMunl': ('PM', 'lab', 'PM', 'unl'), 'PMunl-PMunl': ('PM', 'unl', 'PM', 'unl'),
@@ -91,7 +100,9 @@ def bin_session(ses, corr_field, tuning):
     cd      = ses.celldata
     keep    = (cd['rf_r2_' + RF_TYPE] > R2_THR).to_numpy()
     if tuning:
-        keep = keep & (cd['tuning_var'] > TUNED_THR).to_numpy() & np.isfinite(cd['pref_ori'].to_numpy(dtype=float))
+        gosi = cd['gOSI'].to_numpy(dtype=float)
+        keep = keep & (gosi > np.nanpercentile(gosi, 100 - params['tuned_thr'])) \
+               & np.isfinite(cd['pref_ori'].to_numpy(dtype=float))
     area    = cd['roi_name'].to_numpy()
     lab     = cd['labeled'].to_numpy()
     az      = cd['rf_az_' + RF_TYPE].to_numpy(dtype=float)
@@ -140,10 +151,6 @@ for s, (protocols, corr_field) in STIMSETS.items():
                 del ses.calciumdata                         # correlations are precomputed (01b)
             apply_rf_filter(ses)
             load_pairwise([ses], protocol=protocol, corr_fields=[corr_field], pair_fields=['distmat_xyz'])
-            if CORR_VARIANT == 'noise_corr_FA' and protocol != 'SP':   # use the FA-removed matrix as noise_corr
-                load_pairwise([ses], protocol=protocol, corr_fields=[CORR_VARIANT], pair_fields=[], delta_pref=False)
-                setattr(ses, corr_field, ses.noise_corr_FA)
-                del ses.noise_corr_FA
             Sa, Ca, na = bin_session(ses, corr_field, tuning=False)
             A['S'].append(Sa[:, 0]), A['C'].append(Ca[:, 0]), A['ns'].append(na), A['ids'].append(ses.session_id)
             # delta ori: GR tuning only (GR sessions, SP sessions with tuning copied from GR)
@@ -205,11 +212,11 @@ for i_s, (s, r) in enumerate(results.items()):
         ax.set_xlim([0, drf_edges[-1]])
         ax.set_title('%s, %s' % (s, comp))
         ax.set_xlabel('$\\Delta$RF (deg)')
-        ax.set_ylabel(CORRLABELS[r['corr_field']])
+        ax.set_ylabel(corrlabel(r['corr_field']))
         ax.legend(frameon=False, fontsize=5)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_deltaRF_lab_unl_%s_%s' % (RF_TYPE, params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_deltaRF_lab_unl_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
 
 #%% Figure: per-session difference lab - unl vs delta RF (mean +- SEM over sessions; * bins with p < 0.05 after
 # correction over bins, one-sample t-test)
@@ -235,10 +242,10 @@ for i_s, (s, r) in enumerate(results.items()):
         ax.axhline(0, color='k', lw=0.5, ls=':')
         ax.set_title('%s, %s\n(n=%d sessions)' % (s, comp, np.sum(np.any(np.isfinite(D), 1))))
         ax.set_xlabel('$\\Delta$RF (deg)')
-        ax.set_ylabel('lab - unl %s' % CORRLABELS[r['corr_field']].lower())
+        ax.set_ylabel('lab - unl %s' % corrlabel(r['corr_field']).lower())
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_deltaRF_lab_minus_unl_%s_%s' % (RF_TYPE, params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_deltaRF_lab_minus_unl_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
 
 #%% Mean correlation level, matched- and distant-RF pairs and matched - distant RF: lab vs unl, paired over sessions
 rows = []
@@ -270,12 +277,12 @@ for i_s, (s, r) in enumerate(results.items()):
         ax.set_xticks([0, 1, 2.5, 3.5], ['unl', 'lab', 'unl', 'lab'])
         ax.set_xlabel('mean          matched - distant')
         ax.set_title('%s, %s' % (s, comp))
-        ax.set_ylabel(CORRLABELS[r['corr_field']])
+        ax.set_ylabel(corrlabel(r['corr_field']))
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_mean_nearfar_lab_vs_unl_%s_%s' % (RF_TYPE, params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_mean_nearfar_lab_vs_unl_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
 stats_all = pd.DataFrame(rows)
-stats_all.to_csv(os.path.join(savedir, 'Corr_mean_nearfar_lab_vs_unl_%s_%s.csv' % (RF_TYPE, params['calciumversion'])), index=False)
+stats_all.to_csv(os.path.join(savedir, 'Corr_mean_nearfar_lab_vs_unl_%s_%s.csv' % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
 print('Labeled vs unlabeled source neurons, paired over sessions (lab - unl; paired t-test, Wilcoxon):')
 for _, rw in stats_all.iterrows():
     print('  %-16s %-14s %-18s lab %.4f unl %.4f, lab-unl %+.4f (n=%d, t: %s, W: %s)'
@@ -283,30 +290,118 @@ for _, rw in stats_all.iterrows():
              format_pval(rw.p_ttest) if np.isfinite(rw.p_ttest) else 'nan',
              format_pval(rw.p_wilcoxon) if np.isfinite(rw.p_wilcoxon) else 'nan'))
 
+#%% Exponential decay with delta RF (decay_lib), labeled vs unlabeled sources: per-session fits (5 deg bins, weighted
+# by pairs per bin; paired Wilcoxon if >= MIN_PAIRED_FRAC of the sessions have both fits, else Mann-Whitney) and the fit
+# of the mean curve over sessions with a bootstrap over sessions (lab - unl on the same resampled sessions)
+taurows, decay = [], {}
+for s, r in results.items():
+    M, C    = r['A']['M'], r['A']['C']
+    fits    = np.array([[fit_decay(drf_centers, M[i, ig], C[i, ig], MIN_COUNTS) for ig in range(len(gnames))]
+                        for i in range(len(M))])                         # sessions x groups x (a, tau, c, relSE)
+    obs, tb = bootstrap_mean_tau(M, drf_centers, n_boot=N_BOOT)          # groups x (a, tau, c); n_boot x groups
+    decay[s] = dict(fits=fits, obs=obs, tb=tb)
+    for comp, (glab, gunl) in COMPS.items():
+        il, iu  = gnames.index(glab), gnames.index(gunl)
+        test, p, nlab = compare_session_tau(fits[:, il, 1], fits[:, iu, 1], MIN_PAIRED_FRAC)
+        dlo, dhi, pb = boot_diff(tb[:, il], tb[:, iu])
+        for g, ig in [(gunl, iu), (glab, il)]:
+            T       = fits[:, ig, 1]
+            lo, hi  = boot_ci(tb[:, ig])
+            taurows.append(dict(stimset=s, comparison=comp, group=g, n_fit=np.isfinite(T).sum(), n_ses=len(T),
+                                tau_median=np.nanmedian(T), tau_mean=np.nanmean(T), test_lab_vs_unl=test,
+                                n_label=nlab, p_lab_vs_unl=p, tau_meancurve=obs[ig, 1], ci_lo=lo, ci_hi=hi,
+                                frac_boot_failed=np.mean(~np.isfinite(tb[:, ig])),
+                                diff_lab_minus_unl=obs[il, 1] - obs[iu, 1], diff_ci_lo=dlo, diff_ci_hi=dhi,
+                                p_diff_boot=pb))
+tau_df  = pd.DataFrame(taurows)
+tau_df.to_csv(os.path.join(savedir, 'Tau_lab_vs_unl_%s_%s.csv' % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+print('Decay constant tau (deg): per session (median, n valid fits; lab vs unl test) and of the mean curve [95% bootstrap CI]:')
+for _, rw in tau_df.iterrows():
+    print('  %-16s %-14s %-12s: per session %5.1f (%2d/%2d, %s %s) | mean curve %5.1f [%5.1f, %5.1f], lab - unl %+.1f '
+          '[%.1f, %.1f] %s' % (rw.stimset, rw.comparison, rw.group, rw.tau_median, rw.n_fit, rw.n_ses, rw.test_lab_vs_unl,
+                               format_pval(rw.p_lab_vs_unl), rw.tau_meancurve, rw.ci_lo, rw.ci_hi, rw.diff_lab_minus_unl,
+                               rw.diff_ci_lo, rw.diff_ci_hi, format_pval(rw.p_diff_boot)))
+
+#%% Figure: per-session tau, unl vs lab source (lines: sessions with both fits; black: median +- MAD)
+TAU_YMAX = 60       # deg, display only: larger values drawn as ^ at the top
+fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
+for i_s, s in enumerate(results):
+    for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
+        ax  = axes[i_s, ic]
+        T   = decay[s]['fits'][:, [gnames.index(gunl), gnames.index(glab)], 1]          # sessions x (unl, lab)
+        Tc  = np.minimum(T, TAU_YMAX)
+        ax.plot([0, 1], Tc.T, color='grey', lw=0.4, alpha=0.4)
+        for ix, clr in enumerate([CLR_UNL, CLR_LAB]):
+            v   = T[np.isfinite(T[:, ix]), ix]
+            ax.scatter(np.full(len(v), ix), np.minimum(v, TAU_YMAX), s=5, color=clr, linewidths=0,
+                       marker='o', clip_on=False)
+            if len(v):
+                ax.errorbar(ix + 0.2, np.median(v), yerr=stats.median_abs_deviation(v), fmt='o', color='k', ms=2.5)
+        rw  = tau_df[(tau_df.stimset == s) & (tau_df.comparison == comp)].iloc[0]
+        ax.set_title('%s, %s\n%s, %s (%s)' % (s, comp, rw.test_lab_vs_unl, format_pval(rw.p_lab_vs_unl), rw.n_label),
+                     fontsize=6)
+        ax.set_xticks([0, 1], [gunl, glab], fontsize=5)
+        ax.set_xlim([-0.5, 1.5])
+        ax.set_ylim([0, TAU_YMAX])
+        ax.set_ylabel('Decay constant $\\tau$ (deg)')
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Tau_lab_vs_unl_sessions_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
+
+#%% Figure: mean curves over sessions with the fitted decay, tau [95% bootstrap CI] per source group
+xx  = np.linspace(0, drf_edges[-1], 200)
+fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
+for i_s, (s, r) in enumerate(results.items()):
+    for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
+        ax  = axes[i_s, ic]
+        for g, clr in [(gunl, CLR_UNL), (glab, CLR_LAB)]:
+            ig  = gnames.index(g)
+            ax.plot(drf_centers, mean_curve(r['A']['M'][:, ig]), 'o', ms=2, color=clr)
+            fit = decay[s]['obs'][ig]
+            if np.all(np.isfinite(fit)):
+                ax.plot(xx, expdecay(xx, *fit), color=clr, lw=0.8)
+            lo, hi = boot_ci(decay[s]['tb'][:, ig])
+            ax.plot([], [], 'o-', ms=2, lw=0.8, color=clr,
+                    label='%s: $\\tau$ %s' % (g, '%.1f [%.1f, %.1f]' % (fit[1], lo, hi) if np.isfinite(fit[1]) else 'n.f.'))
+        rw  = tau_df[(tau_df.stimset == s) & (tau_df.comparison == comp)].iloc[0]
+        ax.set_title('%s, %s\nlab - unl $\\tau$: %s' % (s, comp, format_pval(rw.p_diff_boot)), fontsize=6)
+        ax.set_xlim([0, drf_edges[-1]])
+        ax.set_xlabel('$\\Delta$RF (deg)')
+        ax.set_ylabel(corrlabel(r['corr_field']))
+        ax.legend(frameon=False, fontsize=4, loc='upper right', handlelength=1.5)
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Tau_lab_vs_unl_meancurve_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
+
 
 #%% ##############################################################################################################
 # Part 2: delta ori (GR tuning, both neurons tuned)
 # ##############################################################################################################
-#%% Figure: correlation vs delta RF per delta ori, labeled source neurons (rows: stimulus sets, columns: comparisons)
-for lname, gi in [('lab', 0), ('unl', 1)]:
-    fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
+#%% Figures: correlation vs delta RF per delta ori, one figure per area pair (within V1, within PM, V1-PM), columns
+# = source populations (unlabeled first, then labeled), rows = stimulus sets; y axis shared per row
+FIGSETS = {'WithinV1': ['V1unl-V1unl', 'V1lab-V1unl'], 'WithinPM': ['PMunl-PMunl', 'PMlab-PMunl'],
+           'V1PM': ['V1unl-PMunl', 'V1lab-PMunl', 'PMlab-V1unl', 'V1lab-PMlab']}
+for fname, groups in FIGSETS.items():
+    fig, axes = plt.subplots(len(STIMSETS), len(groups), figsize=panel_figsize(len(groups), len(STIMSETS)),
+                             squeeze=False, sharey='row')
     for i_s, (s, r) in enumerate(results.items()):
-        for ic, (comp, gg) in enumerate(COMPS.items()):
+        for ic, g in enumerate(groups):
             ax  = axes[i_s, ic]
-            ig  = gnames.index(gg[gi])
+            ig  = gnames.index(g)
             for io, d in enumerate(deltaoris):
                 shaded_error(drf_centers, r['B']['M'][:, ig, io], error='sem', ax=ax, color=clrs_dori[io])
                 ax.plot([], [], color=clrs_dori[io], label='%g$\\degree$' % d)
             ax.axhline(0, color='k', lw=0.5, ls=':')
             ax.set_xlim([0, drf_edges[-1]])
-            ax.set_title('%s, %s\n%s' % (s, comp, gg[gi]))
+            ax.set_title('%s\n%s (n=%d)' % (s, g, np.sum(np.any(np.isfinite(r['B']['M'][:, ig]), axis=(1, 2)))))
             ax.set_xlabel('$\\Delta$RF (deg)')
-            ax.set_ylabel(CORRLABELS[r['corr_field']])
+            ax.tick_params(labelleft=True)
+        axes[i_s, 0].set_ylabel(corrlabel(r['corr_field']))
         axes[i_s, -1].legend(title='$\\Delta$ori', frameon=False, fontsize=5, title_fontsize=5, loc='upper left',
                              bbox_to_anchor=(1, 1))
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
-    my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_%s_%s_%s' % (lname, RF_TYPE, params['calciumversion']))
+    my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_%s_%s_%s' % (fname, RF_TYPE, params['calciumversion'] + FATAG))
 
 #%% Matched - distant RF per delta ori: lab vs unl (top) and the per-session difference lab - unl (bottom)
 rows = []
@@ -344,14 +439,91 @@ for i_s, (s, r) in enumerate(results.items()):
     axes[1, 0].set_ylabel('lab - unl\n(matched - distant)')
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
-    my_savefig(fig, savedir, 'Corr_nearfar_deltaori_lab_vs_unl_%s_%s_%s' % (s.split()[0], RF_TYPE, params['calciumversion']))
+    my_savefig(fig, savedir, 'Corr_nearfar_deltaori_lab_vs_unl_%s_%s_%s' % (s.split()[0], RF_TYPE, params['calciumversion'] + FATAG))
 stats_dori = pd.DataFrame(rows)
-stats_dori.to_csv(os.path.join(savedir, 'Corr_nearfar_deltaori_lab_vs_unl_%s_%s.csv' % (RF_TYPE, params['calciumversion'])), index=False)
+stats_dori.to_csv(os.path.join(savedir, 'Corr_nearfar_deltaori_lab_vs_unl_%s_%s.csv' % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
 print('Matched - distant RF per delta ori, lab vs unl source neurons (paired over sessions, uncorrected):')
 for _, rw in stats_dori.iterrows():
     print('  %-16s %-14s dori %4.1f: lab %+.4f unl %+.4f, lab-unl %+.4f (n=%d, t: %s)'
           % (rw.stimset, rw.comparison, rw.deltaori, rw.lab, rw.unl, rw.lab_minus_unl, rw.n_ses,
              format_pval(rw.p_ttest) if np.isfinite(rw.p_ttest) else 'nan'))
+
+#%% Figures: the same as markers (mean over sessions per bin) with the exponential decay fitted to each mean curve
+# (decay_lib.fit_mean_curve; n.f. = no fit / no decay), tau per delta ori in the legend right of each panel
+xx      = np.linspace(0, drf_edges[-1], 200)
+taurows = []
+for fname, groups in FIGSETS.items():
+    fig, axes = plt.subplots(len(STIMSETS), len(groups), figsize=panel_figsize(len(groups) + 1, len(STIMSETS)),
+                             squeeze=False, sharey='row')
+    for i_s, (s, r) in enumerate(results.items()):
+        for ic, g in enumerate(groups):
+            ax  = axes[i_s, ic]
+            ig  = gnames.index(g)
+            for io, d in enumerate(deltaoris):
+                m   = mean_curve(r['B']['M'][:, ig, io])
+                fit = fit_mean_curve(drf_centers, m)
+                ax.plot(drf_centers, m, 'o', ms=2, color=clrs_dori[io])
+                if np.all(np.isfinite(fit)):
+                    ax.plot(xx, expdecay(xx, *fit), color=clrs_dori[io], lw=0.8)
+                ax.plot([], [], 'o-', ms=2, lw=0.8, color=clrs_dori[io],
+                        label='%g$\\degree$: $\\tau$ = %s' % (d, '%.1f$\\degree$' % fit[1] if np.isfinite(fit[1]) else 'n.f.'))
+                taurows.append(dict(stimset=s, group=g, dori=d, a=fit[0], tau=fit[1], c=fit[2]))
+            ax.axhline(0, color='k', lw=0.5, ls=':')
+            ax.set_xlim([0, drf_edges[-1]])
+            ax.set_title('%s\n%s' % (s, g))
+            ax.set_xlabel('$\\Delta$RF (deg)')
+            ax.tick_params(labelleft=True)
+            ax.legend(frameon=False, fontsize=4, loc='upper left', bbox_to_anchor=(1, 1), handlelength=1.5)
+        axes[i_s, 0].set_ylabel(corrlabel(r['corr_field']))
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    plt.tight_layout()
+    my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_fit_%s_%s_%s' % (fname, RF_TYPE, params['calciumversion'] + FATAG))
+pd.DataFrame(taurows).to_csv(os.path.join(savedir, 'Tau_meancurve_deltaori_lab_unl_%s_%s.csv'
+                                          % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+
+#%% Label x tuning interaction: is the iso - ortho difference of the matched - distant RF effect different for labeled
+# and unlabeled sources (same partners)? Per session (iso - ortho)_lab - (iso - ortho)_unl, paired over sessions
+# (as the layer x tuning test of 07a); a significant iso - ortho effect for one group alone does not show a difference.
+introws = []
+fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
+for i_s, (s, r) in enumerate(results.items()):
+    nr, fr  = matched_distant(r['B']['S'], r['B']['C'])
+    iso_ortho = (nr - fr)[:, :, 0] - (nr - fr)[:, :, -1]                # sessions x groups
+    for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
+        il, iu  = gnames.index(glab), gnames.index(gunl)
+        a, b    = iso_ortho[:, il], iso_ortho[:, iu]
+        ok      = np.isfinite(a) & np.isfinite(b)
+        n, d, pt, pw = paired_test(a, b)
+        p_lab   = stats.wilcoxon(a[np.isfinite(a)]).pvalue if np.isfinite(a).sum() > 2 else np.nan
+        p_unl   = stats.wilcoxon(b[np.isfinite(b)]).pvalue if np.isfinite(b).sum() > 2 else np.nan
+        introws.append(dict(stimset=s, comparison=comp, n_paired=n, iso_ortho_lab=np.nanmean(a), p_lab_vs_0=p_lab,
+                            iso_ortho_unl=np.nanmean(b), p_unl_vs_0=p_unl, interaction=d,
+                            sem=np.std(a[ok] - b[ok]) / np.sqrt(ok.sum()) if ok.sum() else np.nan,
+                            n_lab_larger=np.sum(a[ok] > b[ok]), p_ttest=pt, p_wilcoxon=pw))
+        ax      = axes[i_s, ic]
+        ax.plot([0, 1], np.stack([b[ok], a[ok]]), color='grey', lw=0.4, alpha=0.5)
+        for ix, (v, clr) in enumerate([(b[ok], CLR_UNL), (a[ok], CLR_LAB)]):
+            ax.scatter(np.full(len(v), ix), v, s=5, color=clr, linewidths=0)
+            if len(v):
+                ax.errorbar(ix + 0.15, v.mean(), yerr=stats.sem(v) if len(v) > 1 else 0, fmt='o', color='k', ms=2.5)
+        ax.axhline(0, color='k', lw=0.5, ls=':')
+        ax.set_xticks([0, 1], [gunl, glab], fontsize=5)
+        ax.set_xlim([-0.5, 1.5])
+        ax.set_title('%s, %s\nlabel x tuning: %s (n=%d)' % (s, comp, format_pval(pw) if np.isfinite(pw) else 'nan', n),
+                     fontsize=6)
+        ax.set_ylabel('Iso - ortho\n(matched - distant RF)')
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_iso_ortho_label_interaction_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
+intstats = pd.DataFrame(introws)
+intstats.to_csv(os.path.join(savedir, 'Corr_iso_ortho_label_interaction_%s_%s.csv'
+                             % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+print('Label x tuning: (iso - ortho)_lab - (iso - ortho)_unl of the matched - distant RF effect, paired over sessions:')
+for _, rw in intstats.iterrows():
+    print('  %-16s %-14s: lab %+.4f (vs 0 %s), unl %+.4f (vs 0 %s), lab - unl %+.4f +- %.4f (%d/%d lab larger, W %s)'
+          % (rw.stimset, rw.comparison, rw.iso_ortho_lab, format_pval(rw.p_lab_vs_0), rw.iso_ortho_unl,
+             format_pval(rw.p_unl_vs_0), rw.interaction, rw['sem'], rw.n_lab_larger, rw.n_paired,
+             format_pval(rw.p_wilcoxon) if np.isfinite(rw.p_wilcoxon) else 'nan'))
 
 
 #%% ##############################################################################################################
@@ -381,7 +553,7 @@ for s, r in results.items():
             rows.append(dict(stimset=s, comparison=comp, measure='split-half r (curve vs dRF)', values=vname,
                              n_ses=np.sum(np.any(np.isfinite(Y), 1)), mean=np.corrcoef(a[ok], b[ok])[0, 1] if ok.sum() > 3 else np.nan))
 stab = pd.DataFrame(rows)
-stab.to_csv(os.path.join(savedir, 'Stability_lab_vs_difference_%s_%s.csv' % (RF_TYPE, params['calciumversion'])), index=False)
+stab.to_csv(os.path.join(savedir, 'Stability_lab_vs_difference_%s_%s.csv' % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
 with pd.option_context('display.width', 200, 'display.max_rows', 200):
     print(stab.round(4))
 

@@ -218,11 +218,17 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   eye-movement control for GR V1–V1 (`06m_run_eye_regression`: pupil x, y regressed out of the trial residuals per
   direction (`compute_noise_corr_fa(regressors=...)`), with/without FA mode 1 and a shuffled-pupil control, same trials
   for all variants; `06n_ana_eye_regression`: maps, sector CSI and harmonic terms per variant, paired differences);
+  the same with per-trial eye-movement regressors from 11a (`06r_run_eye_regressors`: pre-stimulus position, net
+  displacement, saccades, 06m's mean position, shuffle control, saccade-free trials vs a matched random subset; V1 and
+  PM, 9 sessions with saccade detection; `06s_ana_eye_regressors`: driven-population shared variance horizontal vs
+  vertical motion, matched − distant RF per direction, iso-tuned harmonic anisotropy naive and stratified);
   the scope of the shared-mode removal (`06o_fa_scope`: k1 per direction vs pooled, population-mean regression, k3);
   and the origin of the GR iso-tuned perpendicular enhancement at k = 0 (`06p_run_shared_mode_anisotropy`,
   `06q_ana_shared_mode_anisotropy`): a composition (Simpson) confound, see the rotated-map convention below.
 - `07_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
-  (with exponential decay fits) and per Δori, with V1 L2/3 – PM L2/3 vs L5, for gratings and SP (`07a`), and the
+  (with exponential decay fits per session and on the mean curve with a session bootstrap) and per Δori, with V1 L2/3 –
+  PM L2/3 vs L5 and the layer × tuning (iso − ortho) interaction, for gratings and SP (`07a`; `K_FA` = 1 by default:
+  first FA mode removed, outputs `_k1`), and the
   tuning-dependent geometry for SP (`07b`), GR (`07c`, with old sections for center orientation, delta direction and
   tuning threshold) and GN (`07d`), and the direction geometry for GR (`07e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
@@ -232,9 +238,10 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   within PM, V1→PM, PM→V1), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
   Δori (`08a`, GR+GN and SP, like 06b/07a), the rotated 2D maps, surround CSI, harmonic terms, co-tuned vs orthogonal
   and PM layers for SP (`08b`) and GR (`08c`, like 06d/07b and 06e/07c). Relaxed inclusion (local overrides: RF r² >
-  0.05, tuning_var > 0.01, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median
-  ~35 labeled neurons per session). Switches at the top: `CORR_VARIANT` (`noise_corr_FA` / `trace_corr_FA`: first FA
-  mode removed per area (and condition), from 01b), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
+  0.05, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median ~35 labeled neurons
+  per session); the tuning filter is not relaxed (gOSI above the session median, as 07a: `tuning_var > 0.01` removed
+  the V1–PM iso − ortho effect). Switches at the top: `K_FA` (1 = first FA mode removed per area (and condition), from
+  01b, outputs `_k1`), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
   significance); non-default choices write to `out/<variant>/`. The old 07 scripts are in `deprecated/`.
   Offset model (`geom_lib.fit_offset_model`): harmonic baseline per |ΔRF| bin shared by all pairs (so estimated mostly
   from unlabeled sources) plus five offsets for labeled-source pairs (level, center, surround A2/A1/B2), per session,

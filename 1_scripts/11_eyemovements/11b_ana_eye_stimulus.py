@@ -129,8 +129,10 @@ for icol, (title, rs) in enumerate([(example, [R[iex]]), ('mean of %d sessions' 
         if irow == 1:
             ax.set_xlabel('Time from stimulus onset (s)')
 sm = plt.cm.ScalarMappable(cmap='twilight', norm=plt.Normalize(0, 360))
-fig.colorbar(sm, ax=axes, label='Direction (deg)\n0 up, 90 right', shrink=0.6, ticks=[0, 90, 180, 270])
 sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout(rect=(0, 0, 0.84, 1))                 # room for the colorbar on the right
+cax = fig.add_axes([0.87, 0.3, 0.025, 0.4])
+fig.colorbar(sm, cax=cax, label='Direction (deg)\n0 up, 90 right', ticks=[0, 90, 180, 270])
 my_savefig(fig, savedir, 'Eye_mean_traces_per_direction')
 
 #%% Figure 3: displacement per direction (tuning curves) and the motion-vector fit, per session

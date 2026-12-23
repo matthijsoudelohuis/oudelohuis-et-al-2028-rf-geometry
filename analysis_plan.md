@@ -71,6 +71,28 @@ explain, and the two neurons lie in different areas, so neuropil or optical cros
       leave-one-animal-out.
 - [ ] Effect size relative to the overall V1-PM level, next to the within-area effects (V1-V1, PM-PM).
 
+**Second major result: V1 L2/3 couples to both PM layers by retinotopy, but like-to-like only to PM L2/3.** (`07a`,
+23 December 2026; V1 L2/3 sources, deconv, v2 RFs with r² > 0.1, k = 1 = first FA mode per area removed.)
+- *Retinotopic coupling to both PM layers.* Matched (0-15°) − distant (20-50°) RF correlation is positive for PM L2/3
+  and PM L5 targets: gratings +0.0014 ± 0.0003 (p = 0.0003, 18 sessions) and +0.0021 ± 0.0005 (p < 0.0001, 19);
+  spontaneous +0.0013 ± 0.0004 (p = 0.001, 17) and +0.0023 ± 0.0009 (p = 0.0005, 17). Not different between the PM
+  layers (p = 0.64 and 0.10; L5 tends larger). The decay constant does not differ either (τ of the mean curve,
+  bootstrap over sessions: gratings 7.3° vs 6.3°, spontaneous 4.0° vs 6.0°, PM L2/3 − L5 p = 0.73 and 0.51).
+- *Tuning specificity only towards PM L2/3.* The matched − distant effect is larger for iso- (Δori 0°) than for
+  ortho-tuned (90°) pairs towards PM L2/3 (gratings +0.0040 ± 0.0011, p = 0.007; spontaneous +0.0036 ± 0.0012,
+  p = 0.014; 11 sessions), not towards PM L5 (−0.0004, p = 0.83; +0.0003, p = 0.32). Layer × tuning interaction,
+  (iso − ortho)_L2/3 − (iso − ortho)_L5 per session: gratings +0.0064 ± 0.0021, p = 0.027; spontaneous
+  +0.0036 ± 0.0016, p = 0.084 (10 sessions with both).
+- Interpretation: V1 L2/3 → PM L2/3 coupling follows both retinotopy and orientation preference (like-to-like at
+  matched RFs); V1 L2/3 → PM L5 coupling follows retinotopy regardless of orientation preference. Correlations, not
+  connectivity: also consistent with shared input.
+- [ ] Robustness: the interaction is weaker at k = 0 (gratings +0.0083 ± 0.0064, spontaneous +0.0032 ± 0.0018, both
+      p = 0.19) and the spontaneous iso − ortho effect towards PM L2/3 was absent with dF (+0.0001, p = 0.97). Check
+      per animal, leave-one-animal-out, and with the tuned-neuron filter (gOSI top 50%) varied.
+- [ ] PM L5 has half the tuned pairs of PM L2/3 (SEM of iso − ortho 2× larger): a power-matched comparison
+      (subsample PM L2/3 pairs to the PM L5 count) before claiming the absence in L5.
+- [ ] Same test for PM → V1 direction-specific maps and for labeled V1 → PM projection neurons (08).
+
 1. **Does the 2D geometry of spontaneous V1 correlations depend on locomotion?** (extends 06d, key check 3)
    - [ ] Split the SP frames into still and locomotion with `runspeed_F` (e.g. < 0.5 and > 1 cm/s, minimum bout duration,
          a margin around transitions); recompute the trace correlations per state with the same amount of

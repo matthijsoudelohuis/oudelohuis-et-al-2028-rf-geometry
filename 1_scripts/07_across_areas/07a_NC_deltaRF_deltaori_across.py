@@ -11,7 +11,13 @@ r2 > params['r2_thr'] on params['rf_type'].
 Part 2 (delta ori): GR sessions and SP sessions with GR tuning only (GN has 3 orientations: delta ori 0 or 60 deg);
 neurons with RF fit r2 > params['r2_thr'] and tuned (gOSI above its (100 - params['tuned_thr'])th percentile).
 Part 1 also fits an exponential decay a * exp(-x / tau) + c per session and pair group (as 06a: native 2.5 deg bins,
-weighted by pairs per bin, fits with an undetermined tau discarded); tau compared between PM L2/3 and PM L5 targets.
+weighted by pairs per bin, fits with an undetermined tau discarded); tau compared between PM L2/3 and PM L5 targets
+(Wilcoxon signed-rank if >= min_paired_frac of the sessions have both fits, else Mann-Whitney on all valid fits).
+Because many single-session fits fail, tau is also fitted on the mean curve over sessions, with a bootstrap over
+sessions (the same resampled sessions for both PM layers) for its 95% CI and for the PM L2/3 - PM L5 difference.
+Part 2 also tests the layer x tuning interaction: (iso - ortho)_PM L2/3 - (iso - ortho)_PM L5 of the matched - distant
+RF effect per session (Wilcoxon). K_FA (top): 1 (default) = first FA mode per area removed (01b's _FA correlations,
+outputs with suffix _k1), 0 = correlations as they are.
 Delta ori is 0-90 deg (direction ignored): 0, 22.5, 45, 67.5, 90. Matched- vs distant-RF pairs:
 params['deltarf_center'] vs params['deltarf_surround']. Per session means per bin, then mean +- SEM over sessions.
 """
@@ -24,18 +30,24 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from tqdm import tqdm
 from scipy.stats import wilcoxon, median_abs_deviation
-from scipy.optimize import curve_fit
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import load_pairwise
+from rfgeometry.utils.decay_lib import (expdecay, fit_decay, mean_curve, fit_mean_curve, bootstrap_mean_tau,
+                                       boot_ci, boot_diff, compare_session_tau)
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 from rfgeometry.utils.plot_lib import *  # shared colors, styling, panel_figsize, my_savefig, format_pval
 
 savedir     = pipeline_dir('07a_NC_deltaRF_deltaori_across', 'out')
 
+# Parts 1 and 2: K_FA = 0 the correlations as they are, 1 with the first FA mode per area (and stimulus condition)
+# removed (01b's noise_corr_FA / trace_corr_FA); outputs of k = 1 get the suffix _k1. Part 3 always uses k = 0.
+K_FA        = 1
+FATAG, FALABEL = ('_k1', ' (FA k=1)') if K_FA else ('', '')
 # stimulus set -> (protocols, correlation)
-STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], params['corr_type']), 'Spontaneous': (['SP'], params['corr_type_SP'])}
+STIMSETS    = {'Grating Stimuli': (['GR', 'GN'], params['corr_type'] + ('_FA' if K_FA else '')),
+               'Spontaneous': (['SP'], params['corr_type_SP'] + ('_FA' if K_FA else ''))}
 CORRLABELS  = {'noise_corr': 'Noise correlation', 'trace_corr': 'Trace correlation'}
 # pair groups: (V1 depth class, PM depth class); None = all depths
 GROUPS      = {'V1-PM': (None, None), 'V1 L2/3-PM L2/3': ('sup', 'sup'), 'V1 L2/3-PM L5': ('sup', 'deep')}
@@ -47,10 +59,12 @@ drf_centers = drf_edges[:-1] + np.diff(drf_edges) / 2
 drf_edges_fine = np.arange(0, 50 + 1e-9, 2.5)   # deg, native bins for the exponential fits (2 fine bins = 1 bin)
 drf_centers_fine = drf_edges_fine[:-1] + np.diff(drf_edges_fine) / 2
 # exponential decay fits (as 06a): weighted by pairs per bin, discarded if tau is undetermined
-tau_bounds  = (0.5, 200)                        # deg; fits ending on a bound are discarded
-tau_relse_thr = 1.0                             # discard fits with SE(tau) / tau above this: tau undetermined
-min_fitbins = 4                                 # min number of bins with data to fit a session's curve
+# exponential decay fits: rfgeometry.utils.decay_lib (tau bounds 0.5-200 deg, per-session fits discarded if
+# SE(tau)/tau > 1, >= 4 bins with data)
 tau_ymax    = 60                                # deg, y axis of the tau plot is clipped here (outliers as ^)
+min_paired_frac = 0.8                           # PM L2/3 vs L5 tau: paired test only if >= this fraction of sessions
+                                                # has both fits, else Mann-Whitney on all valid fits
+n_boot      = 1000                              # bootstrap over sessions of the tau fit on the mean curve
 
 #%% Per session: sum and count of the correlations per pair group x delta ori x delta RF bin
 def bin_session(ses, corr_field, tuning, edges=drf_edges):
@@ -152,39 +166,18 @@ for i_s, (s, r) in enumerate(results.items()):
         ax.set_xlim([0, drf_edges[-1]])
         ax.set_title(s)
         ax.set_xlabel('$\\Delta$RF (deg)')
-        ax.set_ylabel(CORRLABELS[r['corr_field']])
+        ax.set_ylabel(CORRLABELS[r['corr_field'].replace('_FA', '')] + FALABEL)
         ax.legend(frameon=False, fontsize=5)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_deltaRF_V1PM_layers_%s_%s' % (params['rf_type'], params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_deltaRF_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
 
 #%% Exponential decay fit per session and pair group (native 2.5 deg bins, weighted by pairs per bin)
-def expdecay(x, a, tau, c):
-    return a * np.exp(-x / tau) + c
-
-def fit_decay(x, y, n):
-    """Weighted fit (n pairs per bin) of a * exp(-x / tau) + c (a >= 0). Returns (a, tau, c, relSE of tau); NaN if
-    the fit fails, tau ends on a bound, there is no decay (a ~ 0), or tau is undetermined (relSE > tau_relse_thr)."""
-    ok = np.isfinite(y) & (n >= params['min_counts'])
-    if ok.sum() < min_fitbins:
-        return np.full(4, np.nan)
-    x, y, n = x[ok], y[ok], n[ok]
-    p0      = [max(y[0] - y[-1], 1e-4), np.clip((x[-1] - x[0]) / 3, tau_bounds[0] * 1.01, tau_bounds[1] * 0.99), y[-1]]
-    try:
-        popt, pcov = curve_fit(expdecay, x, y, p0=p0, sigma=1 / np.sqrt(n), maxfev=10000,
-                               bounds=([0, tau_bounds[0], -np.inf], [np.inf, tau_bounds[1], np.inf]))
-    except (RuntimeError, ValueError):
-        return np.full(4, np.nan)
-    relse = np.sqrt(pcov[1, 1]) / popt[1]
-    if np.isclose(popt[1], tau_bounds[0], rtol=1e-3) or np.isclose(popt[1], tau_bounds[1], rtol=1e-3) \
-            or popt[0] < 1e-6 or not np.isfinite(relse) or relse > tau_relse_thr:
-        return np.append(np.full(3, np.nan), relse)
-    return np.append(popt, relse)
-
 fits = {}       # stimset -> sessions x groups x 4 (a, tau, c, relSE of tau)
 for s, r in results.items():
     Mf = to_means(r['A']['Sf'], r['A']['Cf'])
-    fits[s] = np.array([[fit_decay(drf_centers_fine, Mf[i, ig], r['A']['Cf'][i, ig]) for ig in range(len(GROUPS))]
+    fits[s] = np.array([[fit_decay(drf_centers_fine, Mf[i, ig], r['A']['Cf'][i, ig], params['min_counts'])
+                         for ig in range(len(GROUPS))]
                         for i in range(len(Mf))])
 
 #%% Figure: decay constant per session and pair group, median +- MAD; PM L2/3 vs PM L5 paired over sessions
@@ -209,29 +202,85 @@ for i_s, s in enumerate(STIMSETS):
                          tau_mad=median_abs_deviation(T[:, ig], nan_policy='omit'),
                          tau_mean=np.nanmean(T[:, ig]), tau_sem=np.nanstd(T[:, ig]) / np.sqrt(n)))
     both = np.isfinite(T[:, ig_sup]) & np.isfinite(T[:, ig_deep])
-    p    = wilcoxon(T[both, ig_sup], T[both, ig_deep])[1] if both.sum() > 1 else np.nan
+    test, p, nlab = compare_session_tau(T[:, ig_sup], T[:, ig_deep], min_paired_frac)
     for rw in rows[-len(GROUPS):]:
-        rw.update(n_paired_layers=both.sum(), p_PMsup_vs_PMdeep=p)
-    ax.text((ig_sup + ig_deep) / 2, 1.02, '%s (n=%d)' % (format_pval(p), both.sum()),
+        rw.update(n_paired_layers=both.sum(), test_PMsup_vs_PMdeep=test, p_PMsup_vs_PMdeep=p)
+    ax.text((ig_sup + ig_deep) / 2, 1.02, '%s, %s (%s)' % (test, format_pval(p), nlab),
             transform=ax.get_xaxis_transform(), ha='center', fontsize=5)
     ax.set_xticks(range(len(GROUPS)))
     ax.set_xticklabels([g.replace('-', '-\n') for g in GROUPS], fontsize=5)
     ax.set_xlim([-0.5, len(GROUPS) - 0.3])
-    ax.set_title(s, pad=8)
+    ax.set_title(s, pad=12)
 axes[0].set_ylim(bottom=0, top=tau_ymax)   # after all panels are drawn (shared y axis)
 axes[0].set_ylabel('Decay constant $\\tau$ (deg)')
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Tau_deltaRF_V1PM_layers_%s_%s' % (params['rf_type'], params['calciumversion']))
+my_savefig(fig, savedir, 'Tau_deltaRF_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
 tau_df = pd.DataFrame(rows)
-tau_df.to_csv(os.path.join(savedir, 'Tau_deltaRF_V1PM_layers_%s_%s.csv' % (params['rf_type'], params['calciumversion'])),
+tau_df.to_csv(os.path.join(savedir, 'Tau_deltaRF_V1PM_layers_%s_%s%s.csv' % (params['rf_type'], params['calciumversion'], FATAG)),
               index=False)
 print('Decay constant tau (deg), median +- MAD (mean +- SEM) over sessions with a valid fit; '
-      'PM L2/3 vs PM L5 Wilcoxon signed-rank:')
+      'PM L2/3 vs PM L5:')
 for _, rw in tau_df.iterrows():
-    print('  %-16s %-16s: %5.1f +- %4.1f (mean %5.1f +- %4.1f, %d/%d sessions) | PM L2/3 vs L5 %s, n=%d paired'
+    print('  %-16s %-16s: %5.1f +- %4.1f (mean %5.1f +- %4.1f, %d/%d sessions) | PM L2/3 vs L5 %s %s, %d with both'
           % (rw.stimset, rw.group, rw.tau_median, rw.tau_mad, rw.tau_mean, rw.tau_sem, rw.n_fit, rw.n_ses,
-             format_pval(rw.p_PMsup_vs_PMdeep), rw.n_paired_layers))
+             rw.test_PMsup_vs_PMdeep, format_pval(rw.p_PMsup_vs_PMdeep), rw.n_paired_layers))
+
+#%% Tau of the mean curve over sessions, bootstrap over sessions (95% CI, PM L2/3 - PM L5 difference)
+boot, rows  = {}, []
+for s, r in results.items():
+    Mf      = to_means(r['A']['Sf'], r['A']['Cf'])                         # sessions x groups x fine bins
+    obs, tb = bootstrap_mean_tau(Mf, drf_centers_fine, n_boot=n_boot)     # same resampled sessions for every group
+    boot[s] = dict(obs=obs, tb=tb, Mf=Mf)
+    dlo, dhi, p_diff = boot_diff(tb[:, ig_sup], tb[:, ig_deep])
+    for ig, g in enumerate(GROUPS):
+        lo, hi = boot_ci(tb[:, ig])
+        rows.append(dict(stimset=s, group=g, n_ses=len(Mf), tau=obs[ig, 1], ci_lo=lo, ci_hi=hi,
+                         frac_boot_failed=np.mean(~np.isfinite(tb[:, ig])),
+                         diff_PMsup_minus_PMdeep=obs[ig_sup, 1] - obs[ig_deep, 1], diff_ci_lo=dlo, diff_ci_hi=dhi,
+                         p_diff_boot=p_diff))
+tauboot_df = pd.DataFrame(rows)
+tauboot_df.to_csv(os.path.join(savedir, 'Tau_bootstrap_meancurve_V1PM_layers_%s_%s%s.csv'
+                               % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
+print('Decay constant tau (deg) of the mean curve over sessions, 95%% bootstrap CI (%d resamples of sessions):' % n_boot)
+for _, rw in tauboot_df.iterrows():
+    print('  %-16s %-16s: %5.1f [%5.1f, %5.1f] (%.0f%% failed fits) | PM L2/3 - PM L5 %.1f [%.1f, %.1f], %s'
+          % (rw.stimset, rw.group, rw.tau, rw.ci_lo, rw.ci_hi, 100 * rw.frac_boot_failed, rw.diff_PMsup_minus_PMdeep,
+             rw.diff_ci_lo, rw.diff_ci_hi, format_pval(rw.p_diff_boot)))
+
+#%% Figure: mean curves with the fitted decay (left) and tau of the mean curve with its bootstrap CI (right)
+fig, axes = plt.subplots(len(STIMSETS), 2, figsize=panel_figsize(2, len(STIMSETS)))
+xx      = np.linspace(0, drf_edges_fine[-1], 200)
+for i_s, (s, b) in enumerate(boot.items()):
+    ax  = axes[i_s, 0]
+    for g in ['V1 L2/3-PM L2/3', 'V1 L2/3-PM L5']:
+        ig  = list(GROUPS).index(g)
+        ax.plot(drf_centers_fine, mean_curve(b['Mf'][:, ig]), 'o', ms=2, color=clrs_groups[g])
+        if np.all(np.isfinite(b['obs'][ig])):
+            ax.plot(xx, expdecay(xx, *b['obs'][ig]), color=clrs_groups[g], lw=0.8,
+                    label='%s, $\\tau$ = %.1f$\\degree$' % (g, b['obs'][ig, 1]))
+    ax.set_xlim([0, drf_edges_fine[-1]])
+    ax.set_title(s)
+    ax.set_xlabel('$\\Delta$RF (deg)')
+    ax.set_ylabel(CORRLABELS[results[s]['corr_field'].replace('_FA', '')] + FALABEL)
+    ax.legend(frameon=False, fontsize=5)
+    ax  = axes[i_s, 1]
+    T   = tauboot_df[tauboot_df['stimset'] == s].reset_index(drop=True)
+    for ig, g in enumerate(GROUPS):
+        ax.errorbar(ig, T.tau[ig], yerr=[[T.tau[ig] - T.ci_lo[ig]], [T.ci_hi[ig] - T.tau[ig]]], fmt='o',
+                    color=clrs_groups[g], ms=3, capsize=2)
+    ax.text((ig_sup + ig_deep) / 2, 1.02, 'L2/3 - L5: %.1f$\\degree$ [%.1f, %.1f], %s'
+            % (T.diff_PMsup_minus_PMdeep[0], T.diff_ci_lo[0], T.diff_ci_hi[0], format_pval(T.p_diff_boot[0])),
+            transform=ax.get_xaxis_transform(), ha='center', fontsize=5)
+    ax.set_xticks(range(len(GROUPS)))
+    ax.set_xticklabels([g.replace('-', '-\n') for g in GROUPS], fontsize=5)
+    ax.set_xlim([-0.5, len(GROUPS) - 0.5])
+    ax.set_ylim(bottom=0)
+    ax.set_ylabel('$\\tau$ of mean curve (deg)\n95% bootstrap CI')
+    ax.set_title(s, pad=8)
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Tau_bootstrap_meancurve_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
 
 #%% Statistics: matched - distant RF per group (vs 0), and PM L2/3 vs PM L5 (paired over sessions)
 rows = []
@@ -249,8 +298,8 @@ for s, r in results.items():
                      matched_minus_distant=np.mean(a[ok] - b[ok]), sem=np.std(a[ok] - b[ok]) / np.sqrt(ok.sum()),
                      p_vs_0=wilcoxon(a[ok], b[ok])[1] if ok.sum() > 1 else np.nan))
 stats_A = pd.DataFrame(rows)
-stats_A.to_csv(os.path.join(savedir, 'Corr_matched_distant_V1PM_layers_%s_%s.csv'
-                            % (params['rf_type'], params['calciumversion'])), index=False)
+stats_A.to_csv(os.path.join(savedir, 'Corr_matched_distant_V1PM_layers_%s_%s%s.csv'
+                            % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
 print('Matched RF (%g-%g deg) - distant RF (%g-%g deg), all pairs, mean +- SEM over sessions (Wilcoxon):'
       % (params['deltarf_center'] + params['deltarf_surround']))
 for _, rw in stats_A.iterrows():
@@ -273,12 +322,42 @@ for i_s, (s, r) in enumerate(results.items()):
         ax.set_xlim([0, drf_edges[-1]])
         ax.set_title('%s\n%s (n=%d)' % (s, g, len(r['B']['ids'])))
         ax.set_xlabel('$\\Delta$RF (deg)')
-        ax.set_ylabel(CORRLABELS[r['corr_field']])
+        ax.set_ylabel(CORRLABELS[r['corr_field'].replace('_FA', '')] + FALABEL)
     axes[i_s, -1].legend(title='$\\Delta$ori', frameon=False, fontsize=5, title_fontsize=5,
                          loc='upper left', bbox_to_anchor=(1, 1))
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_V1PM_layers_%s_%s' % (params['rf_type'], params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
+
+#%% Same, as markers (mean over sessions per delta RF bin) with the exponential decay fitted to each mean curve
+# (fit_mean_curve: unweighted, no fit drawn when it fails or there is no decay); tau per delta ori in the legend, right
+# of each panel (one extra panel width for the legends)
+fig, axes = plt.subplots(len(STIMSETS), len(GROUPS), figsize=panel_figsize(len(GROUPS) + 1, len(STIMSETS)))
+xx      = np.linspace(0, drf_edges[-1], 200)
+rows    = []
+for i_s, (s, r) in enumerate(results.items()):
+    M = r['B']['M']
+    for ig, g in enumerate(GROUPS):
+        ax = axes[i_s, ig]
+        for io, d in enumerate(deltaoris):
+            m   = mean_curve(M[:, ig, io])
+            fit = fit_mean_curve(drf_centers, m)
+            ax.plot(drf_centers, m, 'o', ms=2, color=clrs_dori[io])
+            if np.all(np.isfinite(fit)):
+                ax.plot(xx, expdecay(xx, *fit), color=clrs_dori[io], lw=0.8)
+            ax.plot([], [], 'o-', ms=2, lw=0.8, color=clrs_dori[io],
+                    label='%g$\\degree$: $\\tau$ = %s' % (d, '%.1f$\\degree$' % fit[1] if np.isfinite(fit[1]) else 'n.f.'))
+            rows.append(dict(stimset=s, group=g, dori=d, a=fit[0], tau=fit[1], c=fit[2]))
+        ax.set_xlim([0, drf_edges[-1]])
+        ax.set_title('%s\n%s (n=%d)' % (s, g, len(r['B']['ids'])))
+        ax.set_xlabel('$\\Delta$RF (deg)')
+        ax.set_ylabel(CORRLABELS[r['corr_field'].replace('_FA', '')] + FALABEL)
+        ax.legend(frameon=False, fontsize=4, loc='upper left', bbox_to_anchor=(1, 1), handlelength=1.5)
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_fit_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
+pd.DataFrame(rows).to_csv(os.path.join(savedir, 'Tau_meancurve_deltaori_V1PM_layers_%s_%s%s.csv'
+                                       % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
 
 #%% Matched - distant RF per delta ori; iso- (0) vs orthotuned (90) pairs, paired over sessions
 fig, axes = plt.subplots(len(STIMSETS), len(GROUPS), figsize=panel_figsize(len(GROUPS), len(STIMSETS)), sharey='row')
@@ -308,14 +387,14 @@ for i_s, (s, r) in enumerate(results.items()):
     axes[i_s, 0].set_ylabel(rangelabel)
 sns.despine(fig=fig, top=True, right=True, offset=3)
 plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_matched_distant_deltaori_V1PM_layers_%s_%s' % (params['rf_type'], params['calciumversion']))
+my_savefig(fig, savedir, 'Corr_matched_distant_deltaori_V1PM_layers_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
 
 stats_B   = pd.DataFrame(rows)
 isostats  = pd.DataFrame(isorows)
-stats_B.to_csv(os.path.join(savedir, 'Corr_matched_distant_deltaori_V1PM_layers_%s_%s.csv'
-                            % (params['rf_type'], params['calciumversion'])), index=False)
-isostats.to_csv(os.path.join(savedir, 'Corr_matched_distant_iso_vs_ortho_V1PM_layers_%s_%s.csv'
-                             % (params['rf_type'], params['calciumversion'])), index=False)
+stats_B.to_csv(os.path.join(savedir, 'Corr_matched_distant_deltaori_V1PM_layers_%s_%s%s.csv'
+                            % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
+isostats.to_csv(os.path.join(savedir, 'Corr_matched_distant_iso_vs_ortho_V1PM_layers_%s_%s%s.csv'
+                             % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
 print('Matched - distant RF per delta ori, tuned neurons, mean +- SEM over sessions (Wilcoxon vs 0):')
 for _, rw in stats_B.iterrows():
     print('  %-16s %-16s dori %4.1f: matched %.4f distant %.4f, matched-distant %.4f +- %.4f (n=%d, %s)'
@@ -326,6 +405,42 @@ for _, rw in isostats.iterrows():
     print('  %-16s %-16s: iso %.4f, ortho %.4f, iso-ortho %.4f +- %.4f (n=%d, %s)'
           % (rw.stimset, rw.group, rw.iso, rw.ortho, rw.iso_minus_ortho, rw['sem'], rw.n_paired,
              format_pval(rw.p_iso_vs_ortho)))
+
+#%% Layer x tuning interaction: is the iso - ortho difference of the matched - distant RF effect larger for PM L2/3
+# than for PM L5 targets? Per session (iso - ortho)_L2/3 - (iso - ortho)_L5, Wilcoxon signed-rank over the sessions
+# with both; a significant iso - ortho effect for one layer and not the other does not by itself show a layer difference.
+fig, axes = plt.subplots(1, len(STIMSETS), figsize=panel_figsize(len(STIMSETS), 1), sharey=True)
+introws = []
+for i_s, (s, r) in enumerate(results.items()):
+    nr, fr  = matched_distant(r['B']['S'], r['B']['C'])
+    io_diff = (nr - fr)[:, :, 0] - (nr - fr)[:, :, -1]                     # sessions x groups: iso - ortho
+    a, b    = io_diff[:, ig_sup], io_diff[:, ig_deep]
+    ok      = np.isfinite(a) & np.isfinite(b)
+    d       = a[ok] - b[ok]
+    p       = wilcoxon(d)[1] if ok.sum() > 1 else np.nan
+    introws.append(dict(stimset=s, n_paired=ok.sum(), iso_ortho_PMsup=a[ok].mean(), iso_ortho_PMdeep=b[ok].mean(),
+                        interaction=d.mean(), sem=d.std() / np.sqrt(ok.sum()), n_sup_larger=(d > 0).sum(), p=p))
+    ax      = axes[i_s]
+    ax.plot([0, 1], np.stack([a[ok], b[ok]]), color='grey', lw=0.4, alpha=0.5)
+    for ix, (ig, v) in enumerate([(ig_sup, a[ok]), (ig_deep, b[ok])]):
+        ax.scatter(np.full(len(v), ix), v, s=5, color=clrs_groups[list(GROUPS)[ig]], linewidths=0)
+        ax.errorbar(ix + 0.15, v.mean(), yerr=v.std() / np.sqrt(len(v)), fmt='o', color='k', ms=2.5)
+    ax.axhline(0, color='k', lw=0.5, ls=':')
+    ax.set_xticks([0, 1], ['PM L2/3', 'PM L5'])
+    ax.set_xlim([-0.5, 1.5])
+    ax.set_title('%s\nlayer x tuning: %s (n=%d)' % (s, format_pval(p), ok.sum()))
+axes[0].set_ylabel('Iso - ortho\n(matched - distant RF)')
+sns.despine(fig=fig, top=True, right=True, offset=3)
+plt.tight_layout()
+my_savefig(fig, savedir, 'Corr_iso_ortho_layer_interaction_V1PM_%s_%s%s' % (params['rf_type'], params['calciumversion'], FATAG))
+intstats = pd.DataFrame(introws)
+intstats.to_csv(os.path.join(savedir, 'Corr_iso_ortho_layer_interaction_V1PM_%s_%s%s.csv'
+                             % (params['rf_type'], params['calciumversion'], FATAG)), index=False)
+print('Layer x tuning: (iso - ortho)_PM L2/3 - (iso - ortho)_PM L5 of the matched - distant RF effect, V1 L2/3 sources:')
+for _, rw in intstats.iterrows():
+    print('  %-16s: L2/3 %.4f, L5 %.4f, difference %.4f +- %.4f (%d/%d sessions L2/3 larger, Wilcoxon %s)'
+          % (rw.stimset, rw.iso_ortho_PMsup, rw.iso_ortho_PMdeep, rw.interaction, rw['sem'], rw.n_sup_larger,
+             rw.n_paired, format_pval(rw.p)))
 
 #%% ##############################################################################################################
 # Delta RF effect per grating direction for V1-PM pairs: is the matched - distant RF difference the same for every
