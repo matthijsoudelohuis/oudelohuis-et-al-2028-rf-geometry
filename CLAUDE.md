@@ -298,7 +298,13 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   `ImageNumber` indexes the image array directly (offset checked in 10h); image row 0 is the bottom of the screen
   (fixed after the sparse-noise check gave el r = -0.6). Pair measures in 10i are cross-fitted (source RF from the
   presentation-1 filter, target from presentation 2): filters fitted on the same trials pick up the noise correlation
-  and inflate the filter-similarity effect 1.6-3.4x. Report with example fits: `report_IM_noisecorr.md` in 10i's `out/`
+  and inflate the filter-similarity effect 1.6-3.4x. 10h also runs the 9 sessions without repeats (2800 images x 2:
+  10% of the images held out as test set, ceiling from the 2 presentations); 10i uses only the 5 repeat sessions.
+  10h compares with the sparse-noise RF v2, read from `RF_F_v2.npy` in the raw suite2p folders: the IM celldata is v1.
+  `10j_run_IM_gain_model` / `10k_ana_IM_gain_model`: why distant pairs with similar filters correlate (RF center
+  reliability, a shared multiplicative gain on the repeat trials, coarse vs fine filter similarity).
+  `10l_IM_layers_labeled`: V1-PM by PM layer and labeled vs unlabeled (FF, FB) on all 14 sessions, the IM counterpart
+  of 07a/08a. Report with example fits: `report_IM_noisecorr.md` in 10i's `out/`
   (06q has `report_shared_mode_anisotropy.md`).
 - `11_eyemovements/` — eye movements (left eye, pupil x, y in camera px) during the GR gratings: `11a_run_eye_trials`
   (per-trial pupil x, y, area and running speed around stimulus onset, saccades, per-frame positions; GR sessions with

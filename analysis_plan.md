@@ -149,16 +149,22 @@ explain, and the two neurons lie in different areas, so neuropil or optical cros
          (spontaneous: L5 +0.0045 vs L2/3 +0.0025, paired p = 0.051, n = 16).
 7. **Natural images: use all sessions where the 10 repeats are not needed** (extends 10h/10i)
    - Data: 14 IM sessions from 11 mice, 5600 trials each. 5 have 100 images x 10 + 2300 x 2; the other 9 have
-     2800 images x 2 (now unused). Two presentations per image give noise residuals too (~2800 dof per session, vs
-     3200 in the 5 sessions now used).
-   - [ ] All 14 sessions: linear RFs, noise correlations (k = 0, k = 1), ΔRF decay, filter similarity (cross-fitted between
-         presentations 1 and 2), orientation-frame harmonic fits (now underpowered) and per-animal consistency.
-   - [ ] The 100 images x 10 are for validation only: RF prediction against the noise ceiling, never for fitting the RFs.
-         In the other 9 sessions, hold out images with their 2 presentations (100 images, or cross-validation over all
-         images, which is less noisy) and estimate the ceiling from the correlation between the presentations.
+     2800 images x 2 (in 10h and 10l since 24 Dec 2026; 10i still uses only the 5). Two presentations per image give
+     noise residuals too (~2800 dof per session, vs 3200 in the 5 repeat sessions).
+   - [x] All 14 sessions in 10h: linear RFs, cross-fitted filters, noise correlations (k = 0, k = 1) (24 Dec 2026).
+   - [x] V1-PM by PM layer and labeled vs unlabeled (FF, FB, with and without the PM layer split) on all 14 sessions
+         (10l, 24 Dec 2026; results in section 8).
+   - [ ] 10i (ΔRF decay, filter similarity, orientation-frame harmonic fits) on all 14 sessions, with per-animal
+         consistency.
+   - [x] The 100 images x 10 are for validation only: RF prediction against the noise ceiling, never for fitting the RFs.
+         In the other 9 sessions a fixed random 10% of the images (280, with their 2 presentations) is held out and the
+         ceiling estimated from the 2 presentations (10h, `split_images`).
    - [ ] Check in the 5 repeat sessions that the 2-presentation quality measure selects the same neurons as the
          10-repeat measure before applying one inclusion criterion to all 14 sessions.
-   - [ ] Only the 5 repeat sessions: noise correlations per image and the 900-dof `rep` variant.
+   - [ ] Only the 5 repeat sessions: noise correlations per image and the 900-dof `rep` variant (the gain model of 10j
+         uses the repeat trials).
+   - [ ] Second sparse-noise check of IM RF positions in LPE10885_2023_10_20 (has v2 sparse-noise RFs).
+   - [ ] FB PM L5 (PMlab higher in IM, lower in GR): stricter PM RF reliability filter; GR vs IM in the same mice.
 
 Suggested order: 4 and 2 first (they decide which map claims stand), then 5, 1 and 3; 6 and 7 are independent.
 
@@ -539,13 +545,34 @@ offset model) rather than per-bin 2D maps.
   explainable variance > 0.1 (q is meaningless when the ceiling is ~0; removed 12% of PM, 1% of V1 neurons).
 - RFs: 17-54% of neurons included (V1 > PM). Position vs sparse noise (LPE13959, RF v2, significant): az r = 0.80, el r = 0.52,
   median offset IM − SN −1.7° az, +1.1° el (with v1 RFs +3.9° el: the v1 half-block shift).
-- ΔRF decay replicates within areas: near - far V1-V1 +0.0050 ± 0.0012 (k1 +0.0042 ± 0.0003), PM-PM +0.0053 / +0.0040;
-  V1-PM +0.0023 ± 0.0008 (p = 0.05), k1 +0.0007 ± 0.0003 (p = 0.08): not significant.
+- ΔRF decay replicates within areas (near 0-15 vs far 20-50, the params ranges since 23 Dec): near - far V1-V1
+  +0.0043 ± 0.0010 (k1 +0.0040 ± 0.0003), PM-PM +0.0046 / +0.0034; V1-PM +0.0021 ± 0.0009 (p = 0.07), k1
+  +0.0006 ± 0.0003 (p = 0.10): not significant.
 - At matched |ΔRF| (k1, per SD): cross-fitted filter cosine V1 +0.007, PM +0.006, V1-PM +0.004 (all p < 0.01); signal
   correlation V1 +0.009, PM +0.008, V1-PM ~0; envelope overlap small, positive. Same-trial filters inflate the cosine
   effect 1.6-3.4x. Iso vs ortho adds little (V1-PM k1 +0.0010, p = 0.02; V1, PM n.s.).
 - Orientation frame: no significant stratified anisotropy, but underpowered. V1 iso k1 naive +0.0013 (p = 0.006),
   stratified +0.0016 ± 0.0009 (p = 0.15): same size, less precise, so unresolved rather than shown to be a confound.
+- Similar filters at distant RFs (|ΔRF| 20-50°) still correlate more (10j/10k, report section 4). Three contributions,
+  none alone:
+  - Noisy IM RF positions: split-half center distance median 2.5-4.9° in V1 but 12-21° in PM. 24-38% of distant
+    similar-filter pairs are within 15° in the reversed cross-fit, vs 14-18% of other distant pairs.
+  - A shared multiplicative gain: tested on the repeat trials with leave-one-out image means; loadings positive in every
+    session. Regressing it out removes 22% (V1-V1), 12% (PM-PM) and 28% (V1-PM) of the similarity slope at matched
+    |ΔRF|; the shuffled control removes < 1%. k0 and k1 have the same slope.
+  - Coarse (low-pass, σ 9°) filter similarity: dominates V1-PM, about equal to the fine part within areas.
+
+  The rest remains after envelope overlap, signal correlation, one shared mode and the gain term: like-to-like
+  coupling beyond RF overlap.
+- All 14 sessions (10h extended; 10l), V1 L2/3 -> PM, k1:
+  - **PM layer:** correlations with PM L5 lower than with PM L2/3 at matched RFs, -0.0012 ± 0.0006 (p = 0.05,
+    13 sessions); the decay with |ΔRF| is the same.
+  - **FF (V1lab vs V1unl -> PM):** no difference, with or without the PM layer split (all |lab - unl| ≤ 0.0015,
+    p ≥ 0.3, 12-13 sessions).
+  - **FB PM L5 (PMlab vs PMunl -> V1):** labeled higher at matched RFs, +0.0031 ± 0.0010 (p = 0.03, 6 sessions,
+    5 of 6 positive), not at k0. Opposite to 08a (GR: PMlab L5 lower). Few labeled neurons, unreliable PM RFs: to be
+    confirmed.
+  - **FB PM L2/3:** 2 sessions only.
 
 ---
 
