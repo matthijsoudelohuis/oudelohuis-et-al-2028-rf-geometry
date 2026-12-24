@@ -175,6 +175,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
 
 - `00_preprocessing/` — raw → Procdata: `00a_preprocess_main` (behavior, trials, video, suite2p), labeling +
   RF-mapping wrapper, RF response-window optimization, drive backup. Needs extra packages (see env file).
+  `00h_rf_tilted_pilot`: pilot (3 sessions, molanalysis env, nothing written to Procdata) of v2 fits with a tilted 2D
+  Gaussian vs the axis-aligned v2 fit: r² gain ~0.005, same significance yield, slightly worse split-half center
+  stability in V1, and the angle of elongated RFs is not reproducible across halves, so v2 stays axis-aligned.
 - `01_datasets/` — `01a_create_datasets` (the GR/GN/SP datasets above), `01b_run_pairwise` (the pairwise matrices below).
 - `02_rf_mapping/` — RF quantification from sparse noise: retinotopic planes, fraction with RF, ΔRF distributions
   per area pair (`02a`), cortical magnification (`02b`), RF size V1 vs PM (`02c`), RF locations on the screen and
@@ -239,6 +242,12 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   the scope of the shared-mode removal (`06o_fa_scope`: k1 per direction vs pooled, population-mean regression, k3);
   and the origin of the GR iso-tuned perpendicular enhancement at k = 0 (`06p_run_shared_mode_anisotropy`,
   `06q_ana_shared_mode_anisotropy`): a composition (Simpson) confound, see the rotated-map convention below.
+  RF overlap and RF size (`06y_rf_overlap`, `rfoverlap_lib`; V1–PM in `07j_rf_overlap_across`): within-stratum rank
+  correlations of the correlation with RF overlap / size-normalized distance d_N on top of |ΔRF|, ΔXY or both (and the
+  reverse), RF size, fit r², split-half reliability, size ratio; profile cleanness (η² of quantile profiles) of |ΔRF|
+  vs d_N vs overlap, with fitted and smoothing/block-corrected sizes; regression dilution (reliable vs unreliable RF
+  pairs); RF descriptives (size per block size, aspect, edge proximity); screen-edge control; report `report_rf_overlap.md` in 06y's `out/`. At k = 1 raw |ΔRF| is the
+  better predictor (normalizing by RF size does not clean up the profiles); overlap adds little on top of |ΔRF| and ΔXY.
 - `07_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits per session and on the mean curve with a session bootstrap) and per Δori, with V1 L2/3 –
   PM L2/3 vs L5 and the layer × tuning (iso − ortho) interaction, for gratings and SP (`07a`; `K_FA` = 1 by default:
@@ -247,7 +256,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   tuning threshold) and GN (`07d`), and the direction geometry for GR (`07e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
   map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned), and the fractions of significantly positive / negative V1–PM pairs vs |ΔRF| (`07h`, k = 1, as 06w; per Δori and
-  iso vs ortho in `07i`, as 06x).
+  iso vs ortho in `07i`, as 06x); RF overlap / size across areas in `07j` (as 06y).
 - `08_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1, and V1 L2/3 → PM L2/3 vs PM L5), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -330,7 +339,8 @@ hard-coded drive paths.
   `exclude_sessions`), `pairwise.py` (`load_pairwise`: stored correlations and pair geometry from `01b`). Change
   with care: every script depends on it.
 - `utils/` — shared helpers: `corr_lib.py` (correlation computation, ΔRF/Δori binning, collinear maps),
-  `pair_lib.py` (pairwise anatomical distance, ΔRF), `corrsign_lib.py` (significance of single pairwise correlations:
+  `pair_lib.py` (pairwise anatomical distance, ΔRF), `rfoverlap_lib.py` (pair RF overlap, size-normalized
+  distance, RF size correction for map smoothing and block size, within-stratum partial correlations; 06y/07j), `corrsign_lib.py` (significance of single pairwise correlations:
   Bartlett variance, stratified circular-shift null, `signed_logp_matrix` (the test, run by 01b), pair binning,
   `sign_profiles`, `exp_stats`, the peak fit and `plot_sign_panel` of 05b/06w/07h), `geom_lib.py` (per-pair harmonic decomposition of the rotated
   ΔRF maps: corr = ring(r) + A2 cos2θ + B2 sin2θ + A1 sinθ per |ΔRF| bin, fitted at matched |ΔRF| so not biased by ΔRF

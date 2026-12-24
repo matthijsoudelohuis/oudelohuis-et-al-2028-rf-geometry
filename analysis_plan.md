@@ -346,6 +346,15 @@ component before interpreting maps (slides "Impact of shared population activity
    95% CIs (N = 500). Fits and error bars per session, mean ± SEM across sessions `[05a]`.
 2. Extend the ΔRF bins, especially for PM (larger RFs, larger ΔRF range): bins up to the PM ΔRF range, and a
    version with ΔRF normalized by RF size.
+   *Done (06y within, 07j V1-PM, December 2026):* size-normalized distance d_N and Gaussian RF overlap vs raw |ΔRF|.
+   At k = 1 raw |ΔRF| is the better variable: |ΔRF| still predicts at fixed d_N (V1 r ≈ −0.01 to −0.03), d_N adds
+   little at fixed |ΔRF| and ΔXY, and normalizing does not make the profiles cleaner (η² ratio 0.8–1.0 in V1, 1.1–1.5
+   in PM, n.s. at k = 1). Overlap adds a small, significant amount on top of |ΔRF| and ΔXY in V1 (r ≈ 0.01). At k = 0
+   (GR especially) pairs with larger RFs are more correlated (RF size | ΔRF r ≈ 0.09), which makes d_N and overlap look
+   better; this goes away with FA mode 1, so it is a shared-gain effect, not RF overlap. Pairs with reliable RFs
+   (split-half below median) have a ~50% larger matched − distant effect (regression dilution by RF center error).
+   Screen-edge RFs (V1: centers pinned at the bottom edge; PM: ~40% within 1σ of an edge) dilute the effect slightly.
+   Tilted Gaussian RF fits (pilot 00h) do not help: no reliable RF angle, slightly less stable centers.
 3. Mexican-hat-type 2D (non-rotated) ΔRF map for PM at its own spatial scale, L2/3 only (L5 shows no such
    organization). Same for V1.
 4. Layers: V1L2/3–PML2/3 vs V1L2/3–PML5. Is the peak of correlations with PM L5 at a larger ΔRF (as L5
