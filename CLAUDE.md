@@ -246,7 +246,7 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   correlations of the correlation with RF overlap / size-normalized distance d_N on top of |ΔRF|, ΔXY or both (and the
   reverse), RF size, fit r², split-half reliability, size ratio; profile cleanness (η² of quantile profiles) of |ΔRF|
   vs d_N vs overlap, with fitted and smoothing/block-corrected sizes; regression dilution (reliable vs unreliable RF
-  pairs); RF descriptives (size per block size, aspect, edge proximity); screen-edge control. At k = 1 raw |ΔRF| is the
+  pairs); RF descriptives (size per block size, aspect, edge proximity); screen-edge control; report `report_rf_overlap.md` in 06y's `out/`. At k = 1 raw |ΔRF| is the
   better predictor (normalizing by RF size does not clean up the profiles); overlap adds little on top of |ΔRF| and ΔXY.
 - `07_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits per session and on the mean curve with a session bootstrap) and per Δori, with V1 L2/3 –
