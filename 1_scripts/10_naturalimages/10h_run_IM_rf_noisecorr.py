@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Natural images (IM) with repeats: linear RFs, RF properties and pairwise correlations per session, for 10i (no plots).
-Sessions: the 5 IM sessions with repeats (analysis_plan.md §8): 100 images x 10 presentations + 2300 images x 2.
+Natural images (IM): linear RFs, RF properties and pairwise correlations per session, for 10i/10l (no plots).
+Sessions: the 5 IM sessions with repeats (analysis_plan.md §8): 100 images x 10 presentations + 2300 images x 2 (10i
+uses these), and the 9 earlier IM sessions without repeats: 2800 images x 2 (added for the labeled analyses of 10l). In
+those, a fixed random 10% of the images (280, both presentations) is the test set in place of the 10-repeat images, the
+other 2520 the training set; the noise ceiling then comes from the 2 presentations (nrep = 2, noisier) and there is no
+'rep' noise-correlation variant.
 Activity: deconvolved / meanF (as the datasets of 01a), mean over the response window (Session.load_respmat).
 
 1. Linear RF per neuron: ridge regression of the image-mean response (2300 images shown twice, mean of the two) on the
@@ -23,6 +27,10 @@ Activity: deconvolved / meanF (as the datasets of 01a), mean over the response w
 4. RF similarity per pair: cosine similarity of the filters (position x feature) and correlation of the filter energy
    maps (envelope overlap).
 Image rows: row 0 = bottom of the screen (ROW0_EL), checked in 10i against the sparse-noise RFs of LPE13959.
+Sparse-noise RFs (for the check in 10i, LPE13959 only): RF v2 (locate_rf_v2: block-center coordinates, shuffle
+significance rf_sig_F), read from RF_F_v2.npy in the raw suite2p plane folders, because 00b writes v2 only into the
+celldata of GR/GN/SP sessions and this IM-only day has none. The IM celldata.csv is v1 (half a block = 2.6 deg left
+and down on this 5 deg grid); kept in the RF table as rf_*_F_v1. Cell 1b adds these columns to existing tables.
 5. Cross-fitted RFs (second cell): filters fitted on presentation 1 (W1) and on presentation 2 (W2) of the 2300
    images separately (each neuron's penalty from the mean fit). Pair measures from different presentations for the
    two neurons (ΔRF, Δori, filter cosine and envelope overlap between W1 of one and W2 of the other, symmetrized)
@@ -38,7 +46,10 @@ import numpy as np
 import pandas as pd
 from scipy.ndimage import gaussian_filter
 
+from natsort import natsorted
+
 from rfgeometry.loaddata.session_info import filter_sessions
+from rfgeometry.loaddata.get_data_folder import get_rawdata_drive
 from rfgeometry.utils.imagelib import load_natural_images
 from rfgeometry.utils.corr_lib import remove_fa_mode
 from rfgeometry.utils.corrsign_lib import standardize_rows, signed_logp_matrix
@@ -47,14 +58,50 @@ from rfgeometry.utils.params import params
 
 resultdir   = pipeline_dir('10h_run_IM_rf_noisecorr', 'store')
 SESSIONS    = ['LPE11495_2024_02_29', 'LPE11622_2024_03_27', 'LPE11998_2024_05_08', 'LPE12223_2024_06_11',
-               'LPE13959_2025_02_24']
-AZ_FULL     = (-135, 135)               # image columns span this azimuth (1 deg / pixel)
+               'LPE13959_2025_02_24',                                   # with repeats: 100 images x 10 + 2300 x 2
+               'LPE09665_2023_03_15', 'LPE09665_2023_03_20', 'LPE10883_2023_10_23', 'LPE10883_2023_10_31',
+               'LPE10884_2023_10_12', 'LPE10885_2023_10_20', 'LPE10919_2023_11_09', 'LPE11086_2023_12_16',
+               'LPE11086_2024_01_09']                                   # without: 2800 images x 2
+TEST_FRAC   = 0.1                       # sessions without repeats: fraction of the images held out as test set
+AZ_FULL    = (-135, 135)               # image columns span this azimuth (1 deg / pixel)
 ROW0_EL, ROWN_EL = -16.7, 50.2         # image rows: row 0 = BOTTOM of the screen (checked against sparse noise in
                                         # 10i: with row 0 = top the IM and sparse-noise elevations correlate at r = -0.6)
 AZ_RANGE    = (0, 135)                  # deg, part of the image used for the RFs (right monitor, where the RFs are)
 DS          = 3                         # downsampling (pixels per RF pixel; 1 image pixel ~ 1 deg)
 LAMBDAS     = np.logspace(1, 6, 11)     # ridge penalties (on z-scored pixels)
 NFOLD       = 5
+
+
+SN_VARS     = ['az', 'el', 'sx', 'sy', 'r2', 'r2thr', 'sig', 'split']   # first columns of RF_F_v2.npy
+                                        # (locate_rf_v2.RF_V2_COLUMNS; not imported: analysis code does not import
+                                        # from rfgeometry.preprocessing)
+
+
+def sparse_noise_rf(celldata):
+    """Sparse-noise RFs of the neurons in celldata: v2 (rf_<var>_F, from RF_F_v2.npy in the raw suite2p plane folders,
+    matched on cell_id) and v1 (rf_az_F_v1, rf_el_F_v1, rf_r2_F_v1, from celldata.csv). NaN (rf_sig_F False) for
+    neurons or sessions without RF mapping."""
+    N       = len(celldata)
+    out     = pd.DataFrame({'rf_%s_F_v1' % v: celldata['rf_%s_F' % v].to_numpy() if 'rf_%s_F' % v in celldata
+                            else np.full(N, np.nan) for v in ['az', 'el', 'r2']})
+    for v in SN_VARS:
+        out['rf_%s_F' % v] = np.nan
+    animal_id, sessiondate = celldata['session_id'].iloc[0][:8], celldata['session_id'].iloc[0][9:]
+    s2p     = os.path.join(get_rawdata_drive(animal_id, ['IM']), animal_id, sessiondate, 'suite2p')
+    planes  = natsorted([f.path for f in os.scandir(s2p) if f.is_dir() and f.name[:5] == 'plane']) \
+        if os.path.exists(s2p) else []
+    if planes and all(os.path.exists(os.path.join(p, 'RF_F_v2.npy')) for p in planes):
+        v2  = []
+        for iplane, p in enumerate(planes):
+            a   = np.load(os.path.join(p, 'RF_F_v2.npy'))
+            df  = pd.DataFrame(a[:, :len(SN_VARS)], columns=['rf_%s_F' % v for v in SN_VARS])
+            df['cell_id'] = ['%s_%d_%04d' % (celldata['session_id'].iloc[0], iplane, k) for k in range(len(a))]
+            v2.append(df)
+        m   = celldata[['cell_id']].merge(pd.concat(v2), on='cell_id', how='left')
+        assert len(m) == N, 'cell_id not unique'
+        out[m.columns.drop('cell_id')] = m.drop(columns='cell_id').to_numpy()
+    out['rf_sig_F'] = out['rf_sig_F'].fillna(0).astype(bool)
+    return out
 
 
 def image_matrix(imgs):
@@ -71,6 +118,18 @@ def image_matrix(imgs):
     az_c    = az[cols][:nx * DS].reshape(nx, DS).mean(1)
     el_c    = el[:ny * DS].reshape(ny, DS).mean(1)
     return X, ny, nx, az_c, el_c
+
+
+def split_images(img):
+    """Train and test images of a session. With repeats: train = the 2-repeat images, test = the 10-repeat images.
+    Without (2800 images x 2): test = a fixed random TEST_FRAC of the images (seed 0), train = the rest."""
+    uimg, cnt = np.unique(img, return_counts=True)
+    if (cnt >= 10).any():
+        return uimg[(cnt >= 2) & (cnt < 10)], uimg[cnt >= 10]
+    u2      = uimg[cnt >= 2]
+    test    = np.zeros(len(u2), bool)
+    test[np.random.default_rng(0).permutation(len(u2))[:int(round(TEST_FRAC * len(u2)))]] = True
+    return u2[~test], u2[test]
 
 
 def ridge_cv(X, Y, lambdas, nfold, seed=0):
@@ -135,11 +194,11 @@ for ses in sessions:
     R       = np.asarray(ses.respmat, float) / cd['meanF'].to_numpy()[:, None]   # deconv / meanF (as 01a)
     img     = ses.trialdata['ImageNumber'].to_numpy()
     uimg, cnt = np.unique(img, return_counts=True)
-    rep10   = uimg[cnt >= 10]
-    rep2    = uimg[(cnt >= 2) & (cnt < 10)]
+    rep2, rep10 = split_images(img)                               # train, test images (rep10: test, 10 or 2 repeats)
     N       = R.shape[0]
 
-    # 1. linear RFs: train on the 2-repeat images (mean of the two), test on the 10-repeat images
+    # 1. linear RFs: train on the 2-repeat images (mean of the two), test on the held-out images (mean of their
+    # repeats; without repeat images the noise ceiling comes from the 2 presentations of the test images)
     Ytr     = np.stack([R[:, img == i].mean(1) for i in rep2], 0)
     Yte     = np.stack([R[:, img == i].mean(1) for i in rep10], 0)
     W, r_cv, lam = ridge_cv(Ximg[rep2], Ytr, LAMBDAS, NFOLD)      # ImageNumber indexes the image array directly
@@ -147,16 +206,15 @@ for ses in sessions:
     Pc, Yc  = Pte - Pte.mean(0), Yte - Yte.mean(0)
     r_test  = (Pc * Yc).sum(0) / np.sqrt((Pc ** 2).sum(0) * (Yc ** 2).sum(0) + 1e-12)
     within  = np.stack([R[:, img == i].var(1, ddof=1) for i in rep10], 0).mean(0)
-    nrep    = cnt[cnt >= 10].min()
+    nrep    = cnt[np.isin(uimg, rep10)].min()
     ev      = np.clip((Yte.var(0, ddof=1) - within / nrep) / (Yte.var(0, ddof=1) + 1e-12), 0, 1)
     props   = np.array([rf_properties(W[:, n], ny, nx, az_c, el_c) for n in range(N)])
     rf      = pd.DataFrame(dict(roi_name=cd['roi_name'].to_numpy(), labeled=cd['labeled'].to_numpy(),
                                 depth=cd['depth'].to_numpy(), xloc=cd['xloc'].to_numpy(), yloc=cd['yloc'].to_numpy(),
                                 rf_az_IM=props[:, 0], rf_el_IM=props[:, 1], ori_IM=props[:, 2], osi_IM=props[:, 3],
                                 sf_IM=props[:, 4], r_cv=r_cv, lam=lam, r_test=r_test, ev=ev,
-                                q=r_test / np.sqrt(np.maximum(ev, 1e-6)),
-                                **{c: cd[c].to_numpy() if c in cd else np.full(N, np.nan)       # sparse noise (if mapped)
-                                   for c in ['rf_az_F', 'rf_el_F', 'rf_r2_F']}))
+                                q=r_test / np.sqrt(np.maximum(ev, 1e-6))))
+    rf      = pd.concat([rf, sparse_noise_rf(cd)], axis=1)                    # sparse noise v2 (and v1), if mapped
 
     # 2. noise correlations from the image residuals (all images with >= 2 presentations), k = 0 and k = 1
     multi   = np.isin(img, uimg[cnt >= 2])
@@ -173,9 +231,9 @@ for ses in sessions:
         logp, r = signed_logp_matrix(Z, dof)
         np.fill_diagonal(r, np.nan)
         out['nc_k%d' % k], out['nc_k%d_logp' % k] = r.astype(np.float16), logp
-    # variant: repeat trials only (100 x 10)
+    # variant: repeat trials only (100 x 10; sessions with repeats only)
     mrep    = np.isin(img[multi], rep10)
-    for k in [0, 1]:
+    for k in ([0, 1] if (cnt >= 10).any() else []):
         Rr      = Rres[:, mrep]
         Z       = standardize_rows(remove_fa_mode(Rr, areas, n_components=1) if k else Rr)
         r       = Z @ Z.T / Z.shape[1]
@@ -202,6 +260,20 @@ for ses in sessions:
     print(ses.session_id, 'N=%d, dof=%d, median q V1 %.2f PM %.2f' % (N, dof, np.nanmedian(rf.q[rf.roi_name == 'V1']),
                                                                       np.nanmedian(rf.q[rf.roi_name == 'PM'])), flush=True)
     del ses.respmat, R, Rres, out
+
+
+#%% 1b. Sparse-noise RFs v2 (and v1 as rf_*_F_v1) into existing RF tables (tables made before December 2026 had v1)
+for ses in sessions:
+    frf     = os.path.join(resultdir, 'IM_rf_%s.csv' % ses.session_id)
+    if not os.path.exists(frf):
+        continue
+    rf      = pd.read_csv(frf)
+    assert len(rf) == len(ses.celldata)
+    sn      = sparse_noise_rf(ses.celldata)
+    rf      = pd.concat([rf.drop(columns=[c for c in rf.columns if c in sn.columns]), sn], axis=1)
+    rf.to_csv(frf, index=False)
+    print(ses.session_id, 'sparse-noise RFs: %d v2 fits, %d significant' % (rf['rf_az_F'].notna().sum(),
+                                                                            rf['rf_sig_F'].sum()))
 
 
 #%% 5. Cross-fitted RFs (presentation 1 vs 2) and RF properties with the corrected elevation axis
@@ -232,8 +304,7 @@ for ses in sessions:
     ses.load_respmat(calciumversion='deconv', keepraw=False)
     R       = np.asarray(ses.respmat, float) / ses.celldata['meanF'].to_numpy()[:, None]
     img     = ses.trialdata['ImageNumber'].to_numpy()
-    uimg, cnt = np.unique(img, return_counts=True)
-    rep2    = uimg[(cnt >= 2) & (cnt < 10)]
+    rep2, _ = split_images(img)                                   # the training images of the mean fit
     first   = np.array([np.where(img == i)[0][0] for i in rep2])
     second  = np.array([np.where(img == i)[0][1] for i in rep2])
     lam     = rf['lam'].to_numpy()
@@ -261,6 +332,7 @@ for ses in sessions:
 #%% 6. Example neurons for 10i: filters (mean fit, presentation 1, presentation 2) and held-out predictions
 # Chosen by rule, not by eye: in LPE13959 (has sparse-noise RFs), per area the included neurons (10i criteria; V1 also
 # sparse-noise r2 > 0.2, PM not: only one included PM neuron passes that) at fixed percentiles of the RF quality q.
+# The r2 rule is on the v1 fit (rf_r2_F_v1), with which the stored examples were chosen; v2 r2 differs.
 EX_SESSION  = 'LPE13959_2025_02_24'
 EX_PCT      = [95, 75, 50, 5]
 fe          = os.path.join(resultdir, 'IM_examples.npz')
@@ -271,7 +343,7 @@ if not os.path.exists(fe):
     ok      = (rf['q'] > 0.3) & (rf['r_test'] > 0.15) & (rf['ev'] > 0.1)
     ex      = []
     for area in ['V1', 'PM']:
-        idx = np.where(ok & (rf['roi_name'] == area) & ((area == 'PM') | (rf['rf_r2_F'] > 0.2)))[0]
+        idx = np.where(ok & (rf['roi_name'] == area) & ((area == 'PM') | (rf['rf_r2_F_v1'] > 0.2)))[0]
         idx = idx[np.argsort(rf['q'].to_numpy()[idx])]
         ex += [idx[int(round(p / 100 * (len(idx) - 1)))] for p in EX_PCT]
     ex      = np.array(ex)

@@ -6,6 +6,7 @@ labeled counterpart of 06b (within area, delta ori) and 07a (across areas).
 Every comparison differs only in the label of the source neuron; its partners are unlabeled neurons:
     within V1       V1lab-V1unl vs V1unl-V1unl
     within PM       PMlab-PMunl vs PMunl-PMunl
+    within V1, PM   V1lab-V1lab vs V1unl-V1unl, PMlab-PMlab vs PMunl-PMunl (both neurons labeled)
     V1 -> PM (FF)   V1lab-PMunl vs V1unl-PMunl      (feedforward projection neurons with the target area)
     PM -> V1 (FB)   PMlab-V1unl vs PMunl-V1unl      (feedback projection neurons with the target area)
 plus V1lab-PMlab (both labeled) across areas in part 1, and the FF comparison per PM target layer (V1 L2/3 sources,
@@ -39,7 +40,8 @@ from statsmodels.stats.multitest import multipletests
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import load_pairwise
-from rfgeometry.utils.decay_lib import (expdecay, fit_decay, mean_curve, fit_mean_curve, bootstrap_mean_tau,
+from rfgeometry.utils.rf_lib import filter_nearlabeled
+from rfgeometry.utils.decay_lib import (expdecay, fit_decay, mean_curve, bootstrap_mean_tau,
                                        boot_ci, boot_diff, compare_session_tau)
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
@@ -51,18 +53,46 @@ K_FA        = 1
 FATAG, FALABEL = ('_k1', ' (FA k=1)') if K_FA else ('', '')
 # RF estimate (v2 fits in the datasets) and RF filter: 'r2' = RF fit r2 > R2_THR; 'sig' = v2 RF significant vs the
 # session's shuffle null (rf_sig_<RF_TYPE>, p < 0.01) and r2 > R2_THR. Fsmooth: r2 is 1 for interpolated RFs and NaN
-# without an RF estimate. Non-default choices write to out/<variant>/ subfolders.
+# without an RF estimate. 'sig_impute' (RF_TYPE 'F' only): the soma (F) RF where it is significant and not an outlier,
+# otherwise the neuropil (Fneu) RF of the same neuron if that is significant (same shuffle threshold, p < 0.01): more
+# neurons with an RF (PM labeled: median 4 -> ~10 per session), but an imputed RF is the RF of the neuron's location,
+# not its own (celldata['rf_imputed']). Non-default choices write to out/<variant>/ subfolders.
 RF_TYPE     = params['rf_type']     # 'F', 'Fneu' or 'Fsmooth'; a different value is a local override of params['rf_type']
 RF_FILTER   = 'r2'
+# NEAR_LAB: unlabeled neurons only within NEAR_LAB um (3D, distmat_xyz) of a labeled neuron of the session
+# (rf_lib.filter_nearlabeled), so that labeled and unlabeled neurons come from the same part of the field of view
+# (local controls: same retinotopic and anatomical neighbourhood, same imaging depth). None = all unlabeled neurons
+# (outputs in out/); otherwise out/nearlab<NEAR_LAB>/. Labeled neurons are always kept.
+NEAR_LAB    = None
 variant     = [] if (RF_TYPE, RF_FILTER) == (params['rf_type'], 'r2') else ['%s_%s' % (RF_TYPE, RF_FILTER)]
+variant     = variant + ([] if NEAR_LAB is None else ['nearlab%d' % NEAR_LAB])
+variant     = ['_'.join(variant)] if variant else []
 savedir     = pipeline_dir('08a_NC_deltaRF_labeled', 'out', *variant)
 
+def sig_mask(cd, rf_type):
+    """v2 RF above the session's shuffle threshold (rf_sig_<rf_type>) and not an outlier (rf_outlier_<rf_type>, if
+    stored; as corrsign_lib.rf_ok 'sig')."""
+    ok  = cd['rf_sig_' + rf_type].fillna(False).astype(bool).to_numpy()
+    if 'rf_outlier_' + rf_type in cd:
+        ok = ok & (cd['rf_outlier_' + rf_type] != True).to_numpy()
+    return ok
+
 def apply_rf_filter(ses):
-    """RF_FILTER 'sig': neurons whose v2 RF is not significant (rf_sig_<RF_TYPE>) get rf_r2 NaN, so every r2 filter
-    below (here and in corr_lib / geom_lib) drops them."""
+    """RF_FILTER 'sig': neurons without a significant v2 RF get rf_r2 NaN, so every r2 filter below drops them.
+    'sig_impute': neurons without a significant F RF but with a significant Fneu RF get the Fneu RF (az, el, r2) in
+    the F columns (rf_imputed True); neurons with neither get rf_r2 NaN."""
+    cd  = ses.celldata
+    cd['rf_imputed'] = False
     if RF_FILTER == 'sig':
-        cd  = ses.celldata
-        cd['rf_r2_' + RF_TYPE] = cd['rf_r2_' + RF_TYPE].where(cd['rf_sig_' + RF_TYPE].fillna(False).astype(bool))
+        cd['rf_r2_' + RF_TYPE] = cd['rf_r2_' + RF_TYPE].where(sig_mask(cd, RF_TYPE))
+    elif RF_FILTER == 'sig_impute':
+        assert RF_TYPE == 'F', "sig_impute imputes F RFs with Fneu RFs"
+        okF     = sig_mask(cd, 'F')
+        imp     = ~okF & sig_mask(cd, 'Fneu')
+        for v in ['az', 'el', 'r2']:
+            cd.loc[imp, 'rf_%s_F' % v] = cd.loc[imp, 'rf_%s_Fneu' % v]
+        cd['rf_r2_F'] = cd['rf_r2_F'].where(okF | imp)
+        cd['rf_imputed'] = imp
     return ses
 
 R2_THR      = 0.05      # local override of params['r2_thr'] (relaxed: more labeled neurons)
@@ -86,6 +116,8 @@ GROUPS      = {'V1lab-V1unl': ('V1', 'lab', 'V1', 'unl'), 'V1unl-V1unl': ('V1', 
                'V1lab-PMunl': ('V1', 'lab', 'PM', 'unl'), 'V1unl-PMunl': ('V1', 'unl', 'PM', 'unl'),
                'PMlab-V1unl': ('PM', 'lab', 'V1', 'unl'), 'PMunl-V1unl': ('PM', 'unl', 'V1', 'unl'),
                'V1lab-PMlab': ('V1', 'lab', 'PM', 'lab'),
+               # both neurons labeled, within area
+               'V1lab-V1lab': ('V1', 'lab', 'V1', 'lab'), 'PMlab-PMlab': ('PM', 'lab', 'PM', 'lab'),
                # FF per PM target layer, V1 L2/3 sources (labeled V1 neurons are all L2/3; as 07a)
                'V1lab-PMunlL2/3': ('V1', 'lab', 'PM', 'unl', 'sup', 'sup'),
                'V1unl-PMunlL2/3': ('V1', 'unl', 'PM', 'unl', 'sup', 'sup'),
@@ -100,6 +132,7 @@ GROUPS      = {g: v + (None,) * (6 - len(v)) for g, v in GROUPS.items()}
 gnames      = list(GROUPS)
 # comparisons: (labeled source group, unlabeled source group)
 COMPS       = {'Within V1': ('V1lab-V1unl', 'V1unl-V1unl'), 'Within PM': ('PMlab-PMunl', 'PMunl-PMunl'),
+               'Within V1 lab-lab': ('V1lab-V1lab', 'V1unl-V1unl'), 'Within PM lab-lab': ('PMlab-PMlab', 'PMunl-PMunl'),
                'V1 -> PM (FF)': ('V1lab-PMunl', 'V1unl-PMunl'), 'PM -> V1 (FB)': ('PMlab-V1unl', 'PMunl-V1unl'),
                'V1 L2/3 -> PM L2/3': ('V1lab-PMunlL2/3', 'V1unl-PMunlL2/3'),
                'V1 L2/3 -> PM L5': ('V1lab-PMunlL5', 'V1unl-PMunlL5'),
@@ -119,6 +152,8 @@ def bin_session(ses, corr_field, tuning):
     no tuning filter, all pairs in delta ori class 0; tuning=True: both neurons tuned, binned by delta ori."""
     cd      = ses.celldata
     keep    = (cd['rf_r2_' + RF_TYPE] > R2_THR).to_numpy()
+    if NEAR_LAB is not None:
+        keep = keep & np.asarray(filter_nearlabeled(ses, radius=NEAR_LAB))
     if tuning:
         gosi = cd['gOSI'].to_numpy(dtype=float)
         keep = keep & (gosi > np.nanpercentile(gosi, 100 - params['tuned_thr'])) \
@@ -162,7 +197,7 @@ def to_means(S, C, min_counts=MIN_COUNTS):
     with np.errstate(invalid='ignore', divide='ignore'):
         return np.where(C >= min_counts, S / C, np.nan)
 
-results = {}
+results, rfcounts = {}, []
 for s, (protocols, corr_field) in STIMSETS.items():
     A, B = dict(S=[], C=[], ns=[], ids=[]), dict(S=[], C=[], ns=[], ids=[])
     for protocol in protocols:
@@ -171,6 +206,11 @@ for s, (protocols, corr_field) in STIMSETS.items():
             if protocol == 'SP':
                 del ses.calciumdata                         # correlations are precomputed (01b)
             apply_rf_filter(ses)
+            cd = ses.celldata
+            for (area, lab), g in cd[cd['roi_name'].isin(['V1', 'PM'])].groupby(['roi_name', 'labeled']):
+                rfcounts.append(dict(stimset=s, protocol=protocol, session_id=ses.session_id, area=area, label=lab,
+                                     n=len(g), n_rf=int((g['rf_r2_' + RF_TYPE] > R2_THR).sum()),
+                                     n_imputed=int((g['rf_imputed'] & (g['rf_r2_' + RF_TYPE] > R2_THR)).sum())))
             load_pairwise([ses], protocol=protocol, corr_fields=[corr_field], pair_fields=['distmat_xyz'])
             Sa, Ca, na = bin_session(ses, corr_field, tuning=False)
             A['S'].append(Sa[:, 0]), A['C'].append(Ca[:, 0]), A['ns'].append(na), A['ids'].append(ses.session_id)
@@ -187,6 +227,10 @@ for s, (protocols, corr_field) in STIMSETS.items():
         d['M'] = to_means(d['S'], d['C'])
     results[s] = dict(A=A, B=B, corr_field=corr_field)
 
+rfcounts = pd.DataFrame(rfcounts)
+rfcounts.to_csv(os.path.join(savedir, 'RF_counts_%s_%s.csv' % (RF_TYPE, RF_FILTER)), index=False)
+print('Neurons with an RF per session (median; %s, %s), of which imputed:' % (RF_TYPE, RF_FILTER))
+print(rfcounts.groupby(['stimset', 'area', 'label'])[['n', 'n_rf', 'n_imputed']].median())
 for s, r in results.items():
     print('%s: %d sessions (delta RF, all pairs), %d sessions (delta ori, GR tuning)' % (s, len(r['A']['ids']), len(r['B']['ids'])))
     for ig, g in enumerate(gnames):
@@ -454,7 +498,7 @@ my_savefig(fig, savedir, 'Tau_lab_vs_unl_meancurve_%s_%s' % (RF_TYPE, params['ca
 # ##############################################################################################################
 #%% Figures: correlation vs delta RF per delta ori, one figure per area pair (within V1, within PM, V1-PM), columns
 # = source populations (unlabeled first, then labeled), rows = stimulus sets; y axis shared per row
-FIGSETS = {'WithinV1': ['V1unl-V1unl', 'V1lab-V1unl'], 'WithinPM': ['PMunl-PMunl', 'PMlab-PMunl'],
+FIGSETS = {'WithinV1': ['V1unl-V1unl', 'V1lab-V1unl', 'V1lab-V1lab'], 'WithinPM': ['PMunl-PMunl', 'PMlab-PMunl', 'PMlab-PMlab'],
            'V1PM': ['V1unl-PMunl', 'V1lab-PMunl', 'PMlab-V1unl', 'V1lab-PMlab'],
            'V1PMlayers': ['V1unl-PMunlL2/3', 'V1lab-PMunlL2/3', 'V1unl-PMunlL5', 'V1lab-PMunlL5'],
            'PMV1layers': ['PMunlL2/3-V1unl', 'PMlabL2/3-V1unl', 'PMunlL5-V1unl', 'PMlabL5-V1unl']}
@@ -525,82 +569,100 @@ for _, rw in stats_dori.iterrows():
           % (rw.stimset, rw.comparison, rw.deltaori, rw.lab, rw.unl, rw.lab_minus_unl, rw.n_ses,
              format_pval(rw.p_ttest) if np.isfinite(rw.p_ttest) else 'nan'))
 
-#%% Figures: the same as markers (mean over sessions per bin) with the exponential decay fitted to each mean curve
-# (decay_lib.fit_mean_curve; n.f. = no fit / no decay), tau per delta ori in the legend right of each panel
-xx      = np.linspace(0, drf_edges[-1], 200)
-taurows = []
+#%% Label x tuning interaction: is the iso - ortho difference of the matched - distant RF effect different for labeled
+# and unlabeled sources (same partners)? Per session (iso - ortho)_lab - (iso - ortho)_unl, paired over sessions
+# (as the layer x tuning test of 07a); a significant iso - ortho effect for one group alone does not show a difference.
+def label_tuning_interaction(iso_ortho_fun, name, desc):
+    """iso_ortho_fun(s, r) -> sessions x groups (iso - ortho of the matched - distant RF effect); figure and table
+    of (iso - ortho)_lab - (iso - ortho)_unl per comparison, paired over sessions."""
+    introws = []
+    fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
+    for i_s, (s, r) in enumerate(results.items()):
+        iso_ortho = iso_ortho_fun(s, r)                                     # sessions x groups
+        for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
+            il, iu  = gnames.index(glab), gnames.index(gunl)
+            a, b    = iso_ortho[:, il], iso_ortho[:, iu]
+            ok      = np.isfinite(a) & np.isfinite(b)
+            n, d, pt, pw = paired_test(a, b)
+            p_lab   = stats.wilcoxon(a[np.isfinite(a)]).pvalue if np.isfinite(a).sum() > 2 else np.nan
+            p_unl   = stats.wilcoxon(b[np.isfinite(b)]).pvalue if np.isfinite(b).sum() > 2 else np.nan
+            introws.append(dict(stimset=s, comparison=comp, n_paired=n, iso_ortho_lab=np.nanmean(a), p_lab_vs_0=p_lab,
+                                iso_ortho_unl=np.nanmean(b), p_unl_vs_0=p_unl, interaction=d,
+                                sem=np.std(a[ok] - b[ok]) / np.sqrt(ok.sum()) if ok.sum() else np.nan,
+                                n_lab_larger=np.sum(a[ok] > b[ok]), p_ttest=pt, p_wilcoxon=pw))
+            ax      = axes[i_s, ic]
+            ax.plot([0, 1], np.stack([b[ok], a[ok]]), color='grey', lw=0.4, alpha=0.5)
+            for ix, (v, clr) in enumerate([(b[ok], CLR_UNL), (a[ok], CLR_LAB)]):
+                ax.scatter(np.full(len(v), ix), v, s=5, color=clr, linewidths=0)
+                if len(v):
+                    ax.errorbar(ix + 0.15, v.mean(), yerr=stats.sem(v) if len(v) > 1 else 0, fmt='o', color='k', ms=2.5)
+            ax.axhline(0, color='k', lw=0.5, ls=':')
+            ax.set_xticks([0, 1], [gunl, glab], fontsize=5)
+            ax.set_xlim([-0.5, 1.5])
+            ax.set_title('%s, %s\nlabel x tuning: %s (n=%d)' % (s, comp, format_pval(pw) if np.isfinite(pw) else 'nan', n),
+                         fontsize=6)
+            ax.set_ylabel('Iso - ortho\n(matched - distant RF)')
+    sns.despine(fig=fig, top=True, right=True, offset=3)
+    plt.tight_layout()
+    my_savefig(fig, savedir, 'Corr_%s_label_interaction_%s_%s' % (name, RF_TYPE, params['calciumversion'] + FATAG))
+    intstats = pd.DataFrame(introws)
+    intstats.to_csv(os.path.join(savedir, 'Corr_%s_label_interaction_%s_%s.csv'
+                                 % (name, RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+    print('Label x tuning (%s): (iso - ortho)_lab' % desc + ' - (iso - ortho)_unl of the matched - distant RF effect, paired over sessions:')
+    for _, rw in intstats.iterrows():
+        print('  %-16s %-14s: lab %+.4f (vs 0 %s), unl %+.4f (vs 0 %s), lab - unl %+.4f +- %.4f (%d/%d lab larger, W %s)'
+              % (rw.stimset, rw.comparison, rw.iso_ortho_lab, format_pval(rw.p_lab_vs_0), rw.iso_ortho_unl,
+                 format_pval(rw.p_unl_vs_0), rw.interaction, rw['sem'], rw.n_lab_larger, rw.n_paired,
+                 format_pval(rw.p_wilcoxon) if np.isfinite(rw.p_wilcoxon) else 'nan'))
+    return intstats
+
+def iso_ortho_0_90(s, r):
+    nr, fr  = matched_distant(r['B']['S'], r['B']['C'])
+    return (nr - fr)[:, :, 0] - (nr - fr)[:, :, -1]
+
+intstats = label_tuning_interaction(iso_ortho_0_90, 'iso_ortho', 'delta ori 0 vs 90')
+
+
+#%% Iso- vs ortho-tuned pairs pooled over neighbouring delta ori classes (iso 0-22.5, ortho 67.5-90 deg, as 06x / 07i):
+# more pairs per session and bin than delta ori 0 vs 90 alone. Correlation vs delta RF, iso vs ortho, per source group
+# (figure sets as above), and the label x tuning interaction with the pooled classes.
+ISO, ORTHO  = [0, 1], [3, 4]                    # delta ori classes (indices into deltaoris)
+CLR_IO      = {'iso': clrs_dori[0], 'ortho': clrs_dori[-1]}
+pooled      = {}
+for s, r in results.items():
+    S, C    = r['B']['S'], r['B']['C']          # sessions x groups x delta ori x delta RF
+    Sio     = np.stack([S[:, :, ISO].sum(2), S[:, :, ORTHO].sum(2)], axis=2)
+    Cio     = np.stack([C[:, :, ISO].sum(2), C[:, :, ORTHO].sum(2)], axis=2)
+    pooled[s] = dict(S=Sio, C=Cio, M=to_means(Sio, Cio))   # sessions x groups x (iso, ortho) x delta RF
+
 for fname, groups in FIGSETS.items():
-    fig, axes = plt.subplots(len(STIMSETS), len(groups), figsize=panel_figsize(len(groups) + 1, len(STIMSETS)),
+    fig, axes = plt.subplots(len(STIMSETS), len(groups), figsize=panel_figsize(len(groups), len(STIMSETS)),
                              squeeze=False, sharey='row')
     for i_s, (s, r) in enumerate(results.items()):
+        M   = pooled[s]['M']
         for ic, g in enumerate(groups):
             ax  = axes[i_s, ic]
             ig  = gnames.index(g)
-            for io, d in enumerate(deltaoris):
-                m   = mean_curve(r['B']['M'][:, ig, io])
-                fit = fit_mean_curve(drf_centers, m)
-                ax.plot(drf_centers, m, 'o', ms=2, color=clrs_dori[io])
-                if np.all(np.isfinite(fit)):
-                    ax.plot(xx, expdecay(xx, *fit), color=clrs_dori[io], lw=0.8)
-                ax.plot([], [], 'o-', ms=2, lw=0.8, color=clrs_dori[io],
-                        label='%g$\\degree$: $\\tau$ = %s' % (d, '%.1f$\\degree$' % fit[1] if np.isfinite(fit[1]) else 'n.f.'))
-                taurows.append(dict(stimset=s, group=g, dori=d, a=fit[0], tau=fit[1], c=fit[2]))
+            for k, io in enumerate(['iso', 'ortho']):
+                shaded_error(drf_centers, M[:, ig, k], error='sem', ax=ax, color=CLR_IO[io])
+                ax.plot([], [], color=CLR_IO[io], label='%s (n=%d)' % (io, np.sum(np.any(np.isfinite(M[:, ig, k]), 1))))
             ax.axhline(0, color='k', lw=0.5, ls=':')
             ax.set_xlim([0, drf_edges[-1]])
             ax.set_title('%s\n%s' % (s, g))
             ax.set_xlabel('$\\Delta$RF (deg)')
             ax.tick_params(labelleft=True)
-            ax.legend(frameon=False, fontsize=4, loc='upper left', bbox_to_anchor=(1, 1), handlelength=1.5)
+            ax.legend(frameon=False, fontsize=5)
         axes[i_s, 0].set_ylabel(corrlabel(r['corr_field']))
+    fig.suptitle('Iso (0-22.5$\\degree$) vs ortho (67.5-90$\\degree$) tuned pairs', fontsize=7)
     sns.despine(fig=fig, top=True, right=True, offset=3)
     plt.tight_layout()
-    my_savefig(fig, savedir, 'Corr_deltaRF_deltaori_fit_%s_%s_%s' % (fname, RF_TYPE, params['calciumversion'] + FATAG))
-pd.DataFrame(taurows).to_csv(os.path.join(savedir, 'Tau_meancurve_deltaori_lab_unl_%s_%s.csv'
-                                          % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
+    my_savefig(fig, savedir, 'Corr_deltaRF_iso_ortho_%s_%s_%s' % (fname, RF_TYPE, params['calciumversion'] + FATAG))
 
-#%% Label x tuning interaction: is the iso - ortho difference of the matched - distant RF effect different for labeled
-# and unlabeled sources (same partners)? Per session (iso - ortho)_lab - (iso - ortho)_unl, paired over sessions
-# (as the layer x tuning test of 07a); a significant iso - ortho effect for one group alone does not show a difference.
-introws = []
-fig, axes = plt.subplots(len(STIMSETS), len(COMPS), figsize=panel_figsize(len(COMPS), len(STIMSETS)), squeeze=False)
-for i_s, (s, r) in enumerate(results.items()):
-    nr, fr  = matched_distant(r['B']['S'], r['B']['C'])
-    iso_ortho = (nr - fr)[:, :, 0] - (nr - fr)[:, :, -1]                # sessions x groups
-    for ic, (comp, (glab, gunl)) in enumerate(COMPS.items()):
-        il, iu  = gnames.index(glab), gnames.index(gunl)
-        a, b    = iso_ortho[:, il], iso_ortho[:, iu]
-        ok      = np.isfinite(a) & np.isfinite(b)
-        n, d, pt, pw = paired_test(a, b)
-        p_lab   = stats.wilcoxon(a[np.isfinite(a)]).pvalue if np.isfinite(a).sum() > 2 else np.nan
-        p_unl   = stats.wilcoxon(b[np.isfinite(b)]).pvalue if np.isfinite(b).sum() > 2 else np.nan
-        introws.append(dict(stimset=s, comparison=comp, n_paired=n, iso_ortho_lab=np.nanmean(a), p_lab_vs_0=p_lab,
-                            iso_ortho_unl=np.nanmean(b), p_unl_vs_0=p_unl, interaction=d,
-                            sem=np.std(a[ok] - b[ok]) / np.sqrt(ok.sum()) if ok.sum() else np.nan,
-                            n_lab_larger=np.sum(a[ok] > b[ok]), p_ttest=pt, p_wilcoxon=pw))
-        ax      = axes[i_s, ic]
-        ax.plot([0, 1], np.stack([b[ok], a[ok]]), color='grey', lw=0.4, alpha=0.5)
-        for ix, (v, clr) in enumerate([(b[ok], CLR_UNL), (a[ok], CLR_LAB)]):
-            ax.scatter(np.full(len(v), ix), v, s=5, color=clr, linewidths=0)
-            if len(v):
-                ax.errorbar(ix + 0.15, v.mean(), yerr=stats.sem(v) if len(v) > 1 else 0, fmt='o', color='k', ms=2.5)
-        ax.axhline(0, color='k', lw=0.5, ls=':')
-        ax.set_xticks([0, 1], [gunl, glab], fontsize=5)
-        ax.set_xlim([-0.5, 1.5])
-        ax.set_title('%s, %s\nlabel x tuning: %s (n=%d)' % (s, comp, format_pval(pw) if np.isfinite(pw) else 'nan', n),
-                     fontsize=6)
-        ax.set_ylabel('Iso - ortho\n(matched - distant RF)')
-sns.despine(fig=fig, top=True, right=True, offset=3)
-plt.tight_layout()
-my_savefig(fig, savedir, 'Corr_iso_ortho_label_interaction_%s_%s' % (RF_TYPE, params['calciumversion'] + FATAG))
-intstats = pd.DataFrame(introws)
-intstats.to_csv(os.path.join(savedir, 'Corr_iso_ortho_label_interaction_%s_%s.csv'
-                             % (RF_TYPE, params['calciumversion'] + FATAG)), index=False)
-print('Label x tuning: (iso - ortho)_lab - (iso - ortho)_unl of the matched - distant RF effect, paired over sessions:')
-for _, rw in intstats.iterrows():
-    print('  %-16s %-14s: lab %+.4f (vs 0 %s), unl %+.4f (vs 0 %s), lab - unl %+.4f +- %.4f (%d/%d lab larger, W %s)'
-          % (rw.stimset, rw.comparison, rw.iso_ortho_lab, format_pval(rw.p_lab_vs_0), rw.iso_ortho_unl,
-             format_pval(rw.p_unl_vs_0), rw.interaction, rw['sem'], rw.n_lab_larger, rw.n_paired,
-             format_pval(rw.p_wilcoxon) if np.isfinite(rw.p_wilcoxon) else 'nan'))
+def iso_ortho_pooled(s, r):
+    nr, fr  = matched_distant(pooled[s]['S'], pooled[s]['C'])
+    return (nr - fr)[:, :, 0] - (nr - fr)[:, :, 1]
+
+intstats_pooled = label_tuning_interaction(iso_ortho_pooled, 'iso_ortho_pooled', 'iso 0-22.5 vs ortho 67.5-90')
 
 
 #%% ##############################################################################################################

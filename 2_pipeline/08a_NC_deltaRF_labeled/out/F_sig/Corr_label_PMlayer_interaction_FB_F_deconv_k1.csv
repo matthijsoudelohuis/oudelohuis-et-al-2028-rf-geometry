@@ -1,0 +1,5 @@
+stimset,measure,n_paired,lab_minus_unl_L23,p_L23_vs_0,lab_minus_unl_L5,p_L5_vs_0,interaction,sem,n_L23_larger,p_ttest,p_wilcoxon
+Grating Stimuli,matched RF,0,,,-0.003823820010554692,0.4375,,,0,,
+Grating Stimuli,matched - distant,0,,,-0.0014311715223378533,0.8125,,,0,,
+Spontaneous,matched RF,0,,,0.004064035381535912,0.3125,,,0,,
+Spontaneous,matched - distant,0,,,0.00114437991989508,1.0,,,0,,

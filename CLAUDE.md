@@ -211,7 +211,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   CSI for iso-tuned (Δori 0–22.5) and ortho-tuned (67.5–90) pairs; the fraction of significantly positive / negative
   pairs vs |ΔRF| (`06w_corr_sign_drf`: V1–V1 and PM–PM, SP and GR, k = 1, v2 shuffle-significant RFs (`rf_ok` 'sig';
   with the r² filter mislocalized RFs make both fractions rise again beyond ~40° in V1, also at r² > 0.2; |ΔRF| clipped
-  at 55°, beyond that the fractions are noisy; the same in 06x, 07h, 07i, 08g), from the 01b
+  at 55°, beyond that the fractions are noisy; the same in 06x, 07h, 07i, 08g; `NOISE_THR` switch: noise_level < 20
+  variant in `out/noise20/`, same conclusions), from the 01b
   significance; layout of 05b: exponential decay of the positive fraction, bump fit, bootstrap CI and
   leave-one-session-out test of the peak of the negative fraction; and the |ΔRF| profiles within anatomical distance
   bands: |ΔRF| predicts on top of ΔXY), the same for V1–PM in `07h_ana_corr_sign_peak_across` (no distance bands);
@@ -266,8 +267,13 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   0.05, ≥ 20 pairs per bin, `min_ncells=5`), because the labeled populations are small (PM: median ~35 labeled neurons
   per session); the tuning filter is not relaxed (gOSI above the session median, as 07a: `tuning_var > 0.01` removed
   the V1–PM iso − ortho effect). Switches at the top: `K_FA` (1 = first FA mode removed per area (and condition), from
-  01b, outputs `_k1`), `RF_TYPE` (F/Fneu/Fsmooth, v2) and `RF_FILTER` (`r2` or `sig` = v2 shuffle
-  significance); non-default choices write to `out/<variant>/`. The old 07 scripts are in `deprecated/`.
+  01b, outputs `_k1`), `RF_TYPE` (F/Fneu/Fsmooth, v2), `RF_FILTER` (`r2` (default); `sig` = v2 shuffle
+  significance; `sig_impute` = significant F RF, else the neuron's significant Fneu RF: 2.5x more labeled PM neurons
+  but the matched − distant effect collapses, also for unlabeled pairs, so not usable) and `NEAR_LAB` (None (default)
+  or µm: unlabeled neurons only within that 3D distance of a labeled neuron, `rf_lib.filter_nearlabeled`); non-default
+  choices write to `out/<variant>/`. Groups include lab–lab within area (V1lab-V1lab, PMlab-PMlab vs unl–unl); the
+  Δori part also pools iso (0–22.5) vs ortho (67.5–90) for more pairs (`Corr_deltaRF_iso_ortho_*`, pooled label × tuning
+  test). Grating stimuli = GR + GN pooled in the ΔRF part; the Δori part uses GR sessions (and SP with GR tuning) only. The old 07 scripts are in `deprecated/`.
   Offset model (`geom_lib.fit_offset_model`): harmonic baseline per |ΔRF| bin shared by all pairs (so estimated mostly
   from unlabeled sources) plus five offsets for labeled-source pairs (level, center, surround A2/A1/B2), per session,
   then across sessions; explained and validated on simulated sessions in `08d_offset_model_validation` (recovery per

@@ -368,7 +368,7 @@ def rf_ok(celldata, rf_filter, rf_type=None, r2_thr=None):
 
 
 def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alpha=None, min_dist=None, xvar='drf',
-                  dxy_range=None, tuned_thr=None, dori_range=None, r2_thr=None):
+                  dxy_range=None, tuned_thr=None, dori_range=None, r2_thr=None, noise_thr=None):
     """Per session, area pair and correlation field (e.g. ['trace_corr', 'trace_corr_FA'] = 0 and 1 FA factors removed):
     pair-weighted profiles (bins redges of xvar: 'drf' = |delta RF| in deg, 'dxy' = anatomical distance in um,
     within-area pairs only) of the mean correlation and the fractions of significantly positive and negative pairs
@@ -385,6 +385,7 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
     dori_range (lo, hi): only pairs with lo <= delta preferred orientation (ses.delta_pref, 0-90 deg) <= hi, e.g.
     (0, 22.5) iso-tuned, (67.5, 90) ortho-tuned, (45, 45) one delta ori (06x, 07i). Needs load_pairwise with
     delta_pref=True (the default).
+    noise_thr: both neurons with celldata['noise_level'] < noise_thr (Rupprecht et al. 2021); None = no noise filter.
     Returns dict stat -> array (areapairs, corr_fields, sessions, bins) for 'mean', 'pos', 'neg', and 'count'
     (areapairs, sessions, bins)."""
     from rfgeometry.utils.corr_lib import corr_sign_masks
@@ -402,6 +403,8 @@ def sign_profiles(sessions, corr_fields, areapairs, redges, rf_filter='sig', alp
         drf     = np.sqrt(daz ** 2 + dele ** 2)
         dxy     = ses.distmat_xy
         ok      = np.ones(N, dtype=bool) if rf_filter is None else rf_ok(cd, rf_filter, r2_thr=r2_thr)
+        if noise_thr is not None:
+            ok      = ok & (cd['noise_level'].to_numpy(dtype=float) < noise_thr)
         if tuned_thr:
             gosi    = cd['gOSI'].to_numpy(dtype=float)
             ok      = ok & (gosi > np.nanpercentile(gosi, 100 - tuned_thr))

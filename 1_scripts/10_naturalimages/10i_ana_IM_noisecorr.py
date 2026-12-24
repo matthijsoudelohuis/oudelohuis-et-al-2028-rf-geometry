@@ -111,12 +111,14 @@ for area, clr in zip(['V1', 'PM'], get_clr_areas(['V1', 'PM'])):
 axes[0].axvline(Q_THR, color='k', ls=':', lw=0.5)
 axes[0].set_xlabel('RF quality r_test / r_max')
 axes[0].legend(frameon=False)
-sn      = RF[(RF['session_id'] == 'LPE13959_2025_02_24') & RF['good'] & (RF['rf_r2_F'] > 0.2)]
+# sparse-noise RFs v2 (10h: block-center coordinates; the v1 RFs of celldata.csv sit half a block = 2.6 deg left and
+# down on this 5 deg grid), shuffle-significant (rf_sig_F) instead of v1 r2 > 0.2
+sn      = RF[(RF['session_id'] == 'LPE13959_2025_02_24') & RF['good'] & RF['rf_sig_F'].astype(bool)]
 for ia, (c_im, c_sn, lab) in enumerate([('rf_az_IM', 'rf_az_F', 'azimuth'), ('rf_el_IM', 'rf_el_F', 'elevation')]):
     ax  = axes[1 + ia]
     ax.scatter(sn[c_sn], sn[c_im], s=1, c='k', alpha=0.3)
     r   = np.corrcoef(sn[c_sn], sn[c_im])[0, 1] if len(sn) > 3 else np.nan
-    ax.set_title('%s: r = %.2f (n=%d)' % (lab, r, len(sn)), fontsize=6)
+    ax.set_title('%s: r = %.2f (n=%d)\nmedian IM - SN %+.1f deg' % (lab, r, len(sn), np.median(sn[c_im] - sn[c_sn])), fontsize=6)
     ax.set_xlabel('sparse noise (deg)')
     ax.set_ylabel('natural images (deg)')
     lim = [min(sn[c_sn].min(), sn[c_im].min()), max(sn[c_sn].max(), sn[c_im].max())] if len(sn) else [0, 1]
@@ -129,8 +131,10 @@ axes[3].legend(frameon=False, fontsize=5)
 fig.tight_layout()
 my_savefig(fig, savedir, 'IM_RF_quality_position_orientation')
 if len(sn):
-    print('sparse noise vs IM, LPE13959: az r=%.2f, el r=%.2f, median |d| = %.1f deg' % (
-        np.corrcoef(sn['rf_az_F'], sn['rf_az_IM'])[0, 1], np.corrcoef(sn['rf_el_F'], sn['rf_el_IM'])[0, 1],
+    print('sparse noise (v2) vs IM, LPE13959 (n=%d): az r=%.2f, el r=%.2f, median IM - SN az %+.1f el %+.1f deg, '
+          'median |d| = %.1f deg' % (
+        len(sn), np.corrcoef(sn['rf_az_F'], sn['rf_az_IM'])[0, 1], np.corrcoef(sn['rf_el_F'], sn['rf_el_IM'])[0, 1],
+        np.median(sn['rf_az_IM'] - sn['rf_az_F']), np.median(sn['rf_el_IM'] - sn['rf_el_F']),
         np.median(np.hypot(sn['rf_az_F'] - sn['rf_az_IM'], sn['rf_el_F'] - sn['rf_el_IM']))))
 
 
@@ -297,8 +301,8 @@ for i, n in enumerate(D['ex']):
         F   = D[key][:, i].reshape(ny, nx)
         v   = np.abs(F).max()
         ax.pcolormesh(D['az_c'], D['el_c'], F, cmap='RdBu_r', vmin=-v, vmax=v, shading='nearest', rasterized=True)
-        if c['rf_r2_F'] > 0.2:
-            ax.plot(c['rf_az_F'], c['rf_el_F'], 'k+', ms=5, mew=0.8)      # sparse-noise RF center
+        if c['rf_sig_F']:
+            ax.plot(c['rf_az_F'], c['rf_el_F'], 'k+', ms=5, mew=0.8)      # sparse-noise RF center (v2, significant)
         ax.plot(c['rf_az_IM'], c['rf_el_IM'], 'o', mfc='none', mec='k', ms=5, mew=0.6)
         ax.set_xlim(max(0, c['rf_az_IM'] - 35), min(135, c['rf_az_IM'] + 35))
         ax.set_aspect('equal')

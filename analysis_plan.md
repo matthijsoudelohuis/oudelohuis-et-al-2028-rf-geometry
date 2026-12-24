@@ -537,7 +537,8 @@ offset model) rather than per-bin 2D maps.
 **Result (10h/10i, December 2026; 5 sessions, cross-fitted pair measures, per session then mean ± SEM).**
 - Full report with figures: `2_pipeline/10i_ana_IM_noisecorr/out/report_IM_noisecorr.md`. Inclusion now also requires
   explainable variance > 0.1 (q is meaningless when the ceiling is ~0; removed 12% of PM, 1% of V1 neurons).
-- RFs: 17-54% of neurons included (V1 > PM). Position vs sparse noise (LPE13959): az r = 0.76, el r = 0.60.
+- RFs: 17-54% of neurons included (V1 > PM). Position vs sparse noise (LPE13959, RF v2, significant): az r = 0.80, el r = 0.52,
+  median offset IM − SN −1.7° az, +1.1° el (with v1 RFs +3.9° el: the v1 half-block shift).
 - ΔRF decay replicates within areas: near - far V1-V1 +0.0050 ± 0.0012 (k1 +0.0042 ± 0.0003), PM-PM +0.0053 / +0.0040;
   V1-PM +0.0023 ± 0.0008 (p = 0.05), k1 +0.0007 ± 0.0003 (p = 0.08): not significant.
 - At matched |ΔRF| (k1, per SD): cross-fitted filter cosine V1 +0.007, PM +0.006, V1-PM +0.004 (all p < 0.01); signal

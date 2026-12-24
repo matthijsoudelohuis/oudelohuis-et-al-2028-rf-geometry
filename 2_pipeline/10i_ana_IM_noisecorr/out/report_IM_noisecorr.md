@@ -49,8 +49,12 @@ almost no included PM neuron in this session has a good sparse-noise RF). Red an
   responses rise steeply only at high predictions, a nonlinearity the linear filter misses.
 
 Across the 5 sessions the median correlation (cosine) between the two filters of the same neuron is 0.46-0.57 in V1 and
-0.25-0.38 in PM. Natural-image and sparse-noise positions agree (LPE13959: azimuth r = 0.76, elevation r = 0.60,
-median distance 6.7°). Filter orientations are mostly horizontal and vertical.
+0.25-0.38 in PM. Natural-image and sparse-noise positions agree (LPE13959, sparse-noise RF v2, shuffle-significant,
+n = 798: azimuth r = 0.80, elevation r = 0.52, median distance 5.4°; median offset natural images − sparse noise
+−1.7° azimuth, +1.1° elevation). An earlier version compared with the v1 sparse-noise RFs, which sit half a block
+(2.6° on this 5° grid) left and down; that showed a +3.9° elevation offset. The remaining 1-2° is a third of a block.
+The elevation correlation is lower than azimuth because the RFs span only ~16° in elevation; a few sparse-noise fits
+pinned at the top or bottom screen edge also pull it down. Filter orientations are mostly horizontal and vertical.
 
 ![RF quality, position and orientation](IM_RF_quality_position_orientation.png)
 

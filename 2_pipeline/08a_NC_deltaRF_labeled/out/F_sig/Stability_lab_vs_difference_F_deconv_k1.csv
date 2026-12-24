@@ -1,0 +1,161 @@
+stimset,comparison,measure,values,n_ses,mean,sd,t
+Grating Stimuli,Within V1,mean (all dRF),lab,19,0.005054022593182921,0.003078273460879655,7.156600614605693
+Grating Stimuli,Within V1,mean (all dRF),unl,19,0.005587655538393754,0.003046462330340748,7.994855403463825
+Grating Stimuli,Within V1,mean (all dRF),lab - unl,19,-0.0005336329452108315,0.0017674819451742453,-1.3160259359190685
+Grating Stimuli,Within V1,matched - distant,lab,19,0.004832778559662434,0.0029489015820524773,7.143538965928002
+Grating Stimuli,Within V1,matched - distant,unl,19,0.004833724828388443,0.0013960845283539978,15.092007410661722
+Grating Stimuli,Within V1,matched - distant,lab - unl,19,-9.462687260096934e-07,0.0019822202023455637,-0.0020808433620182467
+Grating Stimuli,Within V1,split-half r (curve vs dRF),lab,19,0.93965997156494,,
+Grating Stimuli,Within V1,split-half r (curve vs dRF),lab - unl,19,-0.06306387167460485,,
+Grating Stimuli,Within PM,mean (all dRF),lab,6,0.0144422727266926,0.0067457746682033125,5.2442010957257414
+Grating Stimuli,Within PM,mean (all dRF),unl,6,0.016321945874784517,0.00912521720587322,4.38131368279261
+Grating Stimuli,Within PM,mean (all dRF),lab - unl,6,-0.0018796731480919184,0.004762417694427242,-0.9667862819810588
+Grating Stimuli,Within PM,matched - distant,lab,6,0.000898268285722497,0.004439079040716479,0.4956656396434769
+Grating Stimuli,Within PM,matched - distant,unl,6,0.00426595627523037,0.0032336244465958003,3.2314872403747907
+Grating Stimuli,Within PM,matched - distant,lab - unl,6,-0.0033676879895078726,0.005109689501251528,-1.6144067433399156
+Grating Stimuli,Within PM,split-half r (curve vs dRF),lab,6,-0.3235728507464291,,
+Grating Stimuli,Within PM,split-half r (curve vs dRF),lab - unl,6,0.25904992185217834,,
+Grating Stimuli,Within V1 lab-lab,mean (all dRF),lab,19,0.006664485652488012,0.005513309054435892,5.26903519883383
+Grating Stimuli,Within V1 lab-lab,mean (all dRF),unl,19,0.005587655538393754,0.003046462330340748,7.994855403463825
+Grating Stimuli,Within V1 lab-lab,mean (all dRF),lab - unl,19,0.0010768301140942594,0.004479235217773154,1.0479006835974476
+Grating Stimuli,Within V1 lab-lab,matched - distant,lab,15,0.006962110927528709,0.00867072527697315,3.1097905671600556
+Grating Stimuli,Within V1 lab-lab,matched - distant,unl,15,0.005073583327950504,0.0013565891415324182,14.48478624305599
+Grating Stimuli,Within V1 lab-lab,matched - distant,lab - unl,15,0.0018885275995782038,0.00816002565218645,0.8963496260651618
+Grating Stimuli,Within V1 lab-lab,split-half r (curve vs dRF),lab,16,0.7344006152001085,,
+Grating Stimuli,Within V1 lab-lab,split-half r (curve vs dRF),lab - unl,16,0.4131334907558812,,
+Grating Stimuli,Within PM lab-lab,mean (all dRF),lab,3,0.018473151284346533,0.012174174766078918,2.628222217537618
+Grating Stimuli,Within PM lab-lab,mean (all dRF),unl,3,0.020766973230799846,0.011734441870901629,3.065288758587065
+Grating Stimuli,Within PM lab-lab,mean (all dRF),lab - unl,3,-0.0022938219464533095,0.010374834854707542,-0.382947411733588
+Grating Stimuli,Within PM lab-lab,matched - distant,lab,1,0.007811901212698124,,
+Grating Stimuli,Within PM lab-lab,matched - distant,unl,1,0.0032353100713485112,,
+Grating Stimuli,Within PM lab-lab,matched - distant,lab - unl,1,0.004576591141349613,,
+Grating Stimuli,Within PM lab-lab,split-half r (curve vs dRF),lab,1,,,
+Grating Stimuli,Within PM lab-lab,split-half r (curve vs dRF),lab - unl,1,,,
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),lab,17,0.004130858080640638,0.004408723965004405,3.863241229460953
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),unl,17,0.003888287060808787,0.0038745771748385717,4.137694909923948
+Grating Stimuli,V1 -> PM (FF),mean (all dRF),lab - unl,17,0.00024257101983184934,0.003245833306392472,0.3081322551317667
+Grating Stimuli,V1 -> PM (FF),matched - distant,lab,15,0.0016683915295456432,0.0032580303752481315,1.9833002963920117
+Grating Stimuli,V1 -> PM (FF),matched - distant,unl,15,0.0015165713121990546,0.0016363852765500803,3.589408631117752
+Grating Stimuli,V1 -> PM (FF),matched - distant,lab - unl,15,0.00015182021734658942,0.002966257869213701,0.19822860969157688
+Grating Stimuli,V1 -> PM (FF),split-half r (curve vs dRF),lab,16,0.028794978247781183,,
+Grating Stimuli,V1 -> PM (FF),split-half r (curve vs dRF),lab - unl,16,0.1694355078749631,,
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),lab,6,0.005149575441294941,0.002275615123514418,5.543042886645763
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),unl,6,0.006054105420244478,0.005234984012978686,2.83276302121484
+Grating Stimuli,PM -> V1 (FB),mean (all dRF),lab - unl,6,-0.0009045299789495367,0.004250370775997955,-0.5212808534230897
+Grating Stimuli,PM -> V1 (FB),matched - distant,lab,6,0.0013375379268062444,0.0035548652514751783,0.9216342112927621
+Grating Stimuli,PM -> V1 (FB),matched - distant,unl,6,0.0014222295155373974,0.0010609339502339991,3.2836507960028727
+Grating Stimuli,PM -> V1 (FB),matched - distant,lab - unl,6,-8.469158873115276e-05,0.003024618044990552,-0.06858756206938456
+Grating Stimuli,PM -> V1 (FB),split-half r (curve vs dRF),lab,6,-0.08989075993870603,,
+Grating Stimuli,PM -> V1 (FB),split-half r (curve vs dRF),lab - unl,6,-0.5550108909867874,,
+Grating Stimuli,V1 L2/3 -> PM L2/3,mean (all dRF),lab,15,0.003948752087434502,0.004156846323352948,3.6790994622576694
+Grating Stimuli,V1 L2/3 -> PM L2/3,mean (all dRF),unl,15,0.0032097752382907797,0.002447128512568646,5.079997220873544
+Grating Stimuli,V1 L2/3 -> PM L2/3,mean (all dRF),lab - unl,15,0.0007389768491437233,0.00258520893748204,1.1070846106365646
+Grating Stimuli,V1 L2/3 -> PM L2/3,matched - distant,lab,13,0.0018501176690484877,0.003830600727752755,1.7414224544643786
+Grating Stimuli,V1 L2/3 -> PM L2/3,matched - distant,unl,13,0.0011752189351109373,0.001977300519524129,2.142978312400612
+Grating Stimuli,V1 L2/3 -> PM L2/3,matched - distant,lab - unl,13,0.0006748987339375505,0.003517172932850247,0.6918573631196469
+Grating Stimuli,V1 L2/3 -> PM L2/3,split-half r (curve vs dRF),lab,15,0.47000519699424,,
+Grating Stimuli,V1 L2/3 -> PM L2/3,split-half r (curve vs dRF),lab - unl,15,0.433766709853694,,
+Grating Stimuli,V1 L2/3 -> PM L5,mean (all dRF),lab,15,0.0039261495415184875,0.0048563656279395654,3.1311299341916468
+Grating Stimuli,V1 L2/3 -> PM L5,mean (all dRF),unl,15,0.004207266220857184,0.0046934899961792115,3.4717602508380234
+Grating Stimuli,V1 L2/3 -> PM L5,mean (all dRF),lab - unl,15,-0.0002811166793386979,0.0034853130998219834,-0.31238519646212487
+Grating Stimuli,V1 L2/3 -> PM L5,matched - distant,lab,10,0.0009300372828758124,0.003198806662519359,0.9194166553490734
+Grating Stimuli,V1 L2/3 -> PM L5,matched - distant,unl,10,0.001608455425268705,0.00141437039284325,3.5962168640131904
+Grating Stimuli,V1 L2/3 -> PM L5,matched - distant,lab - unl,10,-0.0006784181423928925,0.003457734428584827,-0.6204486146207638
+Grating Stimuli,V1 L2/3 -> PM L5,split-half r (curve vs dRF),lab,14,-0.4162401908506763,,
+Grating Stimuli,V1 L2/3 -> PM L5,split-half r (curve vs dRF),lab - unl,14,-0.3469451721550719,,
+Grating Stimuli,PM L2/3 -> V1,mean (all dRF),lab,0,,,
+Grating Stimuli,PM L2/3 -> V1,mean (all dRF),unl,0,,,
+Grating Stimuli,PM L2/3 -> V1,mean (all dRF),lab - unl,0,,,
+Grating Stimuli,PM L2/3 -> V1,matched - distant,lab,0,,,
+Grating Stimuli,PM L2/3 -> V1,matched - distant,unl,0,,,
+Grating Stimuli,PM L2/3 -> V1,matched - distant,lab - unl,0,,,
+Grating Stimuli,PM L2/3 -> V1,split-half r (curve vs dRF),lab,0,,,
+Grating Stimuli,PM L2/3 -> V1,split-half r (curve vs dRF),lab - unl,0,,,
+Grating Stimuli,PM L5 -> V1,mean (all dRF),lab,5,0.005055564555660251,0.0025661738941548744,4.4052299171322575
+Grating Stimuli,PM L5 -> V1,mean (all dRF),unl,5,0.007423354989184537,0.006171074228176646,2.689827696633192
+Grating Stimuli,PM L5 -> V1,mean (all dRF),lab - unl,5,-0.002367790433524286,0.004896032967321509,-1.0813939369224683
+Grating Stimuli,PM L5 -> V1,matched - distant,lab,5,-0.000157817905136148,0.004934051681138966,-0.07152165943052696
+Grating Stimuli,PM L5 -> V1,matched - distant,unl,5,0.0012733536172017052,0.0013129817065752243,2.1685795264316035
+Grating Stimuli,PM L5 -> V1,matched - distant,lab - unl,5,-0.0014311715223378533,0.004431577446026632,-0.7221349170550108
+Grating Stimuli,PM L5 -> V1,split-half r (curve vs dRF),lab,5,-0.6907174234088272,,
+Grating Stimuli,PM L5 -> V1,split-half r (curve vs dRF),lab - unl,5,-0.28754402274258056,,
+Spontaneous,Within V1,mean (all dRF),lab,18,0.0054375793221885385,0.003222960660533406,7.157920217349944
+Spontaneous,Within V1,mean (all dRF),unl,18,0.004785458979765074,0.0026846536576679136,7.562607905158351
+Spontaneous,Within V1,mean (all dRF),lab - unl,18,0.0006521203424234641,0.0013172785581803377,2.1003244002436583
+Spontaneous,Within V1,matched - distant,lab,18,0.004550191969703145,0.0031312451639107786,6.165224559023407
+Spontaneous,Within V1,matched - distant,unl,18,0.004978844813392847,0.002244569503806424,9.410913560186659
+Spontaneous,Within V1,matched - distant,lab - unl,18,-0.00042865284368970324,0.0026842485004708945,-0.6775155113128608
+Spontaneous,Within V1,split-half r (curve vs dRF),lab,18,0.7912725728426726,,
+Spontaneous,Within V1,split-half r (curve vs dRF),lab - unl,18,-0.2687369904151088,,
+Spontaneous,Within PM,mean (all dRF),lab,6,0.0031846082198393947,0.006509795800563307,1.1982964455819927
+Spontaneous,Within PM,mean (all dRF),unl,6,0.00898806982862371,0.005036343488776363,4.371462133529303
+Spontaneous,Within PM,mean (all dRF),lab - unl,6,-0.005803461608784315,0.008779729126953021,-1.6191296425891666
+Spontaneous,Within PM,matched - distant,lab,6,0.002511295262783943,0.002704742822631158,2.2742982940260523
+Spontaneous,Within PM,matched - distant,unl,6,0.005632039646545306,0.005242967554324698,2.631262391425922
+Spontaneous,Within PM,matched - distant,lab - unl,6,-0.0031207443837613625,0.005487890313744115,-1.3929271397292902
+Spontaneous,Within PM,split-half r (curve vs dRF),lab,6,0.5822938435575895,,
+Spontaneous,Within PM,split-half r (curve vs dRF),lab - unl,6,0.4526693116244853,,
+Spontaneous,Within V1 lab-lab,mean (all dRF),lab,18,0.006830101089982294,0.007711018828329405,3.75795539170985
+Spontaneous,Within V1 lab-lab,mean (all dRF),unl,18,0.004785458979765074,0.0026846536576679136,7.562607905158351
+Spontaneous,Within V1 lab-lab,mean (all dRF),lab - unl,18,0.0020446421102172205,0.006049226520081307,1.4340150395440008
+Spontaneous,Within V1 lab-lab,matched - distant,lab,14,0.008915263164482632,0.014098414270194889,2.3660717890054555
+Spontaneous,Within V1 lab-lab,matched - distant,unl,14,0.0051823767668119245,0.002496587910475342,7.7668718290378855
+Spontaneous,Within V1 lab-lab,matched - distant,lab - unl,14,0.0037328863976707075,0.013770531978730105,1.0142804929690596
+Spontaneous,Within V1 lab-lab,split-half r (curve vs dRF),lab,14,0.10334803433453504,,
+Spontaneous,Within V1 lab-lab,split-half r (curve vs dRF),lab - unl,14,-0.6276827217632945,,
+Spontaneous,Within PM lab-lab,mean (all dRF),lab,3,0.0035835589487637058,0.006140951089960566,1.0107402062400581
+Spontaneous,Within PM lab-lab,mean (all dRF),unl,3,0.00890812466702512,0.0043857336543596,3.5180714880183643
+Spontaneous,Within PM lab-lab,mean (all dRF),lab - unl,3,-0.005324565718261415,0.004008245458129969,-2.300861673419303
+Spontaneous,Within PM lab-lab,matched - distant,lab,1,-0.009311038427946783,,
+Spontaneous,Within PM lab-lab,matched - distant,unl,1,0.003472956367338996,,
+Spontaneous,Within PM lab-lab,matched - distant,lab - unl,1,-0.012783994795285778,,
+Spontaneous,Within PM lab-lab,split-half r (curve vs dRF),lab,1,,,
+Spontaneous,Within PM lab-lab,split-half r (curve vs dRF),lab - unl,1,,,
+Spontaneous,V1 -> PM (FF),mean (all dRF),lab,16,0.003986874752081095,0.0034630897897557776,4.604991489247243
+Spontaneous,V1 -> PM (FF),mean (all dRF),unl,16,0.0024161872008808755,0.0016587178574812025,5.826638183180607
+Spontaneous,V1 -> PM (FF),mean (all dRF),lab - unl,16,0.0015706875512002194,0.003024668766260441,2.0771696639591304
+Spontaneous,V1 -> PM (FF),matched - distant,lab,14,0.004912609342156873,0.009553215150664698,1.9240957880171885
+Spontaneous,V1 -> PM (FF),matched - distant,unl,14,0.0014254566352470206,0.0019179973609893734,2.7808017139537102
+Spontaneous,V1 -> PM (FF),matched - distant,lab - unl,14,0.003487152706909853,0.010548598069871889,1.2369160904787853
+Spontaneous,V1 -> PM (FF),split-half r (curve vs dRF),lab,15,0.4791000428279306,,
+Spontaneous,V1 -> PM (FF),split-half r (curve vs dRF),lab - unl,15,0.29984321209480047,,
+Spontaneous,PM -> V1 (FB),mean (all dRF),lab,6,0.0043622455867952095,0.0032469890788778865,3.2908259192694085
+Spontaneous,PM -> V1 (FB),mean (all dRF),unl,6,0.0016995739123785046,0.0018756186646648545,2.2195817006421747
+Spontaneous,PM -> V1 (FB),mean (all dRF),lab - unl,6,0.002662671674416705,0.0027806722811229098,2.345543198010085
+Spontaneous,PM -> V1 (FB),matched - distant,lab,6,0.00024417652244399483,0.002946936784936884,0.20295918467346483
+Spontaneous,PM -> V1 (FB),matched - distant,unl,6,0.0010095030870754694,0.0013473638219256327,1.8352633615805956
+Spontaneous,PM -> V1 (FB),matched - distant,lab - unl,6,-0.0007653265646314746,0.0030065390820992136,-0.6235274243085397
+Spontaneous,PM -> V1 (FB),split-half r (curve vs dRF),lab,6,0.42982103036803254,,
+Spontaneous,PM -> V1 (FB),split-half r (curve vs dRF),lab - unl,6,0.6154762364946939,,
+Spontaneous,V1 L2/3 -> PM L2/3,mean (all dRF),lab,14,0.004178101948105501,0.004672546199196929,3.3457188758262872
+Spontaneous,V1 L2/3 -> PM L2/3,mean (all dRF),unl,14,0.0028756620452943587,0.0018589701983770584,5.788012170950725
+Spontaneous,V1 L2/3 -> PM L2/3,mean (all dRF),lab - unl,14,0.0013024399028111432,0.004035493293193784,1.2076054968054766
+Spontaneous,V1 L2/3 -> PM L2/3,matched - distant,lab,12,0.005282525549678101,0.013230244890777591,1.3831342835839868
+Spontaneous,V1 L2/3 -> PM L2/3,matched - distant,unl,12,0.001115716218311139,0.0017945008728271073,2.1537768035732667
+Spontaneous,V1 L2/3 -> PM L2/3,matched - distant,lab - unl,12,0.004166809331366961,0.013874466665725504,1.0403463630365486
+Spontaneous,V1 L2/3 -> PM L2/3,split-half r (curve vs dRF),lab,14,0.9159279073379643,,
+Spontaneous,V1 L2/3 -> PM L2/3,split-half r (curve vs dRF),lab - unl,14,0.7953749594582841,,
+Spontaneous,V1 L2/3 -> PM L5,mean (all dRF),lab,14,0.002293966136709454,0.0033350617549284785,2.573636103662578
+Spontaneous,V1 L2/3 -> PM L5,mean (all dRF),unl,14,0.002071848940804316,0.002161468009992225,3.5865202990758673
+Spontaneous,V1 L2/3 -> PM L5,mean (all dRF),lab - unl,14,0.00022211719590513792,0.003160822469010774,0.2629336050778185
+Spontaneous,V1 L2/3 -> PM L5,matched - distant,lab,9,0.0024617562832916435,0.0030669547613048314,2.4080136241503864
+Spontaneous,V1 L2/3 -> PM L5,matched - distant,unl,9,0.001858290230881266,0.0023406245127279507,2.3817877076517493
+Spontaneous,V1 L2/3 -> PM L5,matched - distant,lab - unl,9,0.000603466052410378,0.003486944215404173,0.5191933238373561
+Spontaneous,V1 L2/3 -> PM L5,split-half r (curve vs dRF),lab,13,-0.44334481783809027,,
+Spontaneous,V1 L2/3 -> PM L5,split-half r (curve vs dRF),lab - unl,13,-0.1711966386028101,,
+Spontaneous,PM L2/3 -> V1,mean (all dRF),lab,0,,,
+Spontaneous,PM L2/3 -> V1,mean (all dRF),unl,0,,,
+Spontaneous,PM L2/3 -> V1,mean (all dRF),lab - unl,0,,,
+Spontaneous,PM L2/3 -> V1,matched - distant,lab,0,,,
+Spontaneous,PM L2/3 -> V1,matched - distant,unl,0,,,
+Spontaneous,PM L2/3 -> V1,matched - distant,lab - unl,0,,,
+Spontaneous,PM L2/3 -> V1,split-half r (curve vs dRF),lab,0,,,
+Spontaneous,PM L2/3 -> V1,split-half r (curve vs dRF),lab - unl,0,,,
+Spontaneous,PM L5 -> V1,mean (all dRF),lab,5,0.00430344237788934,0.0036851706388275006,2.611219570900401
+Spontaneous,PM L5 -> V1,mean (all dRF),unl,5,0.0017139916627153732,0.002558614366239117,1.497920875170013
+Spontaneous,PM L5 -> V1,mean (all dRF),lab - unl,5,0.002589450715173966,0.0030755079151093025,1.8826769377079147
+Spontaneous,PM L5 -> V1,matched - distant,lab,5,0.0022651086405905594,0.005509125414251004,0.9193722262485899
+Spontaneous,PM L5 -> V1,matched - distant,unl,5,0.0011207287206954793,0.001347798777826966,1.8593469923246937
+Spontaneous,PM L5 -> V1,matched - distant,lab - unl,5,0.00114437991989508,0.0053073135345261075,0.48214812943016555
+Spontaneous,PM L5 -> V1,split-half r (curve vs dRF),lab,5,0.46155026314284114,,
+Spontaneous,PM L5 -> V1,split-half r (curve vs dRF),lab - unl,5,0.34921376386229425,,

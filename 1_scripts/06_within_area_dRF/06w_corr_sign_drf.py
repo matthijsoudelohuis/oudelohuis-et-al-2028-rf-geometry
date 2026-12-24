@@ -39,8 +39,6 @@ from rfgeometry.utils.corrsign_lib import (sign_profiles, peak_stats, exp_stats,
 from rfgeometry.paths import pipeline_dir
 from rfgeometry.utils.params import params
 
-savedir     = pipeline_dir('06w_corr_sign_drf', 'out')
-resultdir   = pipeline_dir('06w_corr_sign_drf', 'store')
 
 AREAPAIRS   = ['V1-V1', 'PM-PM']
 PROTOCOLS   = ['SP', 'GR']
@@ -48,6 +46,12 @@ K           = 1                         # FA factors removed per area
 CORR_FIELD  = {'SP': 'trace_corr_FA', 'GR': 'noise_corr_FA'}     # k = 1
 CORRNAME    = {'SP': 'trace corr', 'GR': 'noise corr'}
 RF_FILTER   = 'sig'                     # v2 shuffle-significant, non-outlier RFs (not r2, see the docstring)
+NOISE_THR   = None                      # None: no noise_level filter (the default); 20: both neurons noise_level < 20
+VARIANT     = '' if NOISE_THR is None else 'noise%g' % NOISE_THR                 # non-default -> out/<variant>/
+savedir     = os.path.join(pipeline_dir('06w_corr_sign_drf', 'out'), VARIANT)
+resultdir   = os.path.join(pipeline_dir('06w_corr_sign_drf', 'store'), VARIANT)
+os.makedirs(resultdir, exist_ok=True)
+os.makedirs(savedir, exist_ok=True)
 redges      = np.arange(0, 60, 5)       # |ΔRF| bins (deg), 0-55: beyond ~55 deg the fractions are unreliable (few pairs)
 rcent       = redges[:-1] + 2.5
 XY_BANDS    = [(15, 100), (100, 200), (200, 350), (350, 700)]   # anatomical distance bands (um)
@@ -65,17 +69,18 @@ for protocol in PROTOCOLS:
             del ses.calciumdata
     sessions    = load_pairwise(sessions, protocol=protocol, corr_fields=[CORR_FIELD[protocol]], pair_fields=['distmat_xy'],
                                 delta_pref=False)
-    pr          = sign_profiles(sessions, [CORR_FIELD[protocol]], AREAPAIRS, redges, rf_filter=RF_FILTER)
+    pr          = sign_profiles(sessions, [CORR_FIELD[protocol]], AREAPAIRS, redges, rf_filter=RF_FILTER,
+                                noise_thr=NOISE_THR)
     profiles[protocol] = pr
     for band in XY_BANDS:
         bandprofiles[(protocol, band)] = sign_profiles(sessions, [CORR_FIELD[protocol]], AREAPAIRS, redges,
-                                                       rf_filter=RF_FILTER, dxy_range=band)
+                                                       rf_filter=RF_FILTER, dxy_range=band, noise_thr=NOISE_THR)
     for ia, ap in enumerate(AREAPAIRS):
         es      = exp_stats(rcent, pr['pos'][ia, 0], pr['count'][ia], nboot=NBOOT, **EXP_KW)
         ps      = peak_stats(rcent, pr['neg'][ia, 0], pr['count'][ia], nboot=NBOOT, **PEAK_KW)
         expfits[(protocol, ap)], peaks[(protocol, ap)] = es, ps
         g       = ps['group']
-        rows.append(dict(protocol=protocol, areapair=ap, k=K, rf_filter=RF_FILTER, nses=ps['nses'],
+        rows.append(dict(protocol=protocol, areapair=ap, k=K, rf_filter=RF_FILTER, noise_thr=NOISE_THR, nses=ps['nses'],
                          median_pairs=np.median(pr['count'][ia].sum(axis=1)),
                          pos_lambda=es['group']['lam'], pos_lambda_ci_lo=es['lam_ci'][0], pos_lambda_ci_hi=es['lam_ci'][1],
                          pos_baseline=es['group']['b'], pos_amplitude=es['group']['a'],
@@ -109,7 +114,7 @@ for protocol in PROTOCOLS:
         es      = expfits[(protocol, ap)]
         plot_sign_panel(axes[ia], rcent, redges[-1], es, peaks[(protocol, ap)], xlabel=u'|ΔRF| (deg)', unit='deg',
                         title='%s (n=%d sessions)' % (ap, es['nses']))
-    fig.suptitle('%s, k=%d FA factor removed, RF %s, alpha=%g' % (protocol, K, RF_FILTER, params['corr_thr']))
+    fig.suptitle('%s, k=%d FA factor removed, RF %s %s, alpha=%g' % (protocol, K, RF_FILTER, VARIANT, params['corr_thr']))
     fig.tight_layout(w_pad=3)
     my_savefig(fig, savedir, 'Drf_frac_sign_%s' % protocol)
 
