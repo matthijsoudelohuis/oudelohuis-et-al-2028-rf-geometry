@@ -166,6 +166,7 @@ Chosen from a systematic grid of preprocessing and selection choices, scored on 
 3_output/figures/                    finished publication figures (from 1_scripts/99_figures)
 rfgeometry/                          the only importable package (library code)
 analysis_plan.md                     motivation, planned analyses, open checks (keep up to date)
+literature/                          comparisons of our results with related papers (e.g. comparison_Yu2024_eLife.md)
 ```
 
 ### `1_scripts/` — numbered analysis steps
