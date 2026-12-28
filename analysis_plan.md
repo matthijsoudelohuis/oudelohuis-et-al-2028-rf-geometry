@@ -376,8 +376,18 @@ component before interpreting maps (slides "Impact of shared population activity
    (α = `params['corr_thr']`); the posf/negf maps of 06d–08c need a rerun. 06i/06j/06k were replaced by `06w`
    (December 2026): k = 1, v2 shuffle-significant RFs, V1–V1 and PM–PM (V1–PM in 07h, same layout), fraction positive (exponential fit) and negative (bump,
    LOO test) vs |ΔRF| in the 05b layout, and the |ΔRF| profiles within anatomical distance bands.
+9. Generalization to a third area: V1–AL vs V1–PM in the same sessions `[07l]` (done December 2026; datasets
+   `dataset_{GR,GN,SP}_deconv_3_V1PMAL`, sessions with ≥ 20 AL neurons). **V1–AL correlations are also
+   retinotopically matched**, with a matched − distant effect of about the same size as V1–PM. With RF r² > 0.1
+   (5 sessions per stimulus set; mean ± SEM across sessions, ×10⁻³): SP k = 1 V1–AL 2.3 ± 0.4 (p = 0.006) vs V1–PM
+   1.4 ± 0.8; gratings (GR + GN) k = 1 V1–AL 2.0 ± 0.9 (p = 0.09) vs V1–PM 2.5 ± 0.4 (p = 0.003). V1–AL does not differ
+   from V1–PM except for gratings at k = 0 (V1–AL weaker, p = 0.04). The V1–AL decay constant comes out shorter
+   (~5–8° vs 8–17°), but the bootstrap CIs overlap widely. Caveats: in these sessions r² > 0.1 keeps nearly all
+   neurons; with v2 shuffle-significant RFs only 0–57 AL neurons per session pass (0 in 2 of 3 GR sessions), too few
+   for a test (`out/` vs `out/r2/`). Iso vs ortho: 2–3 sessions, no test.
 
 **Checks.**
+- [ ] V1–AL: does the matched − distant effect hold with a stricter RF filter (r² > 0.2–0.3 plus outlier removal)?
 - [ ] Put N pairs (and N sessions) in every plot.
 - [ ] Shuffle control: what does a map look like after shuffling correlations across pairs (null model 0.4.4)?
 - [ ] Sessions differ in overall correlation level and in their ΔRF coverage, which creates hotspots in pooled

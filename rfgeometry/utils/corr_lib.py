@@ -435,6 +435,44 @@ def remove_fa_mode(R, areas, n_components=1):
     return Rc
 
 
+def noise_conditions(ses, protocol):
+    """Stimulus condition per trial for the per-condition noise correlations: GR direction, GN center orientation x
+    speed (as a string)."""
+    td          = ses.trialdata
+    if protocol == 'GR':
+        return td['Orientation'].to_numpy()
+    if protocol == 'GN':
+        return (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
+    raise ValueError('protocol must be GR or GN')
+
+
+def state_trial_masks(ses, protocol, still_thr=None, run_thr=None, min_trials=None, seed=0):
+    """Stationary and running trials, matched in number per stimulus condition (01b state-split noise correlations).
+    Stationary: mean running speed in the response window (ses.respmat_runspeed) < still_thr (default
+    params['still_thr']); running: > run_thr (default params['run_thr']); trials in between are in neither. Per
+    condition (noise_conditions) the state with more trials is subsampled at random (seed) to the trial count of the
+    other, so both states have the same trials per condition and the FA mode is fitted on as many trials in each
+    (fewer trials make a fitted FA mode absorb more of the sampling noise). Conditions where either state has fewer
+    than min_trials (default params['noise_min_trials']) are dropped from both. Returns dict 'still'/'run' ->
+    boolean per trial (both all False if no condition is kept)."""
+    still_thr   = params['still_thr'] if still_thr is None else still_thr
+    run_thr     = params['run_thr'] if run_thr is None else run_thr
+    min_trials  = params['noise_min_trials'] if min_trials is None else min_trials
+    speed       = np.asarray(ses.respmat_runspeed, dtype=float).ravel()
+    cond        = noise_conditions(ses, protocol)
+    rng         = np.random.default_rng(seed)
+    masks       = {'still': np.zeros(len(cond), dtype=bool), 'run': np.zeros(len(cond), dtype=bool)}
+    for c in pd.unique(cond):
+        idx     = {'still': np.where((cond == c) & (speed < still_thr))[0],
+                   'run':   np.where((cond == c) & (speed > run_thr))[0]}
+        n       = min(len(idx['still']), len(idx['run']))
+        if n < min_trials:
+            continue
+        for s in masks:
+            masks[s][rng.choice(idx[s], n, replace=False)] = True
+    return masks
+
+
 def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None, trial_filter=None, regressors=None,
                           fa_scope='condition'):
     """Noise correlations without the first FA mode(s), as 04c's noise_corr_condFA: per stimulus condition (GR:
@@ -448,13 +486,7 @@ def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None, trial_
     per condition, so the loadings can differ between stimuli) or 'pooled' (one FA per area on the residuals of all
     conditions together: one stimulus-independent set of loadings, removed from every trial)."""
     min_trials  = params['noise_min_trials'] if min_trials is None else min_trials
-    td          = ses.trialdata
-    if protocol == 'GR':
-        cond    = td['Orientation'].to_numpy()
-    elif protocol == 'GN':
-        cond    = (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
-    else:
-        raise ValueError('protocol must be GR or GN')
+    cond        = noise_conditions(ses, protocol)
     if trial_filter is not None:
         cond    = np.where(np.asarray(trial_filter, dtype=bool), cond.astype(object), None)
     if regressors is not None:

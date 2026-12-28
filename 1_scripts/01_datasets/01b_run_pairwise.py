@@ -8,7 +8,10 @@ the significance of each trace and noise correlation, with and without the FA mo
 the calibrated per-pair test, rfgeometry.utils.corrsign_lib.signed_logp_matrix, validated in the former 06i/06j (git history; report in 06w's out/); used for the
 fractions of significantly positive / negative pairs), plus the pair geometry (delta preferred orientation,
 anatomical distance and delta RF for F, Fneu and Fsmooth). Noise correlations are computed per stimulus condition (min.
-params['noise_min_trials'] trials) and averaged. Results go to 2_pipeline/01b_run_pairwise/store and are
+params['noise_min_trials'] trials) and averaged. State-split noise correlations (GR, GN): noise_corr and noise_corr_FA
+from the stationary (mean running speed < params['still_thr']) and running (> params['run_thr']) trials separately,
+trial counts matched per condition (corr_lib.state_trial_masks), with their significance (STATE_FIELDS, used by the
+12_* scripts); the last section adds them to an existing store without recomputing the rest. Results go to 2_pipeline/01b_run_pairwise/store and are
 attached by rfgeometry.loaddata.pairwise.load_pairwise; no plotting.
 """
 
@@ -18,15 +21,17 @@ import numpy as np
 from tqdm import tqdm
 
 from rfgeometry.loaddata.datasets import load_dataset
-from rfgeometry.loaddata.pairwise import (save_pairwise, CORR_FIELDS, COV_FIELDS, FA_FIELDS, SIGN_FIELDS, PAIR_FIELDS,
-                                          RF_TYPES)
+from rfgeometry.loaddata.pairwise import (save_pairwise, update_pairwise, CORR_FIELDS, COV_FIELDS, FA_FIELDS,
+                                          SIGN_FIELDS, PAIR_FIELDS, STATE_FIELDS, RF_TYPES)
 from rfgeometry.utils.corr_lib import (compute_trace_correlation, compute_signal_noise_correlation,
-                                       compute_noise_corr_fa, compute_trace_corr_fa)
+                                       compute_noise_corr_fa, compute_trace_corr_fa, noise_conditions,
+                                       state_trial_masks)
 from rfgeometry.utils.corrsign_lib import binned_traces, trace_matrix, noise_matrix, signed_logp_matrix
 from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance, compute_pairwise_delta_rf
 from rfgeometry.utils.params import params
 
 protocols       = ['GR', 'GN', 'SP']
+STORE_FIELDS    = CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + SIGN_FIELDS + ['state_ntrials']   # if present
 calciumversions = ['dF', 'deconv']
 seed            = 0     # signal correlations use a random split of trials into halves
 
@@ -63,13 +68,6 @@ def compute_geometry(ses):
         np.fill_diagonal(getattr(ses, f), np.nan)
     return ses
 
-def noise_conditions(ses, protocol):
-    """Stimulus condition per trial, as corr_lib.compute_noise_corr_fa (GR: direction; GN: center ori x speed)."""
-    td  = ses.trialdata
-    if protocol == 'GR':
-        return td['Orientation'].to_numpy()
-    return (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy()
-
 def compute_significance(ses, kind, protocol=None):
     """Signed -log10 p of every pairwise correlation (corrsign_lib.signed_logp_matrix) without (k=0) and with (k=1)
     the first FA factor per area: sets <kind>_logp and <kind>_FA_logp, kind 'trace_corr' (binned ses.calciumdata, as
@@ -92,6 +90,25 @@ def compute_significance(ses, kind, protocol=None):
         setattr(ses, field + '_logp', logp)
     return ses
 
+def compute_state_correlations(ses, protocol):
+    """noise_corr and noise_corr_FA (FA per area and condition, as compute_noise_corr_fa) from the stationary and
+    running trials separately, trial counts matched per condition (corr_lib.state_trial_masks), each with its
+    significance (as compute_significance): sets the STATE_FIELDS, their _logp and state_ntrials ([still, run]
+    trials; [0, 0] and no STATE_FIELDS if no condition has params['noise_min_trials'] trials in both states)."""
+    masks   = state_trial_masks(ses, protocol, seed=seed)
+    ses.state_ntrials = np.array([masks['still'].sum(), masks['run'].sum()])
+    if ses.state_ntrials[0] == 0:
+        return ses
+    areas   = ses.celldata['roi_name'].to_numpy()
+    cond    = noise_conditions(ses, protocol)
+    for state, m in masks.items():
+        for k, field in [(0, 'noise_corr_' + state), (1, 'noise_corr_FA_' + state)]:
+            setattr(ses, field, compute_noise_corr_fa(ses, protocol, n_components=k, trial_filter=m))
+            Z, nc   = noise_matrix(ses.respmat[:, m], cond[m], k, areas=areas)
+            logp, _ = signed_logp_matrix(Z, Z.shape[1] - nc)
+            setattr(ses, field + '_logp', logp)
+    return ses
+
 def compute_correlations(ses, protocol, calciumversion):
     """trace_corr/trace_cov/trace_corr_FA for all protocols, sig_corr, noise_corr/noise_cov/noise_corr_FA for GR/GN;
     sets the CORR_FIELDS, COV_FIELDS and FA_FIELDS attributes."""
@@ -101,6 +118,7 @@ def compute_correlations(ses, protocol, calciumversion):
         ses.noise_corr_FA = compute_noise_corr_fa(ses, protocol)
         ses.noise_corr_FApool = compute_noise_corr_fa(ses, protocol, fa_scope='pooled')
         ses = compute_significance(ses, 'noise_corr', protocol)
+        ses = compute_state_correlations(ses, protocol)
         ses.calciumdata = load_traces(ses, calciumversion)
     ses = compute_trace_correlation([ses], binwidth=params['trace_corr_binwidth'], uppertriangular=False, compute_cov=True)[0]
     ses.trace_corr_FA = compute_trace_corr_fa(ses, binwidth=params['trace_corr_binwidth'])
@@ -110,7 +128,7 @@ def compute_correlations(ses, protocol, calciumversion):
     return ses
 
 def clear_pairwise(ses):
-    for f in CORR_FIELDS + COV_FIELDS + FA_FIELDS + SIGN_FIELDS + PAIR_FIELDS + ['distmat_rf']:
+    for f in CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + SIGN_FIELDS + PAIR_FIELDS + ['distmat_rf', 'state_ntrials']:
         if hasattr(ses, f):
             delattr(ses, f)
 
@@ -120,11 +138,34 @@ for protocol in protocols:
         sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, calciumversion))
         for ses in tqdm(sessions, desc='Pairwise %s %s' % (protocol, calciumversion)):
             ses = compute_correlations(ses, protocol, calciumversion)
-            save_pairwise(ses, CORR_FIELDS + COV_FIELDS + FA_FIELDS + SIGN_FIELDS, protocol, calciumversion)
+            save_pairwise(ses, STORE_FIELDS, protocol, calciumversion)
             if icv == 0:   # geometry does not depend on the calcium version: save it once
                 ses = compute_geometry(ses)
                 save_pairwise(ses, PAIR_FIELDS, protocol)
             clear_pairwise(ses)
         del sessions
 
-# %%
+#%% Datasets with AL (01a's last section, dataset_<protocol>_deconv_3_V1PMAL): same computations, stored under
+# <protocol>_V1PMAL (load with load_pairwise(sessions, protocol='<protocol>_V1PMAL')), deconv only
+for protocol in protocols:
+    tag     = protocol + '_V1PMAL'
+    sessions, nSessions = load_dataset('dataset_%s_%s_3_V1PMAL' % (protocol, params['calciumversion']))
+    for ses in tqdm(sessions, desc='Pairwise %s' % tag):
+        ses = compute_correlations(ses, protocol, params['calciumversion'])
+        save_pairwise(ses, STORE_FIELDS, tag, params['calciumversion'])
+        ses = compute_geometry(ses)
+        save_pairwise(ses, PAIR_FIELDS, tag)
+        clear_pairwise(ses)
+    del sessions
+
+#%% State-split noise correlations only (stationary vs running trials, STATE_FIELDS): added to the existing stores of
+# the GR and GN datasets (update_pairwise keeps the other fields), so the full computation above need not be rerun
+for protocol in ['GR', 'GN']:
+    for calciumversion in calciumversions:
+        sessions, nSessions = load_dataset('dataset_%s_%s_2_all' % (protocol, calciumversion))
+        for ses in tqdm(sessions, desc='State split %s %s' % (protocol, calciumversion)):
+            ses = compute_state_correlations(ses, protocol)
+            update_pairwise(ses, STATE_FIELDS + [f + '_logp' for f in STATE_FIELDS] + ['state_ntrials'],
+                            protocol, calciumversion)
+            clear_pairwise(ses)
+        del sessions

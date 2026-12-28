@@ -946,6 +946,12 @@ def get_clr_recombinase(enzymes):
         'flp' : 'indianred'}
     return itemgetter(*enzymes)(palette)
 
+def get_clr_states(states):
+    """Behavioral state of the trials (12_*): stationary vs running."""
+    palette       = {'still': sns.xkcd_rgb['cobalt'],
+                    'run'  : sns.xkcd_rgb['tangerine']}
+    return itemgetter(*states)(palette)
+
 def get_clr_protocols(protocols):
     palette       = {'GR': sns.xkcd_rgb['pinky red'],
                     'GN': sns.xkcd_rgb['bright blue'],

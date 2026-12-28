@@ -59,6 +59,8 @@ params = dict(
     corr_type       = 'noise_corr', # correlation measure for the trial-based protocols (GR, GN)
     corr_type_SP    = 'trace_corr', # correlation measure for spontaneous activity (SP, not trial-based)
     corr_thr        = 0.01,     # two-sided alpha of the per-pair significance test (01b <corr>_logp, corr_lib.corr_sign_masks)
+    still_thr       = 0.5,      # cm/s, trials with mean running speed (respmat_runspeed) below this are stationary
+    run_thr         = 2,        # cm/s, trials above this are running (state-split noise correlations, 01b; 12_*)
     nbootstrap      = 500,      # bootstraps for confidence intervals on fit parameters
 
     # ---- Grating response window ----

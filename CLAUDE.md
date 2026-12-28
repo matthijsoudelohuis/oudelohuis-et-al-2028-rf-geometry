@@ -83,6 +83,7 @@ of `Session` objects to `2_pipeline/01a_create_datasets/store/`, named
 | `dataset_GR_{dF,deconv}_{1_exampleses,2_all}` | gratings, `respmat` + behavior per trial, tuning, layers |
 | `dataset_GN_{dF,deconv}_{1_exampleses,2_all}` | gratings (center ori × speed), `respmat`, `pref_ori`/`pref_speed`, layers |
 | `dataset_SP_{dF,deconv}_{1_exampleses,2_all}` | spontaneous, full unfiltered traces (`calciumdata`, float32) + `runspeed_F`, `videome_F`, `pupil_area_F`, `videoPC_F`; tuning copied in from the same-day GR session, or GN if none (`sessiondata["tuning_protocol"]`; GN: coarse `pref_ori`, 3 orientations, no OSI/DSI) |
+| `dataset_{GR,GN,SP}_deconv_3_V1PMAL` | sessions with ≥ 20 AL neurons, areas V1, PM and AL (last section of `01a`; 01b stores them as protocol `<GR|GN|SP>_V1PMAL`, load with `load_pairwise(protocol='GR_V1PMAL')`); 3 GR, 3 GN, 5 SP sessions, few AL neurons with significant RFs |
 
 `dF` is dF/F as stored; `deconv` is deconvolved activity divided by each neuron's `celldata['meanF']` (done in
 `01a`, not in `Session.load_data`, so data loaded directly from the CSVs is *not* normalized).
@@ -100,6 +101,11 @@ them once per session and `load_pairwise` attaches them (`trace_corr`; `sig_corr
 too but only loaded on request, as are the correlations without the first FA mode per area (`FA_FIELDS`:
 `trace_corr_FA` on the binned traces, `noise_corr_FA` per stimulus condition, `noise_corr_FApool` one FA on the
 residuals of all conditions together (05c, 06o; added December 2026, older stores lack it); `corr_fields=['noise_corr_FA']`).
+State-split noise correlations (GR, GN; `STATE_FIELDS`, on request: `corr_fields=STATE_FIELDS`): `noise_corr` and
+`noise_corr_FA` from the stationary (`respmat_runspeed` < `params['still_thr']`, 0.5 cm/s) and running (>
+`params['run_thr']`, 2 cm/s) trials only (`noise_corr_still`, `noise_corr_FA_still`, `noise_corr_run`,
+`noise_corr_FA_run`), trial counts matched per condition (`corr_lib.state_trial_masks`); `ses.state_ntrials` = [still,
+run] trials, 0 (and no state fields) for sessions with too little running (01b's last section adds them to an existing store).
 Every trace and noise correlation (also `_FA`) has its per-pair significance stored next to it (`<corr>_logp`,
 float16: signed −log10 one-sided p of the calibrated test `corrsign_lib.signed_logp_matrix`, Bartlett z with a
 circular-shift null stratified by tail shape; validated in the former 06i/06j), loaded automatically with the correlation
@@ -261,7 +267,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
   map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned), and the fractions of significantly positive / negative V1–PM pairs vs |ΔRF| (`07h`, k = 1, as 06w; per Δori and
   iso vs ortho in `07i`, as 06x); RF overlap / size across areas in `07j` (as 06y); the spread (SD, excess variance)
-  of V1-PM correlations vs |ΔRF| in `07k` (as 06z).
+  of V1-PM correlations vs |ΔRF| in `07k` (as 06z); V1–AL vs V1–PM in the sessions with AL (`07l_V1AL_deltaRF`,
+  the V1PMAL datasets: RF coverage, profiles, decay and matched − distant, iso vs ortho; `RF_FILTER` 'sig' (too few AL RFs) or 'r2' (`out/r2/`): V1–AL
+  retinotopically matched, like V1–PM).
 - `08_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1, and V1 L2/3 → PM L2/3 vs PM L5), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -312,6 +320,9 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   slow phase vs saccades, 2D occupancy of the pupil position, saccade rate and direction); the same for spontaneous
   activity in `11c_run_eye_SP` / `11d_ana_eye_SP` (occupancy, still vs running, saccades, eye position, pupil area and
   saccade rate aligned to running onset, same-day comparison with GR).
+- `12_behavioral_state/` — state dependence of the correlations (stationary vs running trials, 01b's `STATE_FIELDS`,
+  trial counts matched per condition): within-area noise correlation vs ΔRF, raw and k = 1, decay constant, matched /
+  distant RF per state (`12a_NC_state_deltaRF_within`, GR+GN pooled, V1–V1 first). Across areas to follow.
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning

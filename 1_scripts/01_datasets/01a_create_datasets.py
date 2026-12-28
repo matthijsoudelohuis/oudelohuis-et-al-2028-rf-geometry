@@ -84,9 +84,10 @@ def normalize_meanF(values, ses):
     assert np.all(meanF > 0), 'meanF <= 0 for some neurons in %s' % ses.session_id
     return values / meanF[None, :]
 
-def load_trial_sessions(protocol, calciumversion, only_session_id=None):
-    """Select, load and preprocess trial-based (GR/GN) sessions."""
-    sessions, nSessions = filter_sessions(protocols=protocol, filter_areas=params['areas'], session_rf=True,
+def load_trial_sessions(protocol, calciumversion, only_session_id=None, areas=None):
+    """Select, load and preprocess trial-based (GR/GN) sessions (cells in areas, default params['areas'])."""
+    areas = params['areas'] if areas is None else areas
+    sessions, nSessions = filter_sessions(protocols=protocol, filter_areas=areas, session_rf=True,
                                           only_session_id=only_session_id)
     sessions, nSessions = exclude_sessions(sessions, params['exclude_sessions_drift'])
     for ses in tqdm(sessions, desc='Loading %s sessions' % protocol):
@@ -111,12 +112,13 @@ def interp_video_ts_F(ses, nvideoPCs=30):
                                     for k in range(nvideoPCs)], axis=1)
     return ses
 
-def load_tuning_session(session_id, calciumversion):
+def load_tuning_session(session_id, calciumversion, areas=None):
     """Gratings session of the same day for the orientation tuning of an SP session: GR if there is one,
     otherwise GN (pref_ori from only 3 center orientations, 60 deg apart; no OSI/gOSI/DSI). Returns
     (session, protocol), or (None, None) if neither exists."""
     for protocol in ['GR', 'GN']:
-        tsessions, nt = filter_sessions(protocols=protocol, filter_areas=params['areas'], only_session_id=[session_id])
+        tsessions, nt = filter_sessions(protocols=protocol, filter_areas=params['areas'] if areas is None else areas,
+                                        only_session_id=[session_id])
         if nt > 0:
             tsessions[0].load_respmat(load_behaviordata=True, load_calciumdata=True, load_videodata=True,
                                       calciumversion=calciumversion)
@@ -125,17 +127,18 @@ def load_tuning_session(session_id, calciumversion):
             return tsessions[0], protocol
     return None, None
 
-def load_SP_sessions(calciumversion, only_session_id=None):
+def load_SP_sessions(calciumversion, only_session_id=None, areas=None):
     """Select and load spontaneous sessions, keeping only those with a GR or GN session on the same day
     (needed for orientation tuning; GR preferred, see load_tuning_session). The tuning protocol is stored in
     sessiondata['tuning_protocol']. Full traces are kept (float32), behavior is put on the imaging timebase."""
-    sessions, nSessions = filter_sessions(protocols='SP', filter_areas=params['areas'], session_rf=True,
+    areas = params['areas'] if areas is None else areas
+    sessions, nSessions = filter_sessions(protocols='SP', filter_areas=areas, session_rf=True,
                                           only_session_id=only_session_id)
     sessions, nSessions = exclude_sessions(sessions, params['exclude_sessions_drift'])
 
     keep = []
     for ses in tqdm(sessions, desc='Loading SP sessions + GR/GN tuning'):
-        tses, tprotocol = load_tuning_session(ses.session_id, calciumversion)
+        tses, tprotocol = load_tuning_session(ses.session_id, calciumversion, areas)
         if tses is None:
             print('No GR or GN session for %s, skipping' % ses.session_id)
             continue
@@ -205,4 +208,30 @@ for protocol in ['GR', 'GN', 'SP']:
             sessions = update_rf_dataset('dataset_%s_%s_%s' % (protocol, calciumversion, part))
             del sessions
 
-# %%
+#%% Datasets with AL: V1, PM and AL cells of the sessions with >= MIN_AL_CELLS AL cells (deconv only), for the V1-AL
+# analyses (07l). Separate datasets (dataset_<protocol>_deconv_3_V1PMAL) so the V1/PM datasets are not changed;
+# their pairwise matrices are made by 01b's last section.
+AREAS_AL    = ['V1', 'PM', 'AL']
+MIN_AL_CELLS = 20
+
+def sessions_with_area(protocol, area, min_cells):
+    """Session ids (animal_date) of a protocol with >= min_cells cells in area, from the celldata.csv files on disk."""
+    import glob
+    out = []
+    for fn in sorted(glob.glob(os.path.join(get_data_folder(), protocol, '*', '*', 'celldata.csv'))):
+        n = (pd.read_csv(fn, usecols=['roi_name'])['roi_name'] == area).sum()
+        if n >= min_cells:
+            parts = os.path.normpath(fn).split(os.sep)
+            out.append(parts[-3] + '_' + parts[-2])
+    return out
+
+for protocol in ['GR', 'GN', 'SP']:
+    ids     = sessions_with_area(protocol, 'AL', MIN_AL_CELLS)
+    print('%s sessions with >= %d AL cells: %s' % (protocol, MIN_AL_CELLS, ids))
+    if protocol == 'SP':
+        sessions = load_SP_sessions(params['calciumversion'], only_session_id=ids, areas=AREAS_AL)
+    else:
+        sessions = load_trial_sessions(protocol, params['calciumversion'], only_session_id=ids, areas=AREAS_AL)
+    report_sessions(sessions)
+    save_dataset(sessions, 'dataset_%s_%s_3_V1PMAL' % (protocol, params['calciumversion']))
+    del sessions
