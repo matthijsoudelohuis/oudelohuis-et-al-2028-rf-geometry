@@ -248,6 +248,10 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   vs d_N vs overlap, with fitted and smoothing/block-corrected sizes; regression dilution (reliable vs unreliable RF
   pairs); RF descriptives (size per block size, aspect, edge proximity); screen-edge control; report `report_rf_overlap.md` in 06y's `out/`. At k = 1 raw |ΔRF| is the
   better predictor (normalizing by RF size does not clean up the profiles); overlap adds little on top of |ΔRF| and ΔXY.
+  Spread of the correlations vs |ΔRF| (`06z_corr_sd_drf`, V1-V1 and PM-PM; V1-PM in `07k_corr_sd_drf_across`): SD per
+  bin against a circular-shift null SD from the same matrices as the 01b test (`corrsign_lib.sd_profiles`), excess
+  variance (SD² − null SD²), center vs surround and the 06w peak test on it (`sd_stats`), SP and GR, k = 0 and 1: a
+  population readout of center/surround heterogeneity (push-pull and pull-push cells cancel in the mean, not in the spread).
 - `07_across_areas/` — V1–PM pairs (directed `V1-PM`/`PM-V1` for rotated maps): correlation vs ΔRF for all pairs
   (with exponential decay fits per session and on the mean curve with a session bootstrap) and per Δori, with V1 L2/3 –
   PM L2/3 vs L5 and the layer × tuning (iso − ortho) interaction, for gratings and SP (`07a`; `K_FA` = 1 by default:
@@ -256,7 +260,8 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   tuning threshold) and GN (`07d`), and the direction geometry for GR (`07e`: rotation by the preferred direction,
   maps per delta preferred direction 0–180°, ahead vs behind along the motion axis, DSI-filtered), and the alternative
   map constructions across areas (GR `07f`, SP `07g`: tuned vs untuned and observed − preferred-direction-shuffle nulls, iso- vs ortho-tuned), and the fractions of significantly positive / negative V1–PM pairs vs |ΔRF| (`07h`, k = 1, as 06w; per Δori and
-  iso vs ortho in `07i`, as 06x); RF overlap / size across areas in `07j` (as 06y).
+  iso vs ortho in `07i`, as 06x); RF overlap / size across areas in `07j` (as 06y); the spread (SD, excess variance)
+  of V1-PM correlations vs |ΔRF| in `07k` (as 06z).
 - `08_labeled/` — projection identity: labeled projection neurons (V1lab = PM-projecting V1, PMlab = V1-projecting
   PM) vs unlabeled neurons of the same area as the *source*, partners unlabeled (`lab-unl` vs `unl-unl`, within V1,
   within PM, V1→PM, PM→V1, and V1 L2/3 → PM L2/3 vs PM L5), with per-session lab − unl differences: correlation vs ΔRF, matched − distant RF and per
@@ -281,7 +286,15 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   significantly positive, negative and non-significant pairs, label x layer interaction).
 - `09_multivariate/` — population-level interactions across areas: RRR between matched vs mismatched RF
   populations (`09a`), the covariance dimensions carrying the collinear structure (`09b`, sketch), CCA weight
-  maps vs ΔRF (`09c`).
+  maps vs ΔRF (`09c`); the two-kernel model (`twokernel_lib`): correlation = per-cell offset + matched loading ×
+  exp(−|ΔRF|/λ) + surround loading × Gaussian bump (μ, σ), kernels orthogonalized over the pair distribution;
+  simulation with matched-dominant, surround-dominant, push-pull, pull-push and weak cells, recovery, split-half
+  reliability and the raw-vs-orthogonal null check, explanatory figure (`09d_two_kernel_sim`); fit to the data
+  (`09e_two_kernel_fit`): fit of the full V1×PM noise correlation matrix (GR, k = 1) by alternating least squares: offsets + rank-r gain +
+  shared full kernels (one amplitude) + per-cell loadings on the kernel band (kernel minus its low-rank part), shrunk;
+  RF-position shuffle as the null. The shared matched kernel is retinotopic (6/7 sessions); no shared surround; per-cell
+  loadings not estimable (signal-to-noise; see the 09e docstring for why free per-cell kernel loadings act as generic
+  low-rank terms).
 - `10_naturalimages/` — natural-image (IM) protocol: example traces, tuning of labeled cells, RF estimates from
   natural images (response-triggered average, linear RF, digital-twin in-silico mapping) and their match with
   sparse-noise RFs; test of the FF/FB motifs on natural images. `10h_run_IM_rf_noisecorr` / `10i_ana_IM_noisecorr`:

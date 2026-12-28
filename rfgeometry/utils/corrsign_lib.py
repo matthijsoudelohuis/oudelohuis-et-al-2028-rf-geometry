@@ -747,3 +747,142 @@ def plot_sign_panel(ax, cent, xmax, es, ps, xlabel, unit, title=None, clr_pos=CL
     if title is not None:
         ax.set_title(title)
     return ax2
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Spread (SD) of the correlations vs |delta RF| against the circular-shift null (06z within area, 07k across areas)
+# ---------------------------------------------------------------------------------------------------------------
+def data_matrix(ses, protocol, k_fa):
+    """Standardized data matrix Z (neurons x samples) and its degrees of freedom, as 01b's significance test:
+    SP = binned traces (params['trace_corr_binwidth']), GR = trial residuals per direction (GN: per center ori x
+    speed), first k_fa FA factors removed per area."""
+    areas       = ses.celldata['roi_name'].to_numpy()
+    if protocol == 'SP':
+        B, _    = binned_traces(ses.calciumdata, ses.sessiondata['fs'][0])
+        Z       = trace_matrix(B, k_fa, areas=areas)
+        return Z, Z.shape[1]
+    td          = ses.trialdata
+    cond        = (td['Orientation'].to_numpy() if protocol == 'GR' else
+                   (td['centerOrientation'].astype(int).astype(str) + '_' + td['centerSpeed'].astype(int).astype(str)).to_numpy())
+    Z, nc       = noise_matrix(ses.respmat, cond, k_fa, areas=areas)
+    return Z, Z.shape[1] - nc
+
+
+def sd_profiles(sessions, protocol, areapairs, redges, ks=(0, 1), nshift=3, rf_filter='sig', min_dist=None, seed=0):
+    """Per session, area pair and k (FA factors removed): pair-weighted profiles vs |delta RF| (bins redges) of the
+    mean and SD of the pairwise correlations and the SD of a circular-shift null (circular_shift_null: every neuron's
+    series shifted by an independent random offset >= T / 10 samples, nshift surrogates, variances averaged), all
+    from the same matrix Z as the 01b test (data_matrix; for GR the correlation of the residuals pooled over
+    directions, a trial-weighted version of 01b's per-direction average noise_corr(_FA)). Pairs as sign_profiles:
+    both neurons with a usable RF (rf_ok rf_filter), within-area pairs at anatomical distance >= min_dist (default
+    params['min_dist']; needs ses.distmat_xy), unordered pairs counted once.
+    Needs ses.calciumdata (SP) or ses.respmat + trialdata (GR, GN); frees nothing.
+    Returns dict stat -> array (areapairs, ks, sessions, bins) for 'mean', 'sd', 'sd_null', 'var_excess'
+    (= sd^2 - sd_null^2: the variance of the true correlations across pairs beyond sampling noise), and 'count'
+    (areapairs, sessions, bins)."""
+    min_dist    = params['min_dist'] if min_dist is None else min_dist
+    nA, nK, nS, nB = len(areapairs), len(ks), len(sessions), len(redges) - 1
+    out         = {s: np.full((nA, nK, nS, nB), np.nan) for s in ['mean', 'sd', 'sd_null', 'var_excess']}
+    out['count'] = np.zeros((nA, nS, nB))
+    for ises, ses in enumerate(sessions):
+        cd      = ses.celldata
+        areas   = cd['roi_name'].to_numpy()
+        daz, dele = delta_rf_vectors(cd)
+        drf     = np.sqrt(daz ** 2 + dele ** 2)
+        ok      = rf_ok(cd, rf_filter)
+        base    = np.outer(ok, ok) & np.isfinite(drf)
+        np.fill_diagonal(base, False)
+        masks   = []
+        for ap in areapairs:
+            a1, a2  = ap.split('-')
+            m       = np.outer(areas == a1, areas == a2)
+            m       = m | m.T
+            if a1 == a2:
+                m   = m & (ses.distmat_xy >= min_dist)
+            masks.append(base & m)
+        for ik, k in enumerate(ks):
+            Z, _    = data_matrix(ses, protocol, k)
+            r       = corr_from_Z(Z)
+            fin     = np.isfinite(r)
+            vnull   = np.zeros((nA, nB))
+            for rn in circular_shift_null(Z, nshift=nshift, seed=seed + ises):
+                fn  = np.isfinite(rn)
+                for ia, m in enumerate(masks):
+                    res, _ = bin_pairs_1d(drf, m & fn, {'m': rn, 'q': rn ** 2}, redges)
+                    vnull[ia] += (res['q'] - res['m'] ** 2) / nshift
+            for ia, m in enumerate(masks):
+                res, cnt = bin_pairs_1d(drf, m & fin, {'m': r, 'q': r ** 2}, redges)
+                var     = res['q'] - res['m'] ** 2
+                out['mean'][ia, ik, ises] = res['m']
+                out['sd'][ia, ik, ises] = np.sqrt(var)
+                out['sd_null'][ia, ik, ises] = np.sqrt(vnull[ia])
+                out['var_excess'][ia, ik, ises] = var - vnull[ia]
+                out['count'][ia, ises] = cnt
+            del Z, r
+    return out
+
+
+def plot_sd_figure(rcent, sdp, sgp, areapairs, ks, corrname, min_counts=None):
+    """Figure of 06z / 07k: columns = area pairs; rows = mean correlation, SD (observed, solid; circular-shift null,
+    dashed), excess variance (SD^2 - null SD^2), fraction significantly positive, fraction significantly negative;
+    one line per k (FA factors removed; grey k = 0, black k = 1); mean +- SEM across sessions (bins with < min_counts
+    pairs out per session). sdp: sd_profiles output; sgp: sign_profiles output with corr_fields in the order of ks.
+    Returns fig."""
+    import matplotlib.pyplot as plt
+    from rfgeometry.utils.plot_lib import panel_figsize
+    clrs    = {0: '0.6', 1: 'k'}
+    rows    = [('mean', 'Mean %s' % corrname, 1e3), ('sd', 'SD %s' % corrname, 1e3),
+               ('var_excess', r'Excess variance ($\times10^{-3}$)', 1e3), ('pos', 'Fraction sig. positive', 1),
+               ('neg', 'Fraction sig. negative', 1)]
+    fig, axes = plt.subplots(len(rows), len(areapairs), figsize=panel_figsize(len(areapairs), len(rows)),
+                             sharex=True, squeeze=False)
+    for ia, ap in enumerate(areapairs):
+        cnt     = sdp['count'][ia]
+        for ir, (stat, lab, sc) in enumerate(rows):
+            ax  = axes[ir, ia]
+            for ik, k in enumerate(ks):
+                src     = sgp if stat in ('pos', 'neg') else sdp
+                P       = ses_profiles(src[stat][ia, ik], cnt, min_counts) * sc
+                m, e    = np.nanmean(P, axis=0), np.nanstd(P, axis=0, ddof=1) / np.sqrt(np.sum(np.isfinite(P), axis=0))
+                ax.errorbar(rcent, m, e, color=clrs.get(k, 'C%d' % k), lw=0.8, ms=1.5, marker='o', label='k=%d' % k)
+                if stat == 'sd':
+                    Pn  = ses_profiles(sdp['sd_null'][ia, ik], cnt, min_counts) * sc
+                    ax.plot(rcent, np.nanmean(Pn, axis=0), color=clrs.get(k, 'C%d' % k), ls='--', lw=0.8,
+                            label='k=%d null' % k)
+            if stat in ('mean', 'var_excess'):
+                ax.axhline(0, color='grey', ls=':', lw=0.5)
+            if ia == 0:
+                ax.set_ylabel(lab + (r' ($\times10^{-3}$)' if stat in ('mean', 'sd') else ''))
+        axes[0, ia].set_title('%s (n=%d sessions)' % (ap, int(np.sum(np.nansum(cnt, axis=1) > 0))))
+        axes[-1, ia].set_xlabel(u'|ΔRF| (deg)')
+    axes[1, 0].legend(fontsize=4, ncol=2)
+    return fig
+
+
+def sd_stats(rcent, sdp, areapairs, ks, center=None, surround=None, nboot=1000, min_counts=None, **peak_kw):
+    """Per area pair and k: excess variance in the center (params['deltarf_center']) vs surround
+    (params['deltarf_surround']) bins per session (paired t-test), and the peak test of the excess-variance profile
+    (peak_stats: bump fit, leave-one-session-out peak vs near and vs far). Returns a DataFrame."""
+    import pandas as pd
+    center      = params['deltarf_center'] if center is None else center
+    surround    = params['deltarf_surround'] if surround is None else surround
+    cbin        = (rcent >= center[0]) & (rcent <= center[1])
+    sbin        = (rcent >= surround[0]) & (rcent <= surround[1])
+    rows        = []
+    for ia, ap in enumerate(areapairs):
+        cnt     = sdp['count'][ia]
+        for ik, k in enumerate(ks):
+            V   = ses_profiles(sdp['var_excess'][ia, ik], cnt, min_counts)
+            vc, vs = np.nanmean(V[:, cbin], axis=1), np.nanmean(V[:, sbin], axis=1)
+            ok  = np.isfinite(vc) & np.isfinite(vs)
+            t   = stats.ttest_rel(vc[ok], vs[ok]) if ok.sum() > 2 else None
+            ps  = peak_stats(rcent, sdp['var_excess'][ia, ik], cnt, nboot=nboot, min_counts=min_counts, **peak_kw)
+            nr, fr = ps['loo_peak_minus_near'], ps['loo_peak_minus_far']
+            rows.append(dict(areapair=ap, k=k, nses=int(ok.sum()),
+                             var_excess_center=np.nanmean(vc[ok]), var_excess_surround=np.nanmean(vs[ok]),
+                             p_center_vs_surround=np.nan if t is None else t.pvalue,
+                             sd_null_mean=np.nanmean(ses_profiles(sdp['sd_null'][ia, ik], cnt, min_counts)),
+                             peak=ps['group']['mu'], peak_ci_lo=ps['mu_ci'][0], peak_ci_hi=ps['mu_ci'][2],
+                             loo_peak_minus_near=nr[0], loo_p_near=nr[2], loo_peak_minus_far=fr[0], loo_p_far=fr[2],
+                             peak_exists=bool(nr[0] > 0 and nr[2] < 0.05 and fr[0] > 0 and fr[2] < 0.05)))
+    return pd.DataFrame(rows)
