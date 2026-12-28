@@ -473,6 +473,45 @@ def state_trial_masks(ses, protocol, still_thr=None, run_thr=None, min_trials=No
     return masks
 
 
+def state_bin_masks(speed, still_thr=None, run_thr=None, margin=1, seed=0):
+    """SP: stationary and running time bins, matched in number (01b state-split trace correlations). speed: mean
+    running speed per bin (binned like the traces, corrsign_lib.binned_traces). Stationary: < still_thr (default
+    params['still_thr']), running: > run_thr (default params['run_thr']); bins within margin bins of a bin of another
+    state (or in between) are dropped, so state transitions do not enter. The state with more bins is subsampled to
+    the bin count of the other in whole epochs (runs of consecutive bins, in random order (seed), the last one
+    truncated), which keeps the autocorrelation the significance test models. Returns dict 'still'/'run' -> boolean
+    per bin."""
+    still_thr   = params['still_thr'] if still_thr is None else still_thr
+    run_thr     = params['run_thr'] if run_thr is None else run_thr
+    speed       = np.asarray(speed, dtype=float).ravel()
+    lab         = np.where(speed < still_thr, 0, np.where(speed > run_thr, 1, -1))     # -1: in between or NaN
+    masks       = {}
+    for s, v in [('still', 0), ('run', 1)]:
+        m       = lab == v
+        for sh in range(1, margin + 1):         # erode: neighbours within margin must be in the same state
+            m[sh:]  &= lab[:-sh] == v
+            m[:-sh] &= lab[sh:] == v
+        masks[s] = m
+    n           = min(masks['still'].sum(), masks['run'].sum())
+    rng         = np.random.default_rng(seed)
+    for s in masks:
+        if masks[s].sum() == n:
+            continue
+        d       = np.diff(np.r_[0, masks[s].astype(int), 0])
+        epochs  = list(zip(np.where(d == 1)[0], np.where(d == -1)[0]))
+        keep    = np.zeros_like(masks[s])
+        left    = n
+        for i in rng.permutation(len(epochs)):
+            if left == 0:
+                break
+            a, b    = epochs[i]
+            take    = min(b - a, left)
+            keep[a:a + take] = True
+            left   -= take
+        masks[s] = keep
+    return masks
+
+
 def compute_noise_corr_fa(ses, protocol, n_components=1, min_trials=None, trial_filter=None, regressors=None,
                           fa_scope='condition'):
     """Noise correlations without the first FA mode(s), as 04c's noise_corr_condFA: per stimulus condition (GR:

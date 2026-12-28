@@ -29,6 +29,11 @@ Layout in 2_pipeline/01b_run_pairwise/store/:
                         condition (corr_lib.state_trial_masks), each with its _logp. Missing for sessions where no
                         condition has params['noise_min_trials'] trials in both states. state_ntrials: [still, run]
                         trials used (0 if none; always stored, marks that the state split was run).
+        trace_corr_still, trace_corr_FA_still, trace_corr_run, trace_corr_FA_run   (STATE_FIELDS_SP; SP) the same
+                        for trace_corr / trace_corr_FA from the stationary and running time bins
+                        (params['trace_corr_binwidth'], mean running speed per bin; bins next to another state
+                        dropped; bin counts matched in whole epochs, corr_lib.state_bin_masks); state_ntrials: [still,
+                        run] bins.
     <protocol>_pairs/<session_id>.npz              geometry (same for both calcium versions):
         delta_pref                      difference in preferred orientation, 0-90 deg (direction ignored)
         distmat_xyz, distmat_xy         anatomical distance (um); across-area pairs are NaN
@@ -59,8 +64,9 @@ The covariances and the FA-removed correlations are not loaded by default (memor
 The significance (<corr>_logp) of every loaded correlation in SIGN_CORR is loaded with it (sign=True, default);
 bin_corr_deltarf_ses uses it for filtersign='pos'/'neg' (method 'frac' or 'mean') at two-sided alpha
 params['corr_thr']. sign=False skips it (memory).
-State-split noise correlations (stationary vs running trials, STATE_FIELDS): corr_fields=STATE_FIELDS also sets
-ses.state_ntrials ([still, run] trials); a session without enough running trials has 0 and no STATE_FIELDS attributes.
+State-split noise correlations (stationary vs running trials, STATE_FIELDS; SP trace correlations: STATE_FIELDS_SP):
+corr_fields=STATE_FIELDS also sets ses.state_ntrials ([still, run] trials, or bins for SP); a session without enough
+running has 0 and no state fields.
 """
 import os
 import numpy as np
@@ -73,7 +79,9 @@ CORR_FIELDS     = ['trace_corr', 'sig_corr', 'noise_corr']
 COV_FIELDS      = ['trace_cov', 'noise_cov']
 FA_FIELDS       = ['trace_corr_FA', 'noise_corr_FA', 'noise_corr_FApool']   # stored with the correlations, loaded only on request
 STATE_FIELDS    = ['noise_corr_still', 'noise_corr_FA_still', 'noise_corr_run', 'noise_corr_FA_run']   # on request
-SIGN_CORR       = ['trace_corr', 'noise_corr', 'trace_corr_FA', 'noise_corr_FA', 'noise_corr_FApool'] + STATE_FIELDS   # with a significance
+STATE_FIELDS_SP = ['trace_corr_still', 'trace_corr_FA_still', 'trace_corr_run', 'trace_corr_FA_run']   # on request
+SIGN_CORR       = (['trace_corr', 'noise_corr', 'trace_corr_FA', 'noise_corr_FA', 'noise_corr_FApool'] + STATE_FIELDS
+                   + STATE_FIELDS_SP)   # with a significance
 SIGN_FIELDS     = [f + '_logp' for f in SIGN_CORR]       # their signed -log10 p, loaded with the correlation
 RF_TYPES        = ['F', 'Fneu', 'Fsmooth']
 PAIR_FIELDS     = ['delta_pref', 'distmat_xyz', 'distmat_xy'] + ['distmat_rf_' + r for r in RF_TYPES]
@@ -152,7 +160,7 @@ def _load_into(ses, path, fields):
         assert np.array_equal(f['cell_id'], ses.celldata['cell_id'].to_numpy().astype(str)), \
             'cells in %s do not match the session celldata' % path
         for field in fields:
-            if field in STATE_FIELDS + ['state_ntrials'] and 'state_ntrials' not in f.files:
+            if field in STATE_FIELDS + STATE_FIELDS_SP + ['state_ntrials'] and 'state_ntrials' not in f.files:
                 raise KeyError('%s has no state-split noise correlations (added to 01b December 2026): run the state '
                                'section of 1_scripts/01_datasets/01b_run_pairwise.py' % path)
             if field in f.files:
@@ -173,7 +181,7 @@ def load_pairwise(sessions, protocol, calciumversion=None, corr_fields=CORR_FIEL
     delta_pref=True (default) also sets ses.delta_pref_ori and ses.delta_pref_dir (see the module docstring).
     sign=True (default) also loads <corr>_logp for every loaded correlation in SIGN_CORR (see the module docstring)."""
     corr_fields     = list(corr_fields) + list(cov_fields)
-    if any(f in STATE_FIELDS for f in corr_fields):
+    if any(f in STATE_FIELDS + STATE_FIELDS_SP for f in corr_fields):
         corr_fields += ['state_ntrials']        # sessions without enough running trials lack the STATE_FIELDS
     if sign:
         corr_fields += [f + '_logp' for f in corr_fields if f in SIGN_CORR]

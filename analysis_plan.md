@@ -385,6 +385,19 @@ component before interpreting maps (slides "Impact of shared population activity
    (~5–8° vs 8–17°), but the bootstrap CIs overlap widely. Caveats: in these sessions r² > 0.1 keeps nearly all
    neurons; with v2 shuffle-significant RFs only 0–57 AL neurons per session pass (0 in 2 of 3 GR sessions), too few
    for a test (`out/` vs `out/r2/`). Iso vs ortho: 2–3 sessions, no test.
+10. *Supplementary:* behavioral state `[12a within area, 12b V1–PM]` (done December 2026). **Running does not
+   drastically change the ΔRF patterns, within or across areas.** Correlations from stationary (< 0.5 cm/s) vs running
+   (> 2 cm/s) trials (gratings, GR + GN, 16/20 sessions) or 0.5 s bins (SP, 9/18 sessions), sample counts matched
+   between states (per stimulus condition; SP in whole epochs, transition bins dropped; sessions with ≥ 100 matched
+   trials / bins per state), raw and k = 1. The decay constant does not differ between states in any area pair
+   (gratings V1–V1 raw τ ≈ 14–15° in both, k = 1 ≈ 10–11°; PM–PM ≈ 7–9°; V1–PM ≈ 6–12°; per session and on the mean
+   curve with a paired session bootstrap, all p > 0.3 except PM–PM gratings raw mean curve 7.6 vs 6.1°, p = 0.04), and
+   the curves relative to the distant-RF level overlap. Running mainly shifts the level: at k = 1 correlations are
+   higher when running at all ΔRF (gratings V1–V1, PM–PM, V1–PM all p < 0.001; mostly n.s. in SP's 9 sessions), a
+   roughly flat offset in PM and V1–PM. Only in V1 does the matched − distant amplitude also grow (gratings raw 3.8 → 6.0
+   ×10⁻³, p = 0.002; k = 1 2.9 → 4.0 ×10⁻³, p = 0.0004). Raw PM–PM gratings correlations are lower when running at
+   distant RFs (23 → 19 ×10⁻³, p = 0.03), presumably a weaker shared mode. Not yet split by state: the tuning-dependent
+   geometry (rotated maps, CSI; check in section 7).
 
 **Checks.**
 - [ ] V1–AL: does the matched − distant effect hold with a stricter RF filter (r² > 0.2–0.3 plus outlier removal)?
@@ -496,6 +509,7 @@ increased surround correlations with co-tuned neurons. The two feedback effects 
       `2_pipeline/07e_GR_direction_across/out/notes_direction_null.md`.
 - [ ] Is the perpendicular surround enhancement specific to the 90° visual-flow stimulus and to locomotion?
       Split by stimulus direction and by running vs still trials.
+      (|ΔRF| profiles: state does not change them much, section 5.10; the rotated maps are not split by state yet.)
 - [ ] Do the interactions depend on RF size of the V1 or the PM neuron? On running speed?
 
 ---

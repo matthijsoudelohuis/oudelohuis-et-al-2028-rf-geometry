@@ -122,6 +122,10 @@ Control for W4 on gratings: rotation by stimulus orientation, per condition.
 ### Generalization (08, 09)
 Multivariate checks (RRR between matched vs mismatched RF populations, CCA weight maps vs ΔRF), then whether the
 motifs hold on natural images.
+Supplementary, behavioral state (12a, 12b): running does not drastically change the ΔRF patterns within or across
+areas. The decay constants are the same in stationary and running trials (gratings) and bins (SP), with sample counts
+matched between states; running mainly raises the overall level of the correlations (k = 1), and only in V1 also
+the matched − distant amplitude.
 
 ## 4. Statistics to fix up front
 - One primary measure per step: the mean correlation coefficient. Fractions of positive and negative

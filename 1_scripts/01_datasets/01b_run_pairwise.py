@@ -11,7 +11,9 @@ anatomical distance and delta RF for F, Fneu and Fsmooth). Noise correlations ar
 params['noise_min_trials'] trials) and averaged. State-split noise correlations (GR, GN): noise_corr and noise_corr_FA
 from the stationary (mean running speed < params['still_thr']) and running (> params['run_thr']) trials separately,
 trial counts matched per condition (corr_lib.state_trial_masks), with their significance (STATE_FIELDS, used by the
-12_* scripts); the last section adds them to an existing store without recomputing the rest. Results go to 2_pipeline/01b_run_pairwise/store and are
+12_* scripts); for SP the same for trace_corr / trace_corr_FA from the stationary and running time bins (bins next to
+a state transition dropped, bin counts matched in whole epochs, corr_lib.state_bin_masks; STATE_FIELDS_SP). The last
+two sections add them to an existing store without recomputing the rest. Results go to 2_pipeline/01b_run_pairwise/store and are
 attached by rfgeometry.loaddata.pairwise.load_pairwise; no plotting.
 """
 
@@ -22,16 +24,17 @@ from tqdm import tqdm
 
 from rfgeometry.loaddata.datasets import load_dataset
 from rfgeometry.loaddata.pairwise import (save_pairwise, update_pairwise, CORR_FIELDS, COV_FIELDS, FA_FIELDS,
-                                          SIGN_FIELDS, PAIR_FIELDS, STATE_FIELDS, RF_TYPES)
+                                          SIGN_FIELDS, PAIR_FIELDS, STATE_FIELDS, STATE_FIELDS_SP, RF_TYPES)
 from rfgeometry.utils.corr_lib import (compute_trace_correlation, compute_signal_noise_correlation,
                                        compute_noise_corr_fa, compute_trace_corr_fa, noise_conditions,
-                                       state_trial_masks)
+                                       state_trial_masks, state_bin_masks)
 from rfgeometry.utils.corrsign_lib import binned_traces, trace_matrix, noise_matrix, signed_logp_matrix
 from rfgeometry.utils.pair_lib import compute_pairwise_anatomical_distance, compute_pairwise_delta_rf
 from rfgeometry.utils.params import params
 
 protocols       = ['GR', 'GN', 'SP']
-STORE_FIELDS    = CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + SIGN_FIELDS + ['state_ntrials']   # if present
+STORE_FIELDS    = (CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + STATE_FIELDS_SP + SIGN_FIELDS
+                   + ['state_ntrials'])   # saved if present
 calciumversions = ['dF', 'deconv']
 seed            = 0     # signal correlations use a random split of trials into halves
 
@@ -109,6 +112,28 @@ def compute_state_correlations(ses, protocol):
             setattr(ses, field + '_logp', logp)
     return ses
 
+def compute_state_trace_correlations(ses):
+    """SP: trace_corr and trace_corr_FA (FA per area on the binned traces, as compute_trace_corr_fa) from the
+    stationary and running time bins separately (corr_lib.state_bin_masks on the running speed binned like the
+    traces: transitions dropped, bin counts matched in whole epochs), each with its significance (as
+    compute_significance). Sets the STATE_FIELDS_SP, their _logp and state_ntrials ([still, run] bins)."""
+    fs      = ses.sessiondata['fs'][0]
+    B, _    = binned_traces(ses.calciumdata, fs)
+    S, _    = binned_traces(np.asarray(ses.runspeed_F, dtype=float)[:, None], fs)
+    masks   = state_bin_masks(S.ravel(), seed=seed)
+    ses.state_ntrials = np.array([masks['still'].sum(), masks['run'].sum()])
+    if ses.state_ntrials[0] < 2:
+        ses.state_ntrials[:] = 0
+        return ses
+    areas   = ses.celldata['roi_name'].to_numpy()
+    for state, m in masks.items():
+        for k, field in [(0, 'trace_corr_' + state), (1, 'trace_corr_FA_' + state)]:
+            Z       = trace_matrix(B[:, m], k, areas=areas)
+            logp, r = signed_logp_matrix(Z)
+            setattr(ses, field, r.astype(np.float32))
+            setattr(ses, field + '_logp', logp)
+    return ses
+
 def compute_correlations(ses, protocol, calciumversion):
     """trace_corr/trace_cov/trace_corr_FA for all protocols, sig_corr, noise_corr/noise_cov/noise_corr_FA for GR/GN;
     sets the CORR_FIELDS, COV_FIELDS and FA_FIELDS attributes."""
@@ -123,12 +148,15 @@ def compute_correlations(ses, protocol, calciumversion):
     ses = compute_trace_correlation([ses], binwidth=params['trace_corr_binwidth'], uppertriangular=False, compute_cov=True)[0]
     ses.trace_corr_FA = compute_trace_corr_fa(ses, binwidth=params['trace_corr_binwidth'])
     ses = compute_significance(ses, 'trace_corr')
+    if protocol == 'SP':
+        ses = compute_state_trace_correlations(ses)
     if protocol in ['GR', 'GN']:
         ses.calciumdata = None      # drop the re-read traces again
     return ses
 
 def clear_pairwise(ses):
-    for f in CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + SIGN_FIELDS + PAIR_FIELDS + ['distmat_rf', 'state_ntrials']:
+    for f in (CORR_FIELDS + COV_FIELDS + FA_FIELDS + STATE_FIELDS + STATE_FIELDS_SP + SIGN_FIELDS + PAIR_FIELDS
+              + ['distmat_rf', 'state_ntrials']):
         if hasattr(ses, f):
             delattr(ses, f)
 
@@ -169,3 +197,14 @@ for protocol in ['GR', 'GN']:
                             protocol, calciumversion)
             clear_pairwise(ses)
         del sessions
+
+#%% State-split trace correlations only (SP, stationary vs running time bins, STATE_FIELDS_SP): added to the existing
+# SP stores
+for calciumversion in calciumversions:
+    sessions, nSessions = load_dataset('dataset_SP_%s_2_all' % calciumversion)
+    for ses in tqdm(sessions, desc='State split SP %s' % calciumversion):
+        ses = compute_state_trace_correlations(ses)
+        update_pairwise(ses, STATE_FIELDS_SP + [f + '_logp' for f in STATE_FIELDS_SP] + ['state_ntrials'],
+                        'SP', calciumversion)
+        clear_pairwise(ses)
+    del sessions

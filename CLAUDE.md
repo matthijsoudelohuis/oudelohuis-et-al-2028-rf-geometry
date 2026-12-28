@@ -105,7 +105,10 @@ State-split noise correlations (GR, GN; `STATE_FIELDS`, on request: `corr_fields
 `noise_corr_FA` from the stationary (`respmat_runspeed` < `params['still_thr']`, 0.5 cm/s) and running (>
 `params['run_thr']`, 2 cm/s) trials only (`noise_corr_still`, `noise_corr_FA_still`, `noise_corr_run`,
 `noise_corr_FA_run`), trial counts matched per condition (`corr_lib.state_trial_masks`); `ses.state_ntrials` = [still,
-run] trials, 0 (and no state fields) for sessions with too little running (01b's last section adds them to an existing store).
+run] trials, 0 (and no state fields) for sessions with too little running. SP likewise (`STATE_FIELDS_SP`:
+`trace_corr_still`, `trace_corr_FA_still`, `trace_corr_run`, `trace_corr_FA_run`) from the 0.5 s bins by mean running
+speed, bins next to a state transition dropped, bin counts matched in whole epochs (`corr_lib.state_bin_masks`;
+`state_ntrials` counts bins). 01b's last two sections add them to an existing store.
 Every trace and noise correlation (also `_FA`) has its per-pair significance stored next to it (`<corr>_logp`,
 float16: signed −log10 one-sided p of the calibrated test `corrsign_lib.signed_logp_matrix`, Bartlett z with a
 circular-shift null stratified by tail shape; validated in the former 06i/06j), loaded automatically with the correlation
@@ -320,9 +323,11 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   slow phase vs saccades, 2D occupancy of the pupil position, saccade rate and direction); the same for spontaneous
   activity in `11c_run_eye_SP` / `11d_ana_eye_SP` (occupancy, still vs running, saccades, eye position, pupil area and
   saccade rate aligned to running onset, same-day comparison with GR).
-- `12_behavioral_state/` — state dependence of the correlations (stationary vs running trials, 01b's `STATE_FIELDS`,
-  trial counts matched per condition): within-area noise correlation vs ΔRF, raw and k = 1, decay constant, matched /
-  distant RF per state (`12a_NC_state_deltaRF_within`, GR+GN pooled, V1–V1 first). Across areas to follow.
+- `12_behavioral_state/` — state dependence of the correlations, stationary vs running (01b's `STATE_FIELDS` /
+  `STATE_FIELDS_SP`, samples matched between states): correlation vs ΔRF, raw and k = 1, per-session and mean-curve
+  (session bootstrap) decay constant, matched / distant RF per state, gratings (GR+GN noise corr.) and SP (trace corr.),
+  sessions with ≥ 100 matched trials / bins per state; within area V1–V1, PM–PM (`12a_NC_state_deltaRF_within`), V1–PM
+  (`12b_NC_state_deltaRF_across`); shared code in `rfgeometry/utils/state_lib.py`.
 - `99_figures/` — publication figure composition (see below): `fig_1`–`fig_5`, `fig_s1`–`fig_s5`.
 - `deprecated/` — superseded exploratory scripts (dF vs deconv comparison, high-pass filtering, GR/GN
   confounds, legacy cells of the old cell-properties script, the old 05f with the temporal binning and tuning
