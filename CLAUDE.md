@@ -317,6 +317,12 @@ analysis order, not by paper figure number — figures get reshuffled across rev
   presentation-1 filter, target from presentation 2): filters fitted on the same trials pick up the noise correlation
   and inflate the filter-similarity effect 1.6-3.4x. Report with example fits: `report_IM_noisecorr.md` in 10i's `out/`
   (06q has `report_shared_mode_anisotropy.md`).
+  `10j_LNP_simulation`: teaching figures of a linear-nonlinear-Poisson model (Gabor filter, exp nonlinearity,
+  Poisson noise) on the IM images and design (2300 × 2 training, 100 × 10 test), and recovery of the filter by STA,
+  10h's ridge regression and the Poisson GLM (`rfgeometry/utils/lnp_lib.py`). `10k_run_IM_LNP` / `10l_ana_IM_LNP`: LNP
+  fits of high-SNR V1 neurons (explainable variance of the 10-repeat means, model-free): M0 ridge (10h), M1 two-step LN,
+  M2 quasi-Poisson GLM with softplus (and exp) link and Laplacian smoothness penalty on a 45° crop around the ridge RF
+  center; validation on two example neurons (CV curves, convergence, semi-synthetic recovery) before the full run.
 - `11_eyemovements/` — eye movements (left eye, pupil x, y in camera px) during the GR gratings: `11a_run_eye_trials`
   (per-trial pupil x, y, area and running speed around stimulus onset, saccades, per-frame positions; GR sessions with
   pupil tracking) and `11b_ana_eye_stimulus` (traces per direction, displacement vs motion direction, running vs still,
