@@ -149,9 +149,37 @@ for ir, rl in enumerate(rangelabels):
     plt.tight_layout()
     my_savefig(fig, savedir, 'CSI_screenref_variants_%s_%s' % (rl, params['calciumversion']))
 
-#%% 4. Session-mean rotated maps per variant (V1-V1 and PM-PM; 'pooled_ref' and 'screenref' are residuals from the
-# untuned reference in the same screen bin, so 0 = reference level)
+#%% 4. Session-mean rotated maps per variant (V1-V1 and PM-PM). 'pooled_ref' and 'screenref' are residuals from the
+# untuned reference in the same screen bin (0 = reference level). How to read them:
+#   pooled, pooled_ref   composition-confounded at every |delta RF|: a bin's mean mixes preference groups in proportions
+#                        that depend on the angle (far collinear bins: mainly horizontal-bar sources, far motion-axis
+#                        bins: mainly vertical-bar sources, because the RF sampling is elongated in azimuth)
+#   groupavg, screenref  fixed group weights, shown only where the groups present carry >= 80% of the total weight
+#                        (geom_lib.group_weighted_csi, min_cover); beyond that the composition confound comes back
+# The CSI (section 2-3) averages within-group CSIs and is not affected by either.
 from scipy.ndimage import gaussian_filter
+
+def smooth_mask(M, X, Y, deglim=60):
+    fin     = np.isfinite(M)
+    if not fin.any():
+        return M
+    M       = np.where(fin, gaussian_filter(np.where(fin, M, np.nanmean(M)), params['gaussian_sigma']), np.nan)
+    M[np.hypot(X, Y) > deglim] = np.nan
+    return M
+
+def draw_map(ax, bc, M, ctr, title):
+    lim     = np.nanpercentile(np.abs(M - ctr), 98) if np.isfinite(M).any() else 1
+    pc      = ax.pcolormesh(bc, bc, M, cmap='RdBu_r', vmin=ctr - lim, vmax=ctr + lim, shading='nearest')
+    for rr in params['deltarf_surround']:
+        ax.add_patch(plt.Circle((0, 0), rr, fill=False, ls='--', lw=0.5, color='k'))
+    ax.set_aspect('equal')
+    ax.set_xlim(-60, 60)
+    ax.set_ylim(-60, 60)
+    ax.set_title(title)
+    plt.colorbar(pc, ax=ax, fraction=0.046)
+
+MAPTITLES   = {'pooled': 'pooled (confounded)', 'pooled_ref': 'pooled_ref (confounded)',
+               'groupavg': 'groupavg (cover >= 80%)', 'screenref': 'screenref (cover >= 80%)'}
 for key, res in results.items():
     bc      = res['bincenters']
     X, Y    = np.meshgrid(bc, bc)
@@ -159,26 +187,36 @@ for key, res in results.items():
                              figsize=panel_figsize(len(SCREENREF_VARIANTS), len(areapairs)), squeeze=False)
     for iap, ap in enumerate(areapairs):
         for iv, v in enumerate(SCREENREF_VARIANTS):
+            M   = smooth_mask(np.nanmean(res['map'][v][:, :, :, iap], axis=0), X, Y)
             ax  = axes[iap, iv]
-            M   = np.nanmean(res['map'][v][:, :, :, iap], axis=0)
-            fin = np.isfinite(M)
-            M   = np.where(fin, gaussian_filter(np.where(fin, M, np.nanmean(M)), params['gaussian_sigma']), np.nan)
-            M[np.hypot(X, Y) > 60] = np.nan
-            lim = np.nanpercentile(np.abs(M - (0 if 'ref' in v else np.nanmedian(M))), 98)
-            ctr = 0 if 'ref' in v else np.nanmedian(M)
-            pc  = ax.pcolormesh(bc, bc, M, cmap='RdBu_r', vmin=ctr - lim, vmax=ctr + lim, shading='nearest')
-            for rr in params['deltarf_surround']:
-                ax.add_patch(plt.Circle((0, 0), rr, fill=False, ls='--', lw=0.5, color='k'))
-            ax.set_aspect('equal')
-            ax.set_xlim(-60, 60)
-            ax.set_ylim(-60, 60)
-            ax.set_title('%s %s' % (ap, v))
+            draw_map(ax, bc, M, 0 if 'ref' in v else np.nanmedian(M), '%s %s' % (ap, MAPTITLES[v]))
             if iap == len(areapairs) - 1:
                 ax.set_xlabel('collinear (deg)')
             if iv == 0:
                 ax.set_ylabel('motion axis (deg)')
-            plt.colorbar(pc, ax=ax, fraction=0.046)
     plt.tight_layout()
     my_savefig(fig, savedir, 'Maps_screenref_%s_%s_%s' % (key[0], kname(key[1]), params['calciumversion']))
+
+#%% 5. Per preference group: the screenref map of each group alone (session mean, rotated by the group's orientation;
+# each group samples mainly one axis, so its map is sparse along the other), with the group's share of the weight.
+# This is the within-group angular profile that the CSI averages.
+for key, res in results.items():
+    bc      = res['bincenters']
+    X, Y    = np.meshgrid(bc, bc)
+    mg      = res['map_g']['screenref']                                   # sessions, groups, ny, nx, areapairs
+    ngr     = mg.shape[1]
+    fig, axes = plt.subplots(len(areapairs), ngr, figsize=panel_figsize(ngr, len(areapairs)), squeeze=False)
+    for iap, ap in enumerate(areapairs):
+        share   = np.nanmean(res['group_w'][:, :, iap] / res['group_w'][:, :, iap].sum(1, keepdims=True), axis=0)
+        for g in range(ngr):
+            M   = smooth_mask(np.nanmean(mg[:, g, :, :, iap], axis=0), X, Y)
+            ax  = axes[iap, g]
+            draw_map(ax, bc, M, 0, '%s pref %.1f (w %.2f)' % (ap, g * 180 / ngr, share[g]))
+            if iap == len(areapairs) - 1:
+                ax.set_xlabel('collinear (deg)')
+            if g == 0:
+                ax.set_ylabel('motion axis (deg)')
+    plt.tight_layout()
+    my_savefig(fig, savedir, 'Maps_screenref_pergroup_%s_%s_%s' % (key[0], kname(key[1]), params['calciumversion']))
 
 # %%
