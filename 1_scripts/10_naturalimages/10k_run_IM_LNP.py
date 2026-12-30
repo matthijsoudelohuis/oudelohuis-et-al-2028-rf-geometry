@@ -55,13 +55,13 @@ HALF        = 22.5                      # deg, half width of the crop (15 x 15 p
 MARGIN      = 10                        # deg, RF center at least this far inside the grid
 ALPHA       = 0.1                       # L2 part of the penalty, relative to the Laplacian
 LAM_RIDGE   = np.logspace(1, 6, 11)     # as 10h
-LAM_LNP     = np.logspace(-1, 4, 11)
+LAM_LNP     = np.logspace(-1, 6, 15)     # half-decade steps; up to 1e4 before, where 60% of the full-run M2 fits chose 1e4
 MAXITER     = 100                       # L-BFGS cap in the CV fits (final fit 3x); converged by ~50 in the examples
 NFOLD       = 3                         # CV folds (by image) for all penalties and the out-of-fold M1 drive
 N_TOP       = 300                       # per session: the N_TOP neurons with the highest ev (> EV_THR), RF inside
 FIT_EXP     = False                     # M2exp in the full run (identical to M2 in the examples: softplus fits in its
                                         # exponential regime)
-RUN_ALL     = False
+RUN_ALL     = True
 
 natimg      = load_natural_images()
 X, ny, nx, az_c, el_c = image_matrix(natimg)
